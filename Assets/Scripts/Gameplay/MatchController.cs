@@ -346,12 +346,29 @@ namespace Dangal.Gameplay
             if (faction == Faction.Player1) P1AvailableAp -= action.ApCost;
             else P2AvailableAp -= action.ApCost;
 
-            if (action.Type == ActionType.Move && actorUnit != null)
+            if (actorUnit != null)
             {
-                var fromTile = Grid.GetTile(actorUnit.Coord);
-                var toTile = Grid.GetTile(action.TargetCoord);
-                if (fromTile != null && toTile != null)
-                    MoveArrows?.ShowMoveArrow(actorUnit.InstanceId, fromTile.GetUnitAnchorPosition(), toTile.GetUnitAnchorPosition(), faction);
+                if (action.Type == ActionType.Move)
+                {
+                    var fromTile = Grid.GetTile(actorUnit.Coord);
+                    var toTile = Grid.GetTile(action.TargetCoord);
+                    if (fromTile != null && toTile != null)
+                        MoveArrows?.ShowMoveArrow(actorUnit.InstanceId, fromTile.GetUnitAnchorPosition(), toTile.GetUnitAnchorPosition(), faction);
+                }
+                else if (action.Type == ActionType.Attack)
+                {
+                    // If unit already has a queued Move, originate the attack arrow from its planned destination
+                    HexCoord originCoord = actorUnit.Coord;
+                    foreach (var prev in plan.Actions)
+                    {
+                        if (prev.UnitInstanceId == actorUnit.InstanceId && prev.Type == ActionType.Move)
+                            originCoord = prev.TargetCoord;
+                    }
+                    var fromTile = Grid.GetTile(originCoord);
+                    var toTile = Grid.GetTile(action.TargetCoord);
+                    if (fromTile != null && toTile != null)
+                        MoveArrows?.ShowAttackArrow(actorUnit.InstanceId, fromTile.GetUnitAnchorPosition(), toTile.GetUnitAnchorPosition(), faction);
+                }
             }
 
             AudioManager.Instance?.PlaySfx(SfxType.Click);
@@ -366,6 +383,8 @@ namespace Dangal.Gameplay
             {
                 if (a.Type == ActionType.Move)
                     MoveArrows?.RemoveMoveArrow(a.UnitInstanceId);
+                else if (a.Type == ActionType.Attack)
+                    MoveArrows?.RemoveAttackArrow(a.UnitInstanceId);
             }
             plan.Actions.Clear();
             plan.TotalApAllocated = 0;
@@ -672,6 +691,7 @@ namespace Dangal.Gameplay
                     break;
 
                 case ActionType.Attack:
+                    MoveArrows?.RemoveAttackArrow(unit.InstanceId);
                     var target = Units.GetUnitAt(action.TargetCoord);
                     if (target == null) return;
 
