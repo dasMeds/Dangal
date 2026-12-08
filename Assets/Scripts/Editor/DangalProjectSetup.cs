@@ -108,6 +108,20 @@ namespace Dangal.Editor
                 var cfg = ScriptableObject.CreateInstance<GameBalanceConfig>();
                 AssetDatabase.CreateAsset(cfg, path);
             }
+
+            Directory.CreateDirectory("Assets/Resources/Materials");
+            string litPath = "Assets/Resources/Materials/URP_Lit.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(litPath) == null)
+            {
+                var litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                AssetDatabase.CreateAsset(new Material(litShader), litPath);
+            }
+            string unlitPath = "Assets/Resources/Materials/URP_Unlit.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(unlitPath) == null)
+            {
+                var unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                AssetDatabase.CreateAsset(new Material(unlitShader), unlitPath);
+            }
         }
 
         private static void EnsureUICamera(string name = "Main Camera")

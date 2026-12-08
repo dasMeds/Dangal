@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Dangal.Core;
 
 namespace Dangal.Combat
 {
@@ -54,7 +55,7 @@ namespace Dangal.Combat
             DestroyImmediate(proj.GetComponent<Collider>());
             proj.name = "VFX_Projectile";
             proj.transform.localScale = Vector3.one * 0.16f;
-            var mat = new Material(_unlitShader) { color = color };
+            var mat = DangalMaterials.CreateUnlitInstance(color);
             proj.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
             float t = 0f;
@@ -78,7 +79,7 @@ namespace Dangal.Combat
             DestroyImmediate(sphere.GetComponent<Collider>());
             sphere.name = "VFX_Burst";
             sphere.transform.position = center;
-            var mat = new Material(_unlitShader) { color = color };
+            var mat = DangalMaterials.CreateUnlitInstance(color);
             sphere.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
             float t = 0f;

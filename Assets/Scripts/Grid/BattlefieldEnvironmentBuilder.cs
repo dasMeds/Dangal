@@ -1,4 +1,5 @@
 using UnityEngine;
+using Dangal.Core;
 
 namespace Dangal.Grid
 {
@@ -33,7 +34,7 @@ namespace Dangal.Grid
             sea.transform.SetParent(_envRoot.transform, false);
             sea.transform.position = new Vector3(0f, -0.58f, 0f);
             sea.transform.localScale = new Vector3(boardRadius * 5.5f, 0.1f, boardRadius * 5.5f);
-            var seaMat = new Material(litShader) { color = new Color(0.14f, 0.42f, 0.56f) };
+            var seaMat = DangalMaterials.CreateLitInstance(new Color(0.14f, 0.42f, 0.56f));
             sea.GetComponent<MeshRenderer>().sharedMaterial = seaMat;
 
             // 2. Coastal Island Base under the hex board
@@ -43,7 +44,7 @@ namespace Dangal.Grid
             island.transform.SetParent(_envRoot.transform, false);
             island.transform.position = new Vector3(0f, -0.44f, 0f);
             island.transform.localScale = new Vector3(boardRadius * 2.28f, 0.18f, boardRadius * 2.28f);
-            var islandMat = new Material(litShader) { color = new Color(0.28f, 0.44f, 0.22f) };
+            var islandMat = DangalMaterials.CreateLitInstance(new Color(0.28f, 0.44f, 0.22f));
             island.GetComponent<MeshRenderer>().sharedMaterial = islandMat;
 
             // 3. Framing Tropical Foliage, Palms & Distant Emerald Hills outside the playable hexes
@@ -66,10 +67,8 @@ namespace Dangal.Grid
                     float w = 2.4f + (float)rng.NextDouble() * 2.2f;
                     float h = 1.0f + (float)rng.NextDouble() * 1.1f;
                     hill.transform.localScale = new Vector3(w, h, w);
-                    var hMat = new Material(litShader)
-                    {
-                        color = new Color(0.18f + (float)rng.NextDouble() * 0.08f, 0.36f + (float)rng.NextDouble() * 0.1f, 0.16f)
-                    };
+                    var hMat = DangalMaterials.CreateLitInstance(
+                        new Color(0.18f + (float)rng.NextDouble() * 0.08f, 0.36f + (float)rng.NextDouble() * 0.1f, 0.16f));
                     hill.GetComponent<MeshRenderer>().sharedMaterial = hMat;
                 }
 
@@ -85,7 +84,7 @@ namespace Dangal.Grid
                 trunk.transform.localPosition = new Vector3(0f, trunkH * 0.5f, 0f);
                 trunk.transform.localScale = new Vector3(0.14f, trunkH * 0.5f, 0.14f);
                 trunk.transform.localRotation = Quaternion.Euler(rng.Next(-8, 8), rng.Next(0, 360), rng.Next(-8, 8));
-                trunk.GetComponent<MeshRenderer>().sharedMaterial = new Material(litShader) { color = new Color(0.38f, 0.25f, 0.15f) };
+                trunk.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.38f, 0.25f, 0.15f));
 
                 var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 DestroyImmediate(canopy.GetComponent<Collider>());
@@ -93,10 +92,8 @@ namespace Dangal.Grid
                 canopy.transform.localPosition = new Vector3(0f, trunkH + 0.18f, 0f);
                 float cs = 0.85f + (float)rng.NextDouble() * 0.55f;
                 canopy.transform.localScale = new Vector3(cs * 1.3f, cs * 0.65f, cs * 1.3f);
-                canopy.GetComponent<MeshRenderer>().sharedMaterial = new Material(litShader)
-                {
-                    color = new Color(0.13f, 0.38f + (float)rng.NextDouble() * 0.12f, 0.14f)
-                };
+                canopy.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(
+                    new Color(0.13f, 0.38f + (float)rng.NextDouble() * 0.12f, 0.14f));
             }
         }
     }

@@ -28,8 +28,8 @@ namespace Dangal.Grid
             ClearMap();
             MapRadius = (int)mode;
 
-            _urpLitShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _baseMaterial = new Material(_urpLitShader);
+            _baseMaterial = DangalMaterials.GetLitTemplate();
+            _urpLitShader = _baseMaterial.shader;
 
             if (seed == 0) seed = Environment.TickCount;
             var rng = new System.Random(seed);

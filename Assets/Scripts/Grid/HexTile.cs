@@ -74,8 +74,7 @@ namespace Dangal.Grid
             var hFilter = _highlightObj.AddComponent<MeshFilter>();
             hFilter.sharedMesh = HexMeshGenerator.CreateHexRingMesh(outerRadius * 0.66f, outerRadius * 0.96f, 0.04f);
             _highlightRenderer = _highlightObj.AddComponent<MeshRenderer>();
-            var hMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? urpLitShader);
-            hMat.color = Color.clear;
+            var hMat = DangalMaterials.CreateUnlitInstance(Color.clear);
             _highlightRenderer.sharedMaterial = hMat;
             _highlightObj.SetActive(false);
 
@@ -322,8 +321,7 @@ namespace Dangal.Grid
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
-                    var wMat = new Material(shader);
-                    wMat.color = new Color(0.16f, 0.46f, 0.62f);
+                    var wMat = DangalMaterials.CreateLitInstance(new Color(0.16f, 0.46f, 0.62f));
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
                     break;
 
@@ -404,8 +402,7 @@ namespace Dangal.Grid
             go.name = propName;
             go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
             go.transform.localScale = scale;
-            var mat = new Material(shader);
-            mat.color = color;
+            var mat = DangalMaterials.CreateLitInstance(color);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return go;
         }
@@ -417,8 +414,7 @@ namespace Dangal.Grid
             go.name = propName;
             go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
             go.transform.localScale = scale;
-            var mat = new Material(shader);
-            mat.color = color;
+            var mat = DangalMaterials.CreateLitInstance(color);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return go;
         }
