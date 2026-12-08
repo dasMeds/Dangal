@@ -563,9 +563,9 @@ namespace Dangal.UI
                         new Vector2(0, 0.72f), new Vector2(0.32f, 1f), Vector2.zero, Vector2.zero);
                     UITheme.CreateText("InitTxt", badge.transform, card.Initiative.ToString(), 13, UITheme.TextLight, TextAlignmentOptions.Center);
                 }
-                var le = btn.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 92;
-                le.preferredHeight = 104;
+                    var le = btn.gameObject.AddComponent<LayoutElement>();
+                    le.preferredWidth = 108;
+                    le.preferredHeight = 140;
 
                 var captured = card;
                 btn.onClick.AddListener(() =>
@@ -708,48 +708,48 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            // Top Bar
-            var topBar = UITheme.CreatePanel("TopBar", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(1, 1), new Vector2(10, -52), new Vector2(-10, -8));
-            _topStatusText = UITheme.CreateText("Status", topBar.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Left);
+            // Top Bar (compact 40px)
+            var topBar = UITheme.CreatePanel("TopBar", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -44), new Vector2(-8, -4));
+            _topStatusText = UITheme.CreateText("Status", topBar.transform, "", 14, UITheme.TextLight, TextAlignmentOptions.Left);
 
-            var guideBtn = UITheme.CreateStyledButton("GuideBtn", topBar.transform, "? GUIDE", UITheme.AccentCobalt, 13);
+            var guideBtn = UITheme.CreateStyledButton("GuideBtn", topBar.transform, "? GUIDE", UITheme.AccentCobalt, 12);
             var grt = guideBtn.GetComponent<RectTransform>();
             grt.anchorMin = new Vector2(1, 0.1f);
             grt.anchorMax = new Vector2(1, 0.9f);
-            grt.offsetMin = new Vector2(-192, 0);
-            grt.offsetMax = new Vector2(-102, 0);
+            grt.offsetMin = new Vector2(-174, 0);
+            grt.offsetMax = new Vector2(-92, 0);
             guideBtn.onClick.AddListener(() => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); });
 
-            var menuBtn = UITheme.CreateStyledButton("MenuBtn", topBar.transform, "MENU", UITheme.PanelDark, 13);
+            var menuBtn = UITheme.CreateStyledButton("MenuBtn", topBar.transform, "MENU", UITheme.PanelDark, 12);
             var mrt = menuBtn.GetComponent<RectTransform>();
             mrt.anchorMin = new Vector2(1, 0.1f);
             mrt.anchorMax = new Vector2(1, 0.9f);
-            mrt.offsetMin = new Vector2(-95, 0);
-            mrt.offsetMax = new Vector2(-8, 0);
+            mrt.offsetMin = new Vector2(-86, 0);
+            mrt.offsetMax = new Vector2(-6, 0);
             menuBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
 
-            // Live Tutorial Guide Banner
+            // Live Tutorial Guide Banner (below DeployBanner)
             _tutorialGuideBanner = UITheme.CreatePanel("TutorialGuideBanner", _canvas.transform, new Color(0.12f, 0.22f, 0.34f, 0.92f),
-                new Vector2(0.25f, 1), new Vector2(0.75f, 1), new Vector2(0, -106), new Vector2(0, -56));
-            _tutorialGuideText = UITheme.CreateText("GuideTxt", _tutorialGuideBanner.transform, "", 13, UITheme.TextLight, TextAlignmentOptions.Center);
+                new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -130), new Vector2(0, -90));
+            _tutorialGuideText = UITheme.CreateText("GuideTxt", _tutorialGuideBanner.transform, "", 12, UITheme.TextLight, TextAlignmentOptions.Center);
             _tutorialGuideBanner.SetActive(_tutorialGuideVisible);
 
-            // Weather Panel (Top Left)
-            var weatherPanel = UITheme.CreatePanel("WeatherPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -135), new Vector2(390, -58));
-            _weatherText = UITheme.CreateText("WeatherTxt", weatherPanel.transform, "", 12, UITheme.TextLight);
+            // Weather Panel (Compact Top Left)
+            var weatherPanel = UITheme.CreatePanel("WeatherPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -108), new Vector2(310, -48));
+            _weatherText = UITheme.CreateText("WeatherTxt", weatherPanel.transform, "", 11, UITheme.TextLight);
 
-            _redrawWeatherBtn = UITheme.CreateStyledButton("RedrawWeatherBtn", weatherPanel.transform, "REDRAW WEATHER", UITheme.AccentGold, 11);
+            _redrawWeatherBtn = UITheme.CreateStyledButton("RedrawWeatherBtn", weatherPanel.transform, "REDRAW WEATHER", UITheme.AccentGold, 10);
             var rwrt = _redrawWeatherBtn.GetComponent<RectTransform>();
             rwrt.anchorMin = new Vector2(1, 0.1f);
             rwrt.anchorMax = new Vector2(1, 0.55f);
-            rwrt.offsetMin = new Vector2(-130, 0);
-            rwrt.offsetMax = new Vector2(-6, 0);
+            rwrt.offsetMin = new Vector2(-115, 0);
+            rwrt.offsetMax = new Vector2(-5, 0);
             _redrawWeatherBtn.onClick.AddListener(() => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
 
-            // Left Unit Info Panel
-            var unitPanel = UITheme.CreatePanel("UnitPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, -140), new Vector2(310, 140));
-            _unitInfoText = UITheme.CreateText("UnitTxt", unitPanel.transform, "", 13, UITheme.TextLight);
-            _unitInfoText.rectTransform.offsetMin = new Vector2(8, 95);
+            // Left Unit Info Panel (Compact)
+            var unitPanel = UITheme.CreatePanel("UnitPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, -110), new Vector2(268, 110));
+            _unitInfoText = UITheme.CreateText("UnitTxt", unitPanel.transform, "", 12, UITheme.TextLight);
+            _unitInfoText.rectTransform.offsetMin = new Vector2(8, 78);
 
             var actContainerGo = new GameObject("UnitActions");
             actContainerGo.transform.SetParent(unitPanel.transform, false);
@@ -757,58 +757,58 @@ namespace Dangal.UI
             acrt.anchorMin = new Vector2(0, 0);
             acrt.anchorMax = new Vector2(1, 0);
             acrt.offsetMin = new Vector2(8, 6);
-            acrt.offsetMax = new Vector2(-8, 90);
+            acrt.offsetMax = new Vector2(-8, 74);
             var vlg = actContainerGo.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = 4;
             _unitActionsContainer = actContainerGo.transform;
 
-            // Right Command Dial & Combat Log
-            var rightPanel = UITheme.CreatePanel("RightPanel", _canvas.transform, UITheme.PanelDark, new Vector2(1, 0.25f), new Vector2(1, 0.88f), new Vector2(-320, 0), new Vector2(-10, 0));
-            _planSummaryText = UITheme.CreateText("PlanTxt", rightPanel.transform, "", 13, UITheme.TextLight);
+            // Right Command Dial & Combat Log (Compact 264px wide)
+            var rightPanel = UITheme.CreatePanel("RightPanel", _canvas.transform, UITheme.PanelDark, new Vector2(1, 0.20f), new Vector2(1, 0.90f), new Vector2(-272, 0), new Vector2(-8, 0));
+            _planSummaryText = UITheme.CreateText("PlanTxt", rightPanel.transform, "", 12, UITheme.TextLight);
             _planSummaryText.rectTransform.anchorMin = new Vector2(0, 0.45f);
             _planSummaryText.rectTransform.anchorMax = new Vector2(1, 1f);
 
-            _logText = UITheme.CreateText("LogTxt", rightPanel.transform, "", 11, new Color(0.85f, 0.82f, 0.72f));
+            _logText = UITheme.CreateText("LogTxt", rightPanel.transform, "", 10, new Color(0.85f, 0.82f, 0.72f));
             _logText.rectTransform.anchorMin = new Vector2(0, 0.14f);
             _logText.rectTransform.anchorMax = new Vector2(1, 0.45f);
 
-            _clearPlanBtn = UITheme.CreateStyledButton("ClearPlanBtn", rightPanel.transform, "CLEAR AP", UITheme.PanelDark, 12);
+            _clearPlanBtn = UITheme.CreateStyledButton("ClearPlanBtn", rightPanel.transform, "CLEAR AP", UITheme.PanelDark, 11);
             var cprt = _clearPlanBtn.GetComponent<RectTransform>();
-            cprt.anchorMin = new Vector2(0.05f, 0.02f);
-            cprt.anchorMax = new Vector2(0.45f, 0.11f);
+            cprt.anchorMin = new Vector2(0.04f, 0.02f);
+            cprt.anchorMax = new Vector2(0.44f, 0.11f);
             cprt.offsetMin = cprt.offsetMax = Vector2.zero;
             _clearPlanBtn.onClick.AddListener(() => Match.ClearPlannedActions(Match.ActivePlanningFaction));
 
-            _primaryActionBtn = UITheme.CreateStyledButton("PrimaryActionBtn", rightPanel.transform, "CONTINUE", UITheme.AccentCrimson, 13);
+            _primaryActionBtn = UITheme.CreateStyledButton("PrimaryActionBtn", rightPanel.transform, "CONTINUE", UITheme.AccentCrimson, 12);
             _primaryActionLabel = _primaryActionBtn.GetComponentInChildren<TextMeshProUGUI>();
             var part = _primaryActionBtn.GetComponent<RectTransform>();
-            part.anchorMin = new Vector2(0.48f, 0.02f);
-            part.anchorMax = new Vector2(0.95f, 0.11f);
+            part.anchorMin = new Vector2(0.47f, 0.02f);
+            part.anchorMax = new Vector2(0.96f, 0.11f);
             part.offsetMin = part.offsetMax = Vector2.zero;
             _primaryActionBtn.onClick.AddListener(() => Match.FinishInitialDeploymentOrCommandPhase());
 
-            // Bottom Recruitment Bar
-            _recruitBarObj = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 74));
+            // Bottom Recruitment Bar (Right of DeckPanel)
+            _recruitBarObj = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 6), new Vector2(0, 68));
             var recHlg = _recruitBarObj.AddComponent<HorizontalLayoutGroup>();
-            recHlg.spacing = 6;
-            recHlg.padding = new RectOffset(8, 8, 6, 6);
+            recHlg.spacing = 5;
+            recHlg.padding = new RectOffset(6, 6, 5, 5);
             recHlg.childAlignment = TextAnchor.MiddleCenter;
             _recruitContainer = _recruitBarObj.transform;
 
-            // Bottom Card Hand Bar
-            _handBarObj = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 118));
+            // Bottom Card Hand Bar (Bigger crisp tray for Lock-In cards)
+            _handBarObj = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.13f, 0), new Vector2(0.82f, 0), new Vector2(0, 6), new Vector2(0, 162));
             var handHlg = _handBarObj.AddComponent<HorizontalLayoutGroup>();
-            handHlg.spacing = 8;
+            handHlg.spacing = 10;
             handHlg.padding = new RectOffset(10, 10, 8, 8);
             handHlg.childAlignment = TextAnchor.MiddleCenter;
             _handContainer = _handBarObj.transform;
 
-            // Side Card Deck & Discard Pile (Bottom Left, above bottom bar)
-            var deckPanel = UITheme.CreatePanel("DeckPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 128), new Vector2(235, 250));
-            var deckBtn = UITheme.CreateStyledButton("DrawDeckBtn", deckPanel.transform, "", new Color(0.38f, 0.14f, 0.14f, 1f), 12);
+            // Side Card Deck & Discard Pile (Tucked cleanly in Bottom-Left Corner)
+            var deckPanel = UITheme.CreatePanel("DeckPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, 6), new Vector2(194, 132));
+            var deckBtn = UITheme.CreateStyledButton("DrawDeckBtn", deckPanel.transform, "", new Color(0.38f, 0.14f, 0.14f, 1f), 11);
             var dbrt = deckBtn.GetComponent<RectTransform>();
             dbrt.anchorMin = new Vector2(0.05f, 0.08f);
-            dbrt.anchorMax = new Vector2(0.50f, 0.92f);
+            dbrt.anchorMax = new Vector2(0.49f, 0.92f);
             dbrt.offsetMin = dbrt.offsetMax = Vector2.zero;
             _deckCountText = deckBtn.GetComponentInChildren<TextMeshProUGUI>();
             deckBtn.onClick.AddListener(() =>
@@ -823,13 +823,13 @@ namespace Dangal.UI
                 }
             });
 
-            var discardSlot = UITheme.CreatePanel("DiscardSlot", deckPanel.transform, new Color(0.16f, 0.14f, 0.12f, 0.95f), new Vector2(0.54f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
+            var discardSlot = UITheme.CreatePanel("DiscardSlot", deckPanel.transform, new Color(0.16f, 0.14f, 0.12f, 0.95f), new Vector2(0.53f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
             _discardTopImg = discardSlot.GetComponent<Image>();
             _discardTopImg.preserveAspect = true;
-            _discardCountText = UITheme.CreateText("DiscardTxt", discardSlot.transform, "DISCARD (0)", 11, UITheme.TextLight, TextAlignmentOptions.Center);
+            _discardCountText = UITheme.CreateText("DiscardTxt", discardSlot.transform, "DISCARD (0)", 10, UITheme.TextLight, TextAlignmentOptions.Center);
 
-            // Deployment Prompt Banner (Top Center)
-            var deployBanner = UITheme.CreatePanel("DeployBanner", _canvas.transform, UITheme.PanelDark, new Vector2(0.25f, 1), new Vector2(0.75f, 1), new Vector2(0, -102), new Vector2(0, -58));
+            // Deployment Prompt Banner (Compact Top Center)
+            var deployBanner = UITheme.CreatePanel("DeployBanner", _canvas.transform, UITheme.PanelDark, new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -88), new Vector2(0, -48));
             _deployPromptText = UITheme.CreateText("DeployPrompt", deployBanner.transform, "", 13, UITheme.TextLight, TextAlignmentOptions.Left);
             _deployPromptText.rectTransform.anchorMax = new Vector2(0.74f, 1f);
             _autoDeployBtn = UITheme.CreateStyledButton("AutoDeployBtn", deployBanner.transform, "AUTO DEPLOY", UITheme.AccentGold, 12);
@@ -862,9 +862,9 @@ namespace Dangal.UI
             });
             deployBanner.SetActive(true);
 
-            // Card Reveal Cut-In Overlay
-            _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.94f),
-                new Vector2(0.22f, 0.25f), new Vector2(0.78f, 0.78f), Vector2.zero, Vector2.zero);
+            // Compact Top-Center Card Reveal Strip (non-blocking so battlefield stays visible!)
+            _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.88f),
+                new Vector2(0.28f, 0.68f), new Vector2(0.72f, 0.92f), Vector2.zero, Vector2.zero);
             var p1CardGo = new GameObject("P1RevealCard");
             p1CardGo.transform.SetParent(_revealOverlay.transform, false);
             var p1rt = p1CardGo.AddComponent<RectTransform>();

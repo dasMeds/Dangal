@@ -36,8 +36,8 @@ namespace Dangal.Cards
             if (cameraTransform != null)
             {
                 _handFanRoot.SetParent(cameraTransform, false);
-                _handFanRoot.localPosition = new Vector3(0f, -3.55f, 10f);
-                _handFanRoot.localRotation = Quaternion.Euler(-14f, 0f, 0f);
+                _handFanRoot.localPosition = new Vector3(0f, -3.95f, 9.2f);
+                _handFanRoot.localRotation = Quaternion.Euler(-12f, 0f, 0f);
             }
 
             float tableX = (mapRadius + 1.9f) * hexOuterRadius * 1.55f;
@@ -88,8 +88,8 @@ namespace Dangal.Cards
                     DestroyImmediate(cardGo.GetComponent<Collider>());
                     cardGo.name = $"HandCard3D_{playerHand[i].CardName}";
                     cardGo.transform.SetParent(_handFanRoot, false);
-                    cardGo.transform.localScale = new Vector3(0.88f, 1.24f, 0.02f);
-                    Vector3 basePos = new Vector3(t * Mathf.Min(3.4f, n * 0.55f), -Mathf.Abs(t) * 0.16f, -i * 0.03f);
+                    cardGo.transform.localScale = new Vector3(1.12f, 1.56f, 0.02f);
+                    Vector3 basePos = new Vector3(t * Mathf.Min(3.8f, n * 0.68f), -Mathf.Abs(t) * 0.16f, -i * 0.03f);
                     cardGo.transform.localPosition = basePos;
                     cardGo.transform.localRotation = Quaternion.Euler(0f, 0f, -t * 9f);
 
