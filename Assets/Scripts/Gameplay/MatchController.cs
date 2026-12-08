@@ -32,6 +32,7 @@ namespace Dangal.Gameplay
         public EconomyManager Economy;
         public IsometricCameraController CameraCtrl;
         public CombatVFXController Vfx;
+        public TabletopCardStage3D CardStage3D;
 
         public GameBalanceConfig Config => DangalDataRegistry.BalanceConfig;
 
@@ -69,6 +70,8 @@ namespace Dangal.Gameplay
         public event Action OnStateChanged;
         public event Action<string> OnLogAdded;
         public event Action<LockedCardSelection, LockedCardSelection, Faction, string> OnCardsRevealed;
+        public event Action<string, List<HexCoord>, Action<HexCoord>> OnCardTargetPrompt;
+        public event Action<Faction, LockedCardSelection, Action<DiskarteCardDefinition>> OnPagEspiyaPrompt;
 
         private float _matchStartTime;
         private MatchStatistics _stats = new MatchStatistics();
@@ -107,6 +110,12 @@ namespace Dangal.Gameplay
             var sun = FindAnyObjectByType<Light>();
             Weather.Initialize(DangalDataRegistry.WeatherCards, sun, Grid);
             if (Vfx == null) Vfx = gameObject.AddComponent<CombatVFXController>();
+            if (CardStage3D == null)
+            {
+                var stageGo = new GameObject("TabletopCardStage3D");
+                CardStage3D = stageGo.AddComponent<TabletopCardStage3D>();
+            }
+            CardStage3D.Initialize(CameraCtrl != null && CameraCtrl.TargetCamera != null ? CameraCtrl.TargetCamera.transform : null, Grid.MapRadius, Grid.HexOuterRadius);
 
             // Spawn Kampamentos & Command Units on opposite outer edges
             var hqDef = DangalDataRegistry.GetUnit(UnitType.Kampamento);
@@ -294,7 +303,10 @@ namespace Dangal.Gameplay
                 }
             }
 
-            bool fuego = faction == Faction.Player1 ? _p1FuegoActive : _p2FuegoActive;
+            bool sigFuego = plan.SelectedCard != null && plan.SelectedCard.IsSignatureCard &&
+                            plan.SelectedCard.CommanderSignature != null &&
+                            plan.SelectedCard.CommanderSignature.Type == CommanderType.AngHeneral;
+            bool fuego = (faction == Faction.Player1 ? _p1FuegoActive : _p2FuegoActive) || sigFuego;
             var actorUnit = FindUnitById(action.UnitInstanceId);
             bool allowSecondLantakaShot = fuego && actorUnit != null && actorUnit.Definition.Type == UnitType.Lantaka;
 
@@ -411,6 +423,7 @@ namespace Dangal.Gameplay
             }
 
             OnCardsRevealed?.Invoke(P1Plan.SelectedCard, P2Plan.SelectedCard, first, tieNote);
+            CardStage3D?.Play3DFlipReveal();
             yield return new WaitForSeconds(1.2f);
 
             Faction second = first == Faction.Player1 ? Faction.Player2 : Faction.Player1;
@@ -423,7 +436,7 @@ namespace Dangal.Gameplay
                                        firstPlan.SelectedCard.CommanderSignature.Type == CommanderType.AngIlustrado;
 
             // 1. Higher Init resolves card + first 2 AP
-            ResolveCardEffect(first, firstPlan.SelectedCard, second);
+            yield return ResolveCardEffectCoroutine(first, firstPlan.SelectedCard, second, true);
             yield return ExecuteApSlice(first, firstPlan, 0, 2);
             if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
 
@@ -431,7 +444,7 @@ namespace Dangal.Gameplay
             if (secondCardCancelled)
                 Log($"{second}'s card was discarded by Putol na Telegrapo!");
             else
-                ResolveCardEffect(second, secondPlan.SelectedCard, first);
+                yield return ResolveCardEffectCoroutine(second, secondPlan.SelectedCard, first, false);
 
             yield return ExecuteApSlice(second, secondPlan, 0, 2);
             if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
@@ -638,6 +651,7 @@ namespace Dangal.Gameplay
                         {
                             AudioManager.Instance?.PlaySfx(SfxType.CannonBlast);
                             Vfx?.PlayLantakaBlast(attackerPos, targetPos);
+                            CameraCtrl?.TriggerMicroShake(0.14f, 0.28f);
                         }
                         else if (unit.Definition.IsGunpowder)
                         {
@@ -657,6 +671,8 @@ namespace Dangal.Gameplay
                         if (res.PrimaryKilled)
                         {
                             Vfx?.PlayEliminationExplosion(targetPos, target.IsStructure);
+                            if (target.IsStructure || target.IsCommanderUnit)
+                                CameraCtrl?.TriggerMicroShake(0.22f, 0.40f);
                             if (faction == Faction.Player1) _stats.P1UnitsDestroyed++;
                             else _stats.P2UnitsDestroyed++;
 
@@ -719,6 +735,82 @@ namespace Dangal.Gameplay
                     }
                     break;
             }
+        }
+
+        private IEnumerator ResolveCardEffectCoroutine(Faction faction, LockedCardSelection sel, Faction opponent, bool isHigherInit)
+        {
+            if (sel == null) yield break;
+            bool isHuman = faction == Faction.Player1 || GameSessionConfig.Mode != GameMode.SinglePlayerAI;
+
+            if (!sel.IsSignatureCard && sel.DiskarteCard != null)
+            {
+                if (sel.DiskarteCard.Type == DiskarteType.PagEspiya && isHuman && OnPagEspiyaPrompt != null)
+                {
+                    var oppPlan = opponent == Faction.Player1 ? P1Plan : P2Plan;
+                    bool done = false;
+                    OnPagEspiyaPrompt.Invoke(faction, oppPlan.SelectedCard, swapped =>
+                    {
+                        if (swapped != null)
+                        {
+                            Cards.DiscardFromHand(faction, swapped);
+                            sel.DiskarteCard = swapped;
+                            Log($"{faction} used Pag-espiya to inspect and swap to {swapped.CardName}!");
+                        }
+                        done = true;
+                    });
+                    while (!done) yield return null;
+                }
+                else if (sel.DiskarteCard.Type == DiskarteType.PangUuto && isHigherInit)
+                {
+                    var validEnemies = new List<HexCoord>();
+                    foreach (var u in Units.GetUnitsForFaction(opponent))
+                        if (!u.IsStructure) validEnemies.Add(u.Coord);
+
+                    if (validEnemies.Count > 0)
+                    {
+                        HexCoord chosen = validEnemies[0];
+                        if (isHuman && OnCardTargetPrompt != null)
+                        {
+                            bool done = false;
+                            OnCardTargetPrompt.Invoke("Pang-uuto: Click an enemy unit to shift 1 adjacent hex", validEnemies, c => { chosen = c; done = true; });
+                            while (!done) yield return null;
+                        }
+                        var enemyUnit = Units.GetUnitAt(chosen);
+                        if (enemyUnit != null)
+                        {
+                            foreach (var n in chosen.GetNeighbors())
+                            {
+                                if (Grid.TryGetTile(n, out var nt) && Units.GetUnitAt(n) == null &&
+                                    !(enemyUnit.Definition.Type == UnitType.Kabalyero && nt.Terrain == TerrainType.Kasukalan))
+                                {
+                                    Units.MoveUnit(enemyUnit, n, Grid);
+                                    Vfx?.PlayEffectBurst(nt.GetUnitAnchorPosition(), new Color(0.95f, 0.72f, 0.2f), 1.0f, 0.35f);
+                                    Log($"Pang-uuto forced {enemyUnit.Definition.DisplayName} to shift to {n}!");
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                else if (sel.DiskarteCard.Type == DiskarteType.Balatik && isHuman && OnCardTargetPrompt != null)
+                {
+                    var empties = new List<HexCoord>();
+                    foreach (var t in Grid.Tiles.Values)
+                        if (Units.GetUnitAt(t.Coord) == null && !t.HasTrap) empties.Add(t.Coord);
+                    if (empties.Count > 0)
+                    {
+                        HexCoord chosen = empties[0];
+                        bool done = false;
+                        OnCardTargetPrompt.Invoke("Balatik: Click an empty hex to place hidden trap", empties, c => { chosen = c; done = true; });
+                        while (!done) yield return null;
+                        TerrainManager.PlaceTrap(Grid.GetTile(chosen), faction, Units);
+                        Log($"{faction} placed a hidden Balatik trap at {chosen}.");
+                        yield break;
+                    }
+                }
+            }
+
+            ResolveCardEffect(faction, sel, opponent);
         }
 
         private void ResolveCardEffect(Faction faction, LockedCardSelection sel, Faction opponent)
@@ -1003,6 +1095,20 @@ namespace Dangal.Gameplay
             _combatLog.Add($"[R{CurrentRound}] {msg}");
             if (_combatLog.Count > 40) _combatLog.RemoveAt(0);
             OnLogAdded?.Invoke(msg);
+            RefreshCardStage3D();
+        }
+
+        private void RefreshCardStage3D()
+        {
+            if (CardStage3D == null || Cards == null || Weather == null) return;
+            bool showLocks = CurrentPhase == MatchPhase.LockInPlayer2 || CurrentPhase == MatchPhase.RevealAndResolve;
+            CardStage3D.RefreshTableState(
+                Cards.GetHand(Faction.Player1),
+                Cards.GetHand(Faction.Player2).Count,
+                Cards.DeckCount,
+                Cards.TopDiscard,
+                Weather.CurrentWeather,
+                showLocks);
         }
     }
 }

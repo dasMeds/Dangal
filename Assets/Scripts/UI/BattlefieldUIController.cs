@@ -50,6 +50,10 @@ namespace Dangal.UI
         private TextMeshProUGUI _deployPromptText;
         private Button _autoDeployBtn;
 
+        private System.Action<HexCoord> _pendingCardTargetCallback;
+        private List<HexCoord> _pendingCardTargetHexes = new List<HexCoord>();
+        private GameObject _pagEspiyaModal;
+
         private UnitDefinition _pendingRecruitDef;
         private UnitInstance _selectedUnit;
         private Dictionary<HexCoord, MoveOption> _reachableMoves = new Dictionary<HexCoord, MoveOption>();
@@ -65,8 +69,57 @@ namespace Dangal.UI
                 Match.OnStateChanged += RefreshUI;
                 Match.OnLogAdded += _ => RefreshLog();
                 Match.OnCardsRevealed += ShowCardRevealOverlay;
+                Match.OnCardTargetPrompt += BeginCardTargetPrompt;
+                Match.OnPagEspiyaPrompt += ShowPagEspiyaPrompt;
             }
             RefreshUI();
+        }
+
+        private void BeginCardTargetPrompt(string prompt, List<HexCoord> validHexes, System.Action<HexCoord> onPicked)
+        {
+            _pendingCardTargetHexes = validHexes ?? new List<HexCoord>();
+            _pendingCardTargetCallback = onPicked;
+            Match.Grid.ClearAllHighlights();
+            foreach (var h in _pendingCardTargetHexes)
+                Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.UtilityRange);
+
+            if (_deployPromptText != null)
+            {
+                _deployPromptText.transform.parent.gameObject.SetActive(true);
+                _deployPromptText.text = $"<color=#F5C451>{prompt}</color>";
+            }
+        }
+
+        private void ShowPagEspiyaPrompt(Faction faction, LockedCardSelection oppCard, System.Action<DiskarteCardDefinition> onDone)
+        {
+            if (_pagEspiyaModal != null) Destroy(_pagEspiyaModal);
+            _pagEspiyaModal = UITheme.CreatePanel("PagEspiyaModal", _canvas.transform, UITheme.PanelDark,
+                new Vector2(0.28f, 0.30f), new Vector2(0.72f, 0.72f), Vector2.zero, Vector2.zero);
+            UITheme.CreateText("Txt", _pagEspiyaModal.transform,
+                $"<b>PAG-ESPIYA (RECON)</b>\nOpponent locked in: <color=#E0A840>{oppCard?.DisplayName ?? "None"} (Init {oppCard?.Initiative ?? 0})</color>\nKeep your current card or swap with one from hand?",
+                16, UITheme.TextLight, TextAlignmentOptions.Center).rectTransform.anchorMin = new Vector2(0, 0.55f);
+
+            var keepBtn = UITheme.CreateStyledButton("KeepBtn", _pagEspiyaModal.transform, "KEEP CARD", UITheme.AccentCobalt, 14);
+            var krt = keepBtn.GetComponent<RectTransform>();
+            krt.anchorMin = new Vector2(0.15f, 0.12f);
+            krt.anchorMax = new Vector2(0.45f, 0.32f);
+            krt.offsetMin = krt.offsetMax = Vector2.zero;
+            keepBtn.onClick.AddListener(() => { Destroy(_pagEspiyaModal); onDone?.Invoke(null); });
+
+            var hand = Match.Cards.GetHand(faction);
+            var swapBtn = UITheme.CreateStyledButton("SwapBtn", _pagEspiyaModal.transform,
+                hand.Count > 0 ? $"SWAP -> {hand[0].CardName}" : "NO HAND CARDS", UITheme.AccentGold, 14);
+            swapBtn.interactable = hand.Count > 0;
+            var srt = swapBtn.GetComponent<RectTransform>();
+            srt.anchorMin = new Vector2(0.55f, 0.12f);
+            srt.anchorMax = new Vector2(0.85f, 0.32f);
+            srt.offsetMin = srt.offsetMax = Vector2.zero;
+            swapBtn.onClick.AddListener(() =>
+            {
+                var pick = hand.Count > 0 ? hand[0] : null;
+                Destroy(_pagEspiyaModal);
+                onDone?.Invoke(pick);
+            });
         }
 
         private void ShowCardRevealOverlay(LockedCardSelection p1, LockedCardSelection p2, Faction first, string tieNote)
@@ -133,6 +186,18 @@ namespace Dangal.UI
         {
             if (Match == null) return;
             Faction activeFaction = Match.ActivePlanningFaction;
+
+            // 0. Card target selection mode (Pang-uuto, Balatik, etc.)
+            if (_pendingCardTargetCallback != null && _pendingCardTargetHexes.Contains(tile.Coord))
+            {
+                var cb = _pendingCardTargetCallback;
+                _pendingCardTargetCallback = null;
+                _pendingCardTargetHexes.Clear();
+                Match.Grid.ClearAllHighlights();
+                if (_deployPromptText != null) _deployPromptText.transform.parent.gameObject.SetActive(false);
+                cb.Invoke(tile.Coord);
+                return;
+            }
 
             // 1. Deployment mode
             if (_pendingRecruitDef != null &&
@@ -211,8 +276,9 @@ namespace Dangal.UI
                 {
                     int availAp = unit.Owner == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
                     var cmd = unit.Owner == Faction.Player1 ? Match.P1Commander : Match.P2Commander;
+                    int bonusMove = (unit.NightRaidBuffActive && unit.Definition.IsMelee) ? 1 : 0;
 
-                    _reachableMoves = HexPathfinding.GetReachableHexes(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType, cmd, availAp);
+                    _reachableMoves = HexPathfinding.GetReachableHexes(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType, cmd, availAp, bonusMove);
                     foreach (var m in _reachableMoves.Keys)
                         Match.Grid.GetTile(m)?.SetHighlight(TileHighlightState.MoveRange);
 
@@ -644,6 +710,17 @@ namespace Dangal.UI
             adrt.offsetMin = adrt.offsetMax = Vector2.zero;
             _autoDeployBtn.onClick.AddListener(() =>
             {
+                if (_pendingCardTargetCallback != null && _pendingCardTargetHexes.Count > 0)
+                {
+                    var cb = _pendingCardTargetCallback;
+                    var pick = _pendingCardTargetHexes[0];
+                    _pendingCardTargetCallback = null;
+                    _pendingCardTargetHexes.Clear();
+                    Match.Grid.ClearAllHighlights();
+                    _deployPromptText.transform.parent.gameObject.SetActive(false);
+                    cb.Invoke(pick);
+                    return;
+                }
                 if (_pendingRecruitDef != null && _validDeployHexes.Count > 0)
                 {
                     if (Match.TryRecruitUnit(_pendingRecruitDef, _validDeployHexes[0], Match.ActivePlanningFaction))

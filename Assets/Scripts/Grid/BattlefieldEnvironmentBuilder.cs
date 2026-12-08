@@ -1,99 +1,111 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Core;
 
 namespace Dangal.Grid
 {
     /// <summary>
-    /// Builds a stylized 3D tropical archipelago & foliage surround around the hex battlefield
-    /// so the background is rich and atmospheric instead of a plain brown/gray horizon.
+    /// Builds a humanless 3D campaign tabletop diorama with a rich wooden/felt-trimmed table,
+    /// dramatic perimeter tropical foliage (banana/palm fronds, ferns, mossy rocks), and gentle wind sway.
     /// </summary>
     public class BattlefieldEnvironmentBuilder : MonoBehaviour
     {
         private GameObject _envRoot;
+        private readonly List<Transform> _swayingFronds = new List<Transform>();
 
         public void BuildEnvironment(int mapRadius, float hexOuterRadius)
         {
             if (_envRoot != null) Destroy(_envRoot);
-            _envRoot = new GameObject("TropicalEnvironment");
+            _swayingFronds.Clear();
+
+            _envRoot = new GameObject("TabletopDiorama");
             _envRoot.transform.SetParent(transform, false);
 
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             float boardRadius = (mapRadius + 1.2f) * hexOuterRadius * 1.75f;
 
-            // Warm tropical sky background on Main Camera
             if (UnityEngine.Camera.main != null)
             {
                 UnityEngine.Camera.main.clearFlags = CameraClearFlags.SolidColor;
-                UnityEngine.Camera.main.backgroundColor = new Color(0.46f, 0.68f, 0.82f, 1f);
+                UnityEngine.Camera.main.backgroundColor = new Color(0.11f, 0.14f, 0.13f, 1f);
             }
 
-            // 1. Shimmering Tropical Sea
-            var sea = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            DestroyImmediate(sea.GetComponent<Collider>());
-            sea.name = "TropicalSea";
-            sea.transform.SetParent(_envRoot.transform, false);
-            sea.transform.position = new Vector3(0f, -0.58f, 0f);
-            sea.transform.localScale = new Vector3(boardRadius * 5.5f, 0.1f, boardRadius * 5.5f);
-            var seaMat = DangalMaterials.CreateLitInstance(new Color(0.14f, 0.42f, 0.56f));
-            sea.GetComponent<MeshRenderer>().sharedMaterial = seaMat;
+            // 1. Dark Mahogany Campaign Table & Brass/Felt Trim
+            var tableWood = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(tableWood.GetComponent<Collider>());
+            tableWood.name = "CampaignTableWood";
+            tableWood.transform.SetParent(_envRoot.transform, false);
+            tableWood.transform.position = new Vector3(0f, -0.62f, 0f);
+            tableWood.transform.localScale = new Vector3(boardRadius * 3.6f, 0.25f, boardRadius * 3.2f);
+            tableWood.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.17f, 0.11f, 0.08f));
 
-            // 2. Coastal Island Base under the hex board
-            var island = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            DestroyImmediate(island.GetComponent<Collider>());
-            island.name = "IslandBase";
-            island.transform.SetParent(_envRoot.transform, false);
-            island.transform.position = new Vector3(0f, -0.44f, 0f);
-            island.transform.localScale = new Vector3(boardRadius * 2.28f, 0.18f, boardRadius * 2.28f);
-            var islandMat = DangalMaterials.CreateLitInstance(new Color(0.28f, 0.44f, 0.22f));
-            island.GetComponent<MeshRenderer>().sharedMaterial = islandMat;
+            var feltTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(feltTop.GetComponent<Collider>());
+            feltTop.name = "CampaignTableFelt";
+            feltTop.transform.SetParent(_envRoot.transform, false);
+            feltTop.transform.position = new Vector3(0f, -0.48f, 0f);
+            feltTop.transform.localScale = new Vector3(boardRadius * 3.2f, 0.06f, boardRadius * 2.8f);
+            feltTop.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.15f, 0.24f, 0.17f));
 
-            // 3. Framing Tropical Foliage, Palms & Distant Emerald Hills outside the playable hexes
+            // 2. Dramatic Perimeter Tropical Foliage (palms, ferns, banana fronds, mossy rocks)
             var rng = new System.Random(1898);
-            int ringCount = 26;
+            int ringCount = 28;
             for (int i = 0; i < ringCount; i++)
             {
-                float angle = (i / (float)ringCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.15f;
-                float dist = boardRadius * (1.18f + (float)rng.NextDouble() * 0.35f);
-                Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.35f, Mathf.Sin(angle) * dist);
+                float angle = (i / (float)ringCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.12f;
+                float dist = boardRadius * (1.16f + (float)rng.NextDouble() * 0.34f);
+                Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.45f, Mathf.Sin(angle) * dist);
 
-                if (i % 2 == 0)
+                if (i % 3 == 0)
                 {
-                    // Distant lush hill mound
-                    var hill = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    DestroyImmediate(hill.GetComponent<Collider>());
-                    hill.name = $"DistantHill_{i}";
-                    hill.transform.SetParent(_envRoot.transform, false);
-                    hill.transform.position = pos + new Vector3(0f, 0.1f, 0f);
-                    float w = 2.4f + (float)rng.NextDouble() * 2.2f;
-                    float h = 1.0f + (float)rng.NextDouble() * 1.1f;
-                    hill.transform.localScale = new Vector3(w, h, w);
-                    var hMat = DangalMaterials.CreateLitInstance(
-                        new Color(0.18f + (float)rng.NextDouble() * 0.08f, 0.36f + (float)rng.NextDouble() * 0.1f, 0.16f));
-                    hill.GetComponent<MeshRenderer>().sharedMaterial = hMat;
+                    var mossRock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    DestroyImmediate(mossRock.GetComponent<Collider>());
+                    mossRock.name = $"MossRock_{i}";
+                    mossRock.transform.SetParent(_envRoot.transform, false);
+                    mossRock.transform.position = pos + new Vector3(0f, 0.12f, 0f);
+                    float w = 1.4f + (float)rng.NextDouble() * 1.4f;
+                    mossRock.transform.localScale = new Vector3(w, w * 0.45f, w * 0.9f);
+                    mossRock.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.20f, 0.25f, 0.19f));
                 }
 
-                // Tropical Palm / Jungle Cluster
-                var tree = new GameObject($"PerimeterPalm_{i}");
+                var tree = new GameObject($"TropicalCluster_{i}");
                 tree.transform.SetParent(_envRoot.transform, false);
                 tree.transform.position = pos;
 
-                float trunkH = 0.9f + (float)rng.NextDouble() * 0.8f;
+                float trunkH = 0.85f + (float)rng.NextDouble() * 0.95f;
                 var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 DestroyImmediate(trunk.GetComponent<Collider>());
                 trunk.transform.SetParent(tree.transform, false);
                 trunk.transform.localPosition = new Vector3(0f, trunkH * 0.5f, 0f);
-                trunk.transform.localScale = new Vector3(0.14f, trunkH * 0.5f, 0.14f);
-                trunk.transform.localRotation = Quaternion.Euler(rng.Next(-8, 8), rng.Next(0, 360), rng.Next(-8, 8));
-                trunk.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.38f, 0.25f, 0.15f));
+                trunk.transform.localScale = new Vector3(0.13f, trunkH * 0.5f, 0.13f);
+                trunk.transform.localRotation = Quaternion.Euler(rng.Next(-10, 10), rng.Next(0, 360), rng.Next(-10, 10));
+                trunk.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.28f, 0.19f, 0.12f));
 
-                var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                DestroyImmediate(canopy.GetComponent<Collider>());
-                canopy.transform.SetParent(tree.transform, false);
-                canopy.transform.localPosition = new Vector3(0f, trunkH + 0.18f, 0f);
-                float cs = 0.85f + (float)rng.NextDouble() * 0.55f;
-                canopy.transform.localScale = new Vector3(cs * 1.3f, cs * 0.65f, cs * 1.3f);
-                canopy.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(
-                    new Color(0.13f, 0.38f + (float)rng.NextDouble() * 0.12f, 0.14f));
+                // 3-frond tropical palm/banana crown
+                for (int f = 0; f < 3; f++)
+                {
+                    var frond = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    DestroyImmediate(frond.GetComponent<Collider>());
+                    frond.transform.SetParent(tree.transform, false);
+                    frond.transform.localPosition = new Vector3(0f, trunkH + 0.08f, 0f);
+                    frond.transform.localRotation = Quaternion.Euler(18f, f * 120f + rng.Next(-20, 20), 0f);
+                    frond.transform.localScale = new Vector3(0.32f, 0.05f, 1.35f + (float)rng.NextDouble() * 0.45f);
+                    frond.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(
+                        new Color(0.12f, 0.34f + (float)rng.NextDouble() * 0.14f, 0.14f));
+                    _swayingFronds.Add(frond.transform);
+                }
+            }
+        }
+
+        private void Update()
+        {
+            float t = Time.time * 1.4f;
+            for (int i = 0; i < _swayingFronds.Count; i++)
+            {
+                var tr = _swayingFronds[i];
+                if (tr == null) continue;
+                Vector3 e = tr.localEulerAngles;
+                e.z = Mathf.Sin(t + i * 0.7f) * 3.5f;
+                tr.localEulerAngles = e;
             }
         }
     }

@@ -38,6 +38,8 @@ namespace Dangal.CameraControl
         private float _targetOrthoSize;
         private bool _isDragging;
         private Vector2 _lastMousePos;
+        private float _shakeTimer;
+        private float _shakeIntensity;
 
         private void Awake()
         {
@@ -80,6 +82,12 @@ namespace Dangal.CameraControl
             }
         }
 
+        public void TriggerMicroShake(float intensity = 0.12f, float duration = 0.25f)
+        {
+            _shakeIntensity = intensity;
+            _shakeTimer = duration;
+        }
+
         public void FocusOnPosition(Vector3 worldPos, float? zoomSize = null)
         {
             _targetPivot = ClampToBounds(new Vector3(worldPos.x, 0f, worldPos.z));
@@ -99,6 +107,17 @@ namespace Dangal.CameraControl
             if (TargetCamera != null)
             {
                 TargetCamera.orthographicSize = Mathf.Lerp(TargetCamera.orthographicSize, _targetOrthoSize, Time.deltaTime * SmoothTime);
+                if (_shakeTimer > 0f)
+                {
+                    _shakeTimer -= Time.deltaTime;
+                    Vector3 jitter = Random.insideUnitSphere * _shakeIntensity;
+                    jitter.z = 0f;
+                    TargetCamera.transform.localPosition = new Vector3(0f, 0f, -18f) + jitter;
+                }
+                else
+                {
+                    TargetCamera.transform.localPosition = new Vector3(0f, 0f, -18f);
+                }
             }
         }
 

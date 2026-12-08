@@ -5,17 +5,17 @@ using UnityEngine.UI;
 namespace Dangal.UI
 {
     /// <summary>
-    /// Shared historical tabletop UI styling helper (parchment, mahogany, brass gold, revolutionary crimson).
+    /// Ornate slate-iron, aged parchment, and tarnished brass UI theme inspired by Master of Command.
     /// </summary>
     public static class UITheme
     {
-        public static readonly Color PanelDark = new Color(0.11f, 0.09f, 0.08f, 0.92f);
-        public static readonly Color PanelParchment = new Color(0.90f, 0.84f, 0.72f, 0.96f);
-        public static readonly Color AccentGold = new Color(0.84f, 0.66f, 0.28f, 1f);
-        public static readonly Color AccentCrimson = new Color(0.68f, 0.16f, 0.15f, 1f);
-        public static readonly Color AccentCobalt = new Color(0.18f, 0.36f, 0.62f, 1f);
-        public static readonly Color TextLight = new Color(0.96f, 0.93f, 0.85f, 1f);
-        public static readonly Color TextDark = new Color(0.16f, 0.12f, 0.09f, 1f);
+        public static readonly Color PanelDark = new Color(0.10f, 0.12f, 0.14f, 0.94f);       // Slate-iron
+        public static readonly Color PanelParchment = new Color(0.87f, 0.82f, 0.71f, 0.96f);  // Aged parchment
+        public static readonly Color AccentGold = new Color(0.78f, 0.63f, 0.29f, 1f);         // Tarnished brass
+        public static readonly Color AccentCrimson = new Color(0.62f, 0.16f, 0.15f, 1f);      // Revolutionary crimson
+        public static readonly Color AccentCobalt = new Color(0.18f, 0.34f, 0.54f, 1f);       // Tactical slate-blue
+        public static readonly Color TextLight = new Color(0.94f, 0.90f, 0.81f, 1f);
+        public static readonly Color TextDark = new Color(0.13f, 0.11f, 0.09f, 1f);
 
         public static GameObject CreatePanel(string name, Transform parent, Color bgColor, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
@@ -31,7 +31,7 @@ namespace Dangal.UI
             img.color = bgColor;
             var outline = go.AddComponent<Outline>();
             outline.effectColor = AccentGold;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectDistance = new Vector2(1.8f, -1.8f);
             return go;
         }
 
@@ -64,13 +64,13 @@ namespace Dangal.UI
             img.color = bgColor;
             var outline = go.AddComponent<Outline>();
             outline.effectColor = AccentGold;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectDistance = new Vector2(1.6f, -1.6f);
 
             var btn = go.AddComponent<Button>();
             var colors = btn.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.15f, 1.12f, 1.0f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.78f, 0.72f, 1f);
+            colors.highlightedColor = new Color(1.18f, 1.14f, 1.02f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.74f, 0.68f, 1f);
             btn.colors = colors;
 
             var txt = CreateText("Label", go.transform, label, fontSize, TextLight, TextAlignmentOptions.Center);
