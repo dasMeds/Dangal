@@ -1,0 +1,961 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Dangal.Core;
+using Dangal.Grid;
+using Dangal.Units;
+using Dangal.Cards;
+using Dangal.Combat;
+using Dangal.Economy;
+using Dangal.Terrain;
+using Dangal.Weather;
+using Dangal.Commands;
+using Dangal.AI;
+using Dangal.Audio;
+using Dangal.CameraControl;
+using Dangal.SaveSystem;
+
+namespace Dangal.Gameplay
+{
+    /// <summary>
+    /// Orchestrates the 4-phase round loop, simultaneous lock-in, initiative resolution,
+    /// all 12 Diskarte & 4 Commander Signature effects, and match state transitions.
+    /// </summary>
+    public class MatchController : MonoBehaviour
+    {
+        public GridManager Grid;
+        public UnitManager Units;
+        public CardManager Cards;
+        public WeatherManager Weather;
+        public EconomyManager Economy;
+        public IsometricCameraController CameraCtrl;
+
+        public GameBalanceConfig Config => DangalDataRegistry.BalanceConfig;
+
+        public int CurrentRound { get; private set; } = 1;
+        public MatchPhase CurrentPhase { get; private set; } = MatchPhase.InitialDeployment;
+        public Faction ActivePlanningFaction { get; private set; } = Faction.Player1;
+
+        public CommanderType P1Commander { get; private set; }
+        public CommanderType P2Commander { get; private set; }
+
+        public PlayerLockInPlan P1Plan { get; private set; } = new PlayerLockInPlan { Owner = Faction.Player1 };
+        public PlayerLockInPlan P2Plan { get; private set; } = new PlayerLockInPlan { Owner = Faction.Player2 };
+
+        public int P1AvailableAp { get; private set; }
+        public int P2AvailableAp { get; private set; }
+        public int MaxApPerRound => GameSessionConfig.Mode == GameMode.Campaign2v2 ? Config.APPerTeammate2v2 * 2 : Config.APPerRound1v1;
+
+        public bool P1WeatherRedrawUsed { get; private set; }
+        public bool P2WeatherRedrawUsed { get; private set; }
+
+        // Per-round active card flags
+        private bool _p1SigawActive;
+        private bool _p2SigawActive;
+        private bool _p1FuegoActive;
+        private bool _p2FuegoActive;
+        private bool _p1AmbushActive;
+        private bool _p2AmbushActive;
+        private bool _p1AgawArmasActive;
+        private bool _p2AgawArmasActive;
+        private bool _p1AlasNgLupaActive;
+        private bool _p2AlasNgLupaActive;
+
+        private readonly List<string> _combatLog = new List<string>();
+        public IReadOnlyList<string> CombatLog => _combatLog;
+        public event Action OnStateChanged;
+        public event Action<string> OnLogAdded;
+
+        private float _matchStartTime;
+        private MatchStatistics _stats = new MatchStatistics();
+        private bool _isResolving;
+
+        private void Start()
+        {
+            DangalDataRegistry.EnsureInitialized();
+            StartNewMatch();
+        }
+
+        public void StartNewMatch()
+        {
+            _matchStartTime = Time.time;
+            _stats = new MatchStatistics();
+            _combatLog.Clear();
+
+            Config.CapBaryoIncome = GameSessionConfig.CapBaryoIncome;
+            P1Commander = GameSessionConfig.Player1Commander;
+            P2Commander = GameSessionConfig.Player2Commander;
+
+            int seed = GameSessionConfig.MapSeed != 0 ? GameSessionConfig.MapSeed : Environment.TickCount;
+            Grid.GenerateMap(GameSessionConfig.Map, seed);
+            if (CameraCtrl != null)
+            {
+                CameraCtrl.ConfigureBounds(Grid.GetMapBounds());
+                CameraCtrl.ResetCameraImmediate();
+            }
+
+            Units.ClearAllUnits();
+            Economy.Initialize(Config.StartingCP);
+
+            int handSize = Config.StartingHandSize;
+            Cards.InitializeDecks(DangalDataRegistry.DiskarteCards, handSize);
+
+            var sun = FindFirstObjectByType<Light>();
+            Weather.Initialize(DangalDataRegistry.WeatherCards, sun);
+
+            // Spawn Kampamentos & Command Units on opposite outer edges
+            var hqDef = DangalDataRegistry.GetUnit(UnitType.Kampamento);
+            var cmdDef = DangalDataRegistry.GetUnit(UnitType.CommandUnit);
+
+            var p1Hq = Units.SpawnUnit(hqDef, Faction.Player1, Grid.Player1KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            if (p1Hq != null && GameSessionConfig.Mode == GameMode.Campaign2v2)
+            {
+                p1Hq.CurrentHp = Config.KampamentoHP2v2;
+                p1Hq.View?.RefreshVisuals();
+            }
+
+            var p2Hq = Units.SpawnUnit(hqDef, Faction.Player2, Grid.Player2KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            if (p2Hq != null && GameSessionConfig.Mode == GameMode.Campaign2v2)
+            {
+                p2Hq.CurrentHp = Config.KampamentoHP2v2;
+                p2Hq.View?.RefreshVisuals();
+            }
+
+            HexCoord p1CmdCoord = FindFirstOpenNeighbor(Grid.Player1KampamentoCoord);
+            HexCoord p2CmdCoord = FindFirstOpenNeighbor(Grid.Player2KampamentoCoord);
+            Units.SpawnUnit(cmdDef, Faction.Player1, p1CmdCoord, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            Units.SpawnUnit(cmdDef, Faction.Player2, p2CmdCoord, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+
+            CurrentRound = 1;
+            CurrentPhase = MatchPhase.InitialDeployment;
+            ActivePlanningFaction = Faction.Player1;
+
+            Log($"Match started ({GameSessionConfig.Mode}, {GameSessionConfig.Map}). Deploy up to {Config.StartingCP} CP of starting forces!");
+            OnStateChanged?.Invoke();
+        }
+
+        public bool TryRecruitUnit(UnitDefinition def, HexCoord coord, Faction faction)
+        {
+            if (def == null) return false;
+            if (CurrentPhase != MatchPhase.InitialDeployment && CurrentPhase != MatchPhase.CommandAndWeather)
+                return false;
+
+            bool isInitial = CurrentPhase == MatchPhase.InitialDeployment;
+            var valid = Units.GetValidDeploymentHexes(def, faction, Grid, isInitial);
+            if (!valid.Contains(coord)) return false;
+            if (!Economy.SpendCP(faction, def.CpCost)) return false;
+
+            var spawned = Units.SpawnUnit(def, faction, coord, Grid, def.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            if (spawned == null)
+            {
+                Economy.AddCP(faction, def.CpCost);
+                return false;
+            }
+
+            if (faction == Faction.Player1) _stats.P1UnitsRecruited++;
+            else _stats.P2UnitsRecruited++;
+
+            AudioManager.Instance?.PlaySfx(SfxType.Click);
+            Log($"{faction} deployed {def.DisplayName} at {coord}.");
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        public void FinishInitialDeploymentOrCommandPhase()
+        {
+            if (CurrentPhase == MatchPhase.InitialDeployment)
+            {
+                if (GameSessionConfig.Mode == GameMode.LocalHotseat1v1 && ActivePlanningFaction == Faction.Player1)
+                {
+                    ActivePlanningFaction = Faction.Player2;
+                    Log("Player 2: Deploy your starting forces (up to 6 CP).");
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+
+                if (GameSessionConfig.Mode == GameMode.SinglePlayerAI)
+                {
+                    var aiBuys = AIController.PlanRecruitment(Faction.Player2, GameSessionConfig.Difficulty, Economy, Grid, Units, true);
+                    foreach (var (def, c) in aiBuys)
+                        TryRecruitUnit(def, c, Faction.Player2);
+                }
+
+                EnterCommandAndWeatherPhase();
+            }
+            else if (CurrentPhase == MatchPhase.CommandAndWeather)
+            {
+                if (GameSessionConfig.Mode == GameMode.LocalHotseat1v1 && ActivePlanningFaction == Faction.Player1)
+                {
+                    ActivePlanningFaction = Faction.Player2;
+                    Log("Player 2: Recruit reinforcements or proceed to Lock-In.");
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+
+                if (GameSessionConfig.Mode == GameMode.SinglePlayerAI)
+                {
+                    var aiBuys = AIController.PlanRecruitment(Faction.Player2, GameSessionConfig.Difficulty, Economy, Grid, Units, false);
+                    foreach (var (def, c) in aiBuys)
+                        TryRecruitUnit(def, c, Faction.Player2);
+                }
+
+                EnterLockInPhase(Faction.Player1);
+            }
+        }
+
+        private void EnterCommandAndWeatherPhase()
+        {
+            CurrentPhase = MatchPhase.CommandAndWeather;
+            ActivePlanningFaction = Faction.Player1;
+            Grid.SnapshotRoundStartBaryos();
+
+            // Weather drawn on Rounds 1, 3, 5, 7
+            if (CurrentRound == 1 || CurrentRound == 3 || CurrentRound == 5 || CurrentRound == 7)
+            {
+                var w = Weather.DrawWeatherForRound(CurrentRound);
+                Log($"Round {CurrentRound} Weather: {w.WeatherName} ({w.Subtitle}) — {w.CombatUnitEffectsText}");
+            }
+            else
+            {
+                Log($"Round {CurrentRound} begins. Active Weather: {Weather.CurrentWeather?.WeatherName}");
+            }
+
+            if (CurrentRound > 1)
+            {
+                int p1Inc = Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
+                int p2Inc = Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                Log($"Income collected: Player 1 +{p1Inc} CP, Player 2 +{p2Inc} CP.");
+            }
+
+            SaveCurrentState();
+            OnStateChanged?.Invoke();
+        }
+
+        public bool TryUseIlustradoWeatherRedraw(Faction faction)
+        {
+            if (CurrentPhase != MatchPhase.CommandAndWeather) return false;
+            CommanderType cmd = faction == Faction.Player1 ? P1Commander : P2Commander;
+            if (cmd != CommanderType.AngIlustrado) return false;
+            if (faction == Faction.Player1 && P1WeatherRedrawUsed) return false;
+            if (faction == Faction.Player2 && P2WeatherRedrawUsed) return false;
+
+            if (faction == Faction.Player1) P1WeatherRedrawUsed = true;
+            else P2WeatherRedrawUsed = true;
+
+            var w = Weather.RedrawWeather();
+            Log($"{faction} (Ang Ilustrado) redrew Weather: {w.WeatherName}!");
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        private void EnterLockInPhase(Faction faction)
+        {
+            ActivePlanningFaction = faction;
+            CurrentPhase = faction == Faction.Player1 ? MatchPhase.LockInPlayer1 : MatchPhase.LockInPlayer2;
+
+            if (faction == Faction.Player1)
+            {
+                P1Plan.Clear();
+                P1AvailableAp = MaxApPerRound;
+            }
+            else
+            {
+                P2Plan.Clear();
+                P2AvailableAp = MaxApPerRound;
+            }
+
+            Grid.UpdateTrapVisibility(faction);
+            OnStateChanged?.Invoke();
+        }
+
+        public bool QueuePlannedAction(Faction faction, PlannedAction action)
+        {
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            int avail = faction == Faction.Player1 ? P1AvailableAp : P2AvailableAp;
+
+            if (action.ApCost > avail) return false;
+
+            // Enforce max 2 AP per unit per round & max 1 Move / 1 Attack
+            int unitPlannedAp = 0;
+            bool unitHasMove = false;
+            bool unitHasAttack = false;
+            foreach (var a in plan.Actions)
+            {
+                if (a.UnitInstanceId == action.UnitInstanceId)
+                {
+                    unitPlannedAp += a.ApCost;
+                    if (a.Type == ActionType.Move) unitHasMove = true;
+                    if (a.Type == ActionType.Attack) unitHasAttack = true;
+                }
+            }
+
+            bool fuego = faction == Faction.Player1 ? _p1FuegoActive : _p2FuegoActive;
+            var actorUnit = FindUnitById(action.UnitInstanceId);
+            bool allowSecondLantakaShot = fuego && actorUnit != null && actorUnit.Definition.Type == UnitType.Lantaka;
+
+            if (!allowSecondLantakaShot && unitPlannedAp + action.ApCost > Config.MaxAPPerUnitPerRound) return false;
+            if (action.Type == ActionType.Move && unitHasMove) return false;
+            if (action.Type == ActionType.Attack && unitHasAttack && !allowSecondLantakaShot) return false;
+
+            plan.Actions.Add(action);
+            plan.TotalApAllocated += action.ApCost;
+
+            if (faction == Faction.Player1) P1AvailableAp -= action.ApCost;
+            else P2AvailableAp -= action.ApCost;
+
+            AudioManager.Instance?.PlaySfx(SfxType.Click);
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        public void ClearPlannedActions(Faction faction)
+        {
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            plan.Actions.Clear();
+            plan.TotalApAllocated = 0;
+            if (faction == Faction.Player1) P1AvailableAp = MaxApPerRound;
+            else P2AvailableAp = MaxApPerRound;
+            OnStateChanged?.Invoke();
+        }
+
+        public void SelectCardForLockIn(Faction faction, LockedCardSelection selection)
+        {
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            plan.SelectedCard = selection;
+            AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
+            OnStateChanged?.Invoke();
+        }
+
+        public void ConfirmLockIn(Faction faction)
+        {
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            if (plan.SelectedCard == null)
+            {
+                // Auto-pick first card in hand if player forgot, or allow no-card if hand empty
+                var hand = Cards.GetHand(faction);
+                if (hand.Count > 0)
+                {
+                    plan.SelectedCard = new LockedCardSelection { IsSignatureCard = false, DiskarteCard = hand[0] };
+                }
+            }
+            plan.IsLockedIn = true;
+
+            if (faction == Faction.Player1)
+            {
+                if (GameSessionConfig.Mode == GameMode.SinglePlayerAI)
+                {
+                    P2Plan = AIController.BuildLockInPlan(
+                        Faction.Player2, GameSessionConfig.Difficulty, P2Commander,
+                        Weather.CurrentWeatherType, Grid, Units, Cards, MaxApPerRound);
+                    StartCoroutine(ResolveRoundCoroutine());
+                }
+                else
+                {
+                    EnterLockInPhase(Faction.Player2);
+                }
+            }
+            else
+            {
+                StartCoroutine(ResolveRoundCoroutine());
+            }
+        }
+
+        private IEnumerator ResolveRoundCoroutine()
+        {
+            if (_isResolving) yield break;
+            _isResolving = true;
+            CurrentPhase = MatchPhase.RevealAndResolve;
+            OnStateChanged?.Invoke();
+
+            // Discard selected Diskarte cards / mark signatures used
+            ConsumeLockedCard(Faction.Player1, P1Plan.SelectedCard);
+            ConsumeLockedCard(Faction.Player2, P2Plan.SelectedCard);
+
+            int p1Init = P1Plan.SelectedCard?.Initiative ?? 0;
+            int p2Init = P2Plan.SelectedCard?.Initiative ?? 0;
+
+            Log($"REVEAL! P1: {P1Plan.SelectedCard?.DisplayName ?? "None"} (Init {p1Init}) vs P2: {P2Plan.SelectedCard?.DisplayName ?? "None"} (Init {p2Init})");
+            AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
+            yield return new WaitForSeconds(0.55f);
+
+            // Determine Initiative order + GDD Tie-Breaker (fewer Baryos -> D6 roll)
+            Faction first = Faction.Player1;
+            if (p2Init > p1Init) first = Faction.Player2;
+            else if (p1Init == p2Init)
+            {
+                int b1 = Grid.CountControlledBaryos(Faction.Player1);
+                int b2 = Grid.CountControlledBaryos(Faction.Player2);
+                if (b2 < b1) first = Faction.Player2;
+                else if (b1 == b2)
+                {
+                    int d1 = UnityEngine.Random.Range(1, 7);
+                    int d2 = UnityEngine.Random.Range(1, 7);
+                    if (d2 > d1) first = Faction.Player2;
+                    Log($"Initiative Tie-Breaker D6: P1 rolled {d1}, P2 rolled {d2} -> {first} goes first!");
+                }
+                else
+                {
+                    Log($"Initiative Tie-Breaker: {first} has fewer Baryos and goes first!");
+                }
+            }
+
+            Faction second = first == Faction.Player1 ? Faction.Player2 : Faction.Player1;
+            var firstPlan = first == Faction.Player1 ? P1Plan : P2Plan;
+            var secondPlan = second == Faction.Player1 ? P1Plan : P2Plan;
+
+            // Check Putol na Telegrapo (Ang Ilustrado Signature) cancelling opponent's card
+            bool secondCardCancelled = firstPlan.SelectedCard != null &&
+                                       firstPlan.SelectedCard.IsSignatureCard &&
+                                       firstPlan.SelectedCard.CommanderSignature.Type == CommanderType.AngIlustrado;
+
+            // 1. Higher Init resolves card + first 2 AP
+            ResolveCardEffect(first, firstPlan.SelectedCard, second);
+            yield return ExecuteApSlice(first, firstPlan, 0, 2);
+            if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
+
+            // 2. Lower Init resolves card (unless cancelled) + first 2 AP
+            if (secondCardCancelled)
+                Log($"{second}'s card was discarded by Putol na Telegrapo!");
+            else
+                ResolveCardEffect(second, secondPlan.SelectedCard, first);
+
+            yield return ExecuteApSlice(second, secondPlan, 0, 2);
+            if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
+
+            // 3. Remaining 2 AP alternating
+            yield return ExecuteApSlice(first, firstPlan, 2, 2);
+            if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
+
+            yield return ExecuteApSlice(second, secondPlan, 2, 2);
+            if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
+
+            // Phase 4: Reset and Attrition
+            RunPhase4ResetAndAttrition();
+            _isResolving = false;
+        }
+
+        private void ConsumeLockedCard(Faction faction, LockedCardSelection sel)
+        {
+            if (sel == null) return;
+            if (sel.IsSignatureCard) Cards.MarkSignatureUsed(faction);
+            else if (sel.DiskarteCard != null) Cards.DiscardFromHand(faction, sel.DiskarteCard);
+        }
+
+        private IEnumerator ExecuteApSlice(Faction faction, PlayerLockInPlan plan, int startApOffset, int maxSliceAp)
+        {
+            int apUsedInSlice = 0;
+            int cumulativeAp = 0;
+
+            foreach (var action in plan.Actions)
+            {
+                if (cumulativeAp < startApOffset)
+                {
+                    cumulativeAp += action.ApCost;
+                    continue;
+                }
+                if (apUsedInSlice >= maxSliceAp) break;
+
+                ExecuteSingleAction(faction, action);
+                apUsedInSlice += action.ApCost;
+                cumulativeAp += action.ApCost;
+                OnStateChanged?.Invoke();
+                yield return new WaitForSeconds(0.28f);
+
+                if (VictoryManager.CheckImmediateVictory(Units, out _, out _))
+                    yield break;
+            }
+        }
+
+        private void ExecuteSingleAction(Faction faction, PlannedAction action)
+        {
+            var unit = FindUnitById(action.UnitInstanceId);
+            if (unit == null || !unit.IsAlive || unit.Owner != faction) return;
+
+            CommanderType myCmd = faction == Faction.Player1 ? P1Commander : P2Commander;
+            Faction enemy = faction == Faction.Player1 ? Faction.Player2 : Faction.Player1;
+            CommanderType enemyCmd = enemy == Faction.Player1 ? P1Commander : P2Commander;
+
+            switch (action.Type)
+            {
+                case ActionType.Move:
+                    if (unit.CannotMoveNextRound)
+                    {
+                        Log($"{unit.Definition.DisplayName} is immobilized and cannot move!");
+                        return;
+                    }
+                    if (!Grid.TryGetTile(action.TargetCoord, out var destTile)) return;
+
+                    // River crossing check (Ilog)
+                    bool ignoresIlog = unit.Definition.IgnoresIlog || myCmd == CommanderType.AngTagapamayapa || unit.HeavyRiverAutoCrossActive;
+                    if (destTile.Terrain == TerrainType.Ilog && !destTile.HasBridge && !ignoresIlog)
+                    {
+                        if (Weather.CurrentWeatherType == WeatherType.Bagyo)
+                        {
+                            Log($"{unit.Definition.DisplayName} cannot cross flooded Ilog during Bagyo!");
+                            return;
+                        }
+                        int roll = UnityEngine.Random.Range(1, 7);
+                        int needed = Weather.CurrentWeatherType == WeatherType.Habagat ? 5 : 4;
+                        if (roll < needed)
+                        {
+                            Log($"{unit.Definition.DisplayName} rolled {roll} (needed {needed}+) and failed to cross Ilog!");
+                            return;
+                        }
+                        Log($"{unit.Definition.DisplayName} rolled {roll} and crossed the Ilog!");
+                    }
+
+                    HexCoord originCoord = unit.Coord;
+                    var originTile = Grid.GetTile(originCoord);
+                    int dist = originCoord.DistanceTo(action.TargetCoord);
+
+                    if (Units.MoveUnit(unit, action.TargetCoord, Grid))
+                    {
+                        unit.HasMovedThisRound = true;
+                        unit.MovedHexesThisTurn = dist;
+                        AudioManager.Instance?.PlaySfx(SfxType.Move);
+
+                        // Alas ng Lupa: leaving Baryo or Kasukalan flips it to Wasteland
+                        bool alasActive = faction == Faction.Player1 ? _p1AlasNgLupaActive : _p2AlasNgLupaActive;
+                        if (alasActive && originTile != null &&
+                            (originTile.Terrain == TerrainType.Baryo || originTile.Terrain == TerrainType.Kasukalan))
+                        {
+                            TerrainManager.TransformToWasteland(originTile);
+                            Log($"Alas ng Lupa turned {originCoord} into Wasteland!");
+                        }
+
+                        // Baryo Capture
+                        if (TerrainManager.TryCaptureBaryo(unit, destTile))
+                        {
+                            if (faction == Faction.Player1) _stats.P1BaryosCaptured++;
+                            else _stats.P2BaryosCaptured++;
+                            AudioManager.Instance?.PlaySfx(SfxType.CaptureBaryo);
+                            Log($"{faction} captured Baryo at {action.TargetCoord}!");
+                        }
+
+                        // Hazards (Balatik trap / Lason sa Balon)
+                        if (TerrainManager.TriggerEntryHazards(unit, destTile, out var hazardMsg) && hazardMsg != null)
+                        {
+                            Log(hazardMsg);
+                            if (!unit.IsAlive) Units.RemoveUnit(unit);
+                        }
+
+                        // Matinding Init: moving >1 hex inflicts 1 Attrition (unless immune or ending in Ilog)
+                        if (Weather.CurrentWeatherType == WeatherType.MatindingInit && dist > 1 &&
+                            !unit.Definition.ImmuneToHeatAndMoraleAttrition && destTile.Terrain != TerrainType.Ilog)
+                        {
+                            unit.AddAttritionToken(1);
+                            Log($"{unit.Definition.DisplayName} suffered 1 Attrition from Matinding Init!");
+                        }
+
+                        // Matinding Init: ending in Ilog clears 1 Attrition
+                        if (Weather.CurrentWeatherType == WeatherType.MatindingInit && destTile.Terrain == TerrainType.Ilog && unit.AttritionTokens > 0)
+                        {
+                            unit.RemoveAttritionToken(1);
+                            Log($"{unit.Definition.DisplayName} cooled off in Ilog (-1 Attrition).");
+                        }
+
+                        // Ang Tagapamayapa passive: enemies ending adjacent to river take 1 Attrition
+                        if (enemyCmd == CommanderType.AngTagapamayapa && !unit.Definition.ImmuneToHeatAndMoraleAttrition)
+                        {
+                            foreach (var n in Grid.GetNeighbors(unit.Coord))
+                            {
+                                if (n.Terrain == TerrainType.Ilog)
+                                {
+                                    unit.AddAttritionToken(1);
+                                    Log($"{unit.Definition.DisplayName} took 1 Attrition from Ang Tagapamayapa's river ambush!");
+                                    break;
+                                }
+                            }
+                        }
+
+                        // Ambush card trigger: enemy moving adjacent to friendly unit in Kasukalan takes 2 DMG
+                        bool enemyAmbush = enemy == Faction.Player1 ? _p1AmbushActive : _p2AmbushActive;
+                        if (enemyAmbush && unit.IsAlive)
+                        {
+                            foreach (var n in unit.Coord.GetNeighbors())
+                            {
+                                var ambusher = Units.GetUnitAt(n);
+                                var ambTile = Grid.GetTile(n);
+                                if (ambusher != null && ambusher.Owner == enemy && ambTile != null && ambTile.Terrain == TerrainType.Kasukalan)
+                                {
+                                    unit.CurrentHp = Mathf.Max(0, unit.CurrentHp - 2);
+                                    unit.View?.PlayDamagePopup(2, "AMBUSH -2");
+                                    unit.View?.RefreshVisuals();
+                                    Log($"Ambush! {ambusher.Definition.DisplayName} dealt 2 DMG to {unit.Definition.DisplayName}!");
+                                    if (!unit.IsAlive) Units.RemoveUnit(unit);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    break;
+
+                case ActionType.Attack:
+                    var target = Units.GetUnitAt(action.TargetCoord);
+                    if (target == null) return;
+
+                    bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
+                    var res = CombatResolver.ResolveAttack(unit, target, Grid, Units, Weather.CurrentWeatherType, sigaw);
+                    if (res.Executed)
+                    {
+                        Log(res.Summary);
+                        if (unit.Definition.Type == UnitType.Lantaka) AudioManager.Instance?.PlaySfx(SfxType.CannonBlast);
+                        else if (unit.Definition.IsGunpowder) AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
+                        else AudioManager.Instance?.PlaySfx(SfxType.MeleeHit);
+
+                        if (faction == Faction.Player1) _stats.P1DamageDealt += res.PrimaryDamage;
+                        else _stats.P2DamageDealt += res.PrimaryDamage;
+
+                        if (res.PrimaryKilled)
+                        {
+                            if (faction == Faction.Player1) _stats.P1UnitsDestroyed++;
+                            else _stats.P2UnitsDestroyed++;
+
+                            // Mga Tulisan / Agaw-Armas CP steal
+                            bool agaw = faction == Faction.Player1 ? _p1AgawArmasActive : _p2AgawArmasActive;
+                            if (unit.Definition.Type == UnitType.MgaTulisan || (agaw && unit.Definition.IsMelee))
+                            {
+                                int stolen = Economy.StealCP(faction, enemy, 1);
+                                if (stolen > 0) Log($"{faction} stole 1 CP!");
+                            }
+                            Units.RemoveUnit(target);
+                        }
+
+                        foreach (var (splashUnit, sDmg) in res.SplashHits)
+                        {
+                            if (faction == Faction.Player1) _stats.P1DamageDealt += sDmg;
+                            else _stats.P2DamageDealt += sDmg;
+                            if (!splashUnit.IsAlive)
+                            {
+                                if (faction == Faction.Player1) _stats.P1UnitsDestroyed++;
+                                else _stats.P2UnitsDestroyed++;
+                                Units.RemoveUnit(splashUnit);
+                            }
+                        }
+                    }
+                    break;
+
+                case ActionType.LantakaSetup:
+                    unit.IsLantakaSetUp = true;
+                    Log($"{unit.Definition.DisplayName} completed 1 AP Setup.");
+                    break;
+
+                case ActionType.InhinyeroBuildTrench:
+                case ActionType.AngHeneralBuildTrench:
+                    if (TerrainManager.BuildTrench(Grid.GetTile(action.TargetCoord), faction))
+                        Log($"Trench constructed at {action.TargetCoord}.");
+                    break;
+
+                case ActionType.InhinyeroDestroyTrench:
+                    if (TerrainManager.DestroyTrench(Grid.GetTile(action.TargetCoord)))
+                        Log($"Trench destroyed at {action.TargetCoord}.");
+                    break;
+
+                case ActionType.InhinyeroBuildBridge:
+                    if (TerrainManager.BuildBridge(Grid.GetTile(action.TargetCoord)))
+                        Log($"Temporary Bridge built over Ilog at {action.TargetCoord}.");
+                    break;
+
+                case ActionType.InhinyeroClearTrap:
+                    if (TerrainManager.ClearTrap(Grid.GetTile(action.TargetCoord)))
+                        Log($"Trap cleared at {action.TargetCoord}.");
+                    break;
+
+                case ActionType.ClearAttritionAtBaryo:
+                    var tile = Grid.GetTile(unit.Coord);
+                    if (tile != null && tile.Terrain == TerrainType.Baryo && tile.OwnerFaction == faction && unit.AttritionTokens > 0)
+                    {
+                        unit.RemoveAttritionToken(1);
+                        Log($"{unit.Definition.DisplayName} cleared 1 Attrition at friendly Baryo.");
+                    }
+                    break;
+            }
+        }
+
+        private void ResolveCardEffect(Faction faction, LockedCardSelection sel, Faction opponent)
+        {
+            if (sel == null) return;
+
+            if (sel.IsSignatureCard && sel.CommanderSignature != null)
+            {
+                switch (sel.CommanderSignature.Type)
+                {
+                    case CommanderType.AngSupremo:
+                        if (faction == Faction.Player1) _p1SigawActive = true; else _p2SigawActive = true;
+                        Log($"{faction} activated Sigaw ng Pugad Lawin (+1 Melee DMG this round)!");
+                        break;
+
+                    case CommanderType.AngHeneral:
+                        if (faction == Faction.Player1) _p1FuegoActive = true; else _p2FuegoActive = true;
+                        Log($"{faction} activated Fuego! (Lantaka may fire twice!)");
+                        break;
+
+                    case CommanderType.AngTagapamayapa:
+                        // Flood first Ilog with enemy inside, or center Ilog + adjacent Ilogs
+                        HexTile targetIlog = null;
+                        foreach (var t in Grid.Tiles.Values)
+                        {
+                            if (t.Terrain == TerrainType.Ilog)
+                            {
+                                var u = Units.GetUnitAt(t.Coord);
+                                if (u != null && u.Owner == opponent) { targetIlog = t; break; }
+                                if (targetIlog == null) targetIlog = t;
+                            }
+                        }
+                        if (targetIlog != null)
+                        {
+                            var flooded = new List<HexTile> { targetIlog };
+                            foreach (var n in Grid.GetNeighbors(targetIlog.Coord))
+                                if (n.Terrain == TerrainType.Ilog) flooded.Add(n);
+
+                            foreach (var ft in flooded)
+                            {
+                                var enemyUnit = Units.GetUnitAt(ft.Coord);
+                                if (enemyUnit != null && enemyUnit.Owner == opponent)
+                                {
+                                    enemyUnit.CurrentHp = Mathf.Max(0, enemyUnit.CurrentHp - 2);
+                                    enemyUnit.View?.PlayDamagePopup(2, "BAHA -2");
+                                    var pushCoord = TerrainManager.FindBahaPushbackCoord(enemyUnit, Grid, Units);
+                                    if (pushCoord.HasValue) Units.MoveUnit(enemyUnit, pushCoord.Value, Grid);
+                                    if (!enemyUnit.IsAlive) Units.RemoveUnit(enemyUnit);
+                                }
+                            }
+                            Log($"{faction} unleashed Baha on Ilog at {targetIlog.Coord}!");
+                        }
+                        break;
+                }
+                return;
+            }
+
+            if (sel.DiskarteCard == null) return;
+
+            switch (sel.DiskarteCard.Type)
+            {
+                case DiskarteType.Ambush:
+                    if (faction == Faction.Player1) _p1AmbushActive = true; else _p2AmbushActive = true;
+                    break;
+                case DiskarteType.PagsalakaySaHatinggabi:
+                    foreach (var u in Units.GetUnitsForFaction(faction))
+                        if (u.Definition.IsMelee) u.NightRaidBuffActive = true;
+                    break;
+                case DiskarteType.BasangPolbura:
+                    foreach (var u in Units.GetUnitsForFaction(opponent))
+                    {
+                        if (u.Definition.IsRangedOrArtillery)
+                        {
+                            u.NextAttackNegated = true;
+                            Log($"Basang Polbura sabotaged {u.Definition.DisplayName}!");
+                            break;
+                        }
+                    }
+                    break;
+                case DiskarteType.AgawArmas:
+                    if (faction == Faction.Player1) _p1AgawArmasActive = true; else _p2AgawArmasActive = true;
+                    break;
+                case DiskarteType.Bayanihan:
+                    int healed = 0;
+                    foreach (var u in Units.GetUnitsForFaction(faction))
+                    {
+                        if (u.AttritionTokens > 0 || u.CurrentHp < u.EffectiveMaxHp)
+                        {
+                            u.RemoveAttritionToken(1);
+                            u.Heal(1);
+                            u.View?.PlayHealPopup("+1 HP");
+                            healed++;
+                            if (healed >= 2) break;
+                        }
+                    }
+                    if (healed == 0)
+                    {
+                        foreach (var u in Units.GetUnitsForFaction(faction))
+                            if (u.Definition.Class == UnitClass.Heavy) { u.HeavyRiverAutoCrossActive = true; break; }
+                    }
+                    break;
+                case DiskarteType.TulongNgBaryo:
+                    foreach (var u in Units.GetUnitsForFaction(faction))
+                    {
+                        var t = Grid.GetTile(u.Coord);
+                        if (t != null && t.Terrain == TerrainType.Baryo)
+                        {
+                            u.RemoveAttritionToken(u.AttritionTokens);
+                            u.CannotMoveNextRound = false;
+                            u.CannotReceiveApNextRound = false;
+                            u.Heal(2);
+                            u.View?.PlayHealPopup("+2 HP");
+                            break;
+                        }
+                    }
+                    break;
+                case DiskarteType.Balatik:
+                    // Place on an empty central/contested Kapatagan hex
+                    foreach (var t in Grid.Tiles.Values)
+                    {
+                        if (t.Terrain == TerrainType.Kapatagan && Units.GetUnitAt(t.Coord) == null && !t.HasTrap && t.Coord.DistanceTo(new HexCoord(0, 0)) <= 1)
+                        {
+                            TerrainManager.PlaceTrap(t, faction, Units);
+                            break;
+                        }
+                    }
+                    break;
+                case DiskarteType.KumakalamNaSikmura:
+                    foreach (var u in Units.GetUnitsForFaction(opponent))
+                    {
+                        if (u.IsStructure || u.Definition.ImmuneToHeatAndMoraleAttrition) continue;
+                        u.AddAttritionToken(1);
+                        u.CannotReceiveApNextRound = true;
+                        Log($"Kumakalam na Sikmura afflicted {u.Definition.DisplayName}!");
+                        break;
+                    }
+                    break;
+                case DiskarteType.LasonSaBalon:
+                    foreach (var t in Grid.Tiles.Values)
+                    {
+                        if (t.Terrain == TerrainType.Baryo && t.OwnerFaction == opponent && !t.HasPoisonedWell)
+                        {
+                            t.SetPoisonedWell(true, faction);
+                            break;
+                        }
+                    }
+                    break;
+                case DiskarteType.AlasNgLupa:
+                    if (faction == Faction.Player1) _p1AlasNgLupaActive = true; else _p2AlasNgLupaActive = true;
+                    break;
+            }
+        }
+
+        private void RunPhase4ResetAndAttrition()
+        {
+            CurrentPhase = MatchPhase.ResetAndAttrition;
+
+            // Sigaw ng Pugad Lawin end-of-round attrition
+            var toRemove = new List<UnitInstance>();
+            foreach (var u in Units.AllUnits)
+            {
+                if (!u.IsAlive || u.IsStructure) continue;
+                bool sigaw = u.Owner == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
+                if (sigaw && u.Definition.IsMelee && u.HasAttackedThisRound)
+                    u.AddAttritionToken(1);
+
+                if (!u.IsCommanderUnit && u.AttritionTokens >= Config.RoutAttritionThreshold)
+                    toRemove.Add(u);
+            }
+
+            foreach (var routed in toRemove)
+            {
+                Log($"{routed.Definition.DisplayName} routed due to 2 Attrition tokens!");
+                Units.RemoveUnit(routed);
+            }
+
+            if (CheckVictoryAndExit()) return;
+
+            // Clear temporary round effects
+            _p1SigawActive = _p2SigawActive = false;
+            _p1FuegoActive = _p2FuegoActive = false;
+            _p1AmbushActive = _p2AmbushActive = false;
+            _p1AgawArmasActive = _p2AgawArmasActive = false;
+            _p1AlasNgLupaActive = _p2AlasNgLupaActive = false;
+
+            foreach (var u in Units.AllUnits)
+            {
+                u.CannotMoveNextRound = false;
+                u.CannotReceiveApNextRound = false;
+            }
+            Units.ResetAllRoundStates();
+
+            // Draw 1 Diskarte card respecting hand limit
+            Cards.DrawCard(Faction.Player1, GetHandLimit(Faction.Player1));
+            Cards.DrawCard(Faction.Player2, GetHandLimit(Faction.Player2));
+
+            if (CurrentRound >= Config.MaxRounds)
+            {
+                var (winner, vType) = VictoryManager.EvaluateRound8End(Grid, Units);
+                EndMatch(winner, vType);
+                return;
+            }
+
+            CurrentRound++;
+            EnterCommandAndWeatherPhase();
+        }
+
+        public int GetHandLimit(Faction faction)
+        {
+            if (GameSessionConfig.Mode == GameMode.Campaign2v2) return Config.HandLimit2v2;
+            CommanderType cmd = faction == Faction.Player1 ? P1Commander : P2Commander;
+            return cmd == CommanderType.AngIlustrado ? Config.IlustradoHandLimit : Config.DefaultHandLimit;
+        }
+
+        private bool CheckVictoryAndExit()
+        {
+            if (VictoryManager.CheckImmediateVictory(Units, out var winner, out var vType))
+            {
+                EndMatch(winner, vType);
+                return true;
+            }
+            return false;
+        }
+
+        private void EndMatch(Faction winner, VictoryType reason)
+        {
+            CurrentPhase = MatchPhase.MatchEnded;
+            SaveManager.DeleteSave();
+
+            _stats.RoundsCompleted = CurrentRound;
+            _stats.MatchDurationSeconds = Time.time - _matchStartTime;
+            _stats.P1AttritionTotal = VictoryManager.CountTotalAttrition(Units, Faction.Player1);
+            _stats.P2AttritionTotal = VictoryManager.CountTotalAttrition(Units, Faction.Player2);
+            _stats.P1KampamentoHp = Units.GetKampamento(Faction.Player1)?.CurrentHp ?? 0;
+            _stats.P2KampamentoHp = Units.GetKampamento(Faction.Player2)?.CurrentHp ?? 0;
+            _stats.Winner = winner;
+            _stats.VictoryReason = reason;
+            LastMatchResults.Stats = _stats;
+
+            AudioManager.Instance?.PlaySfx(winner == Faction.Player1 ? SfxType.Victory : SfxType.Defeat);
+            Log($"MATCH ENDED: {winner} wins by {reason}!");
+            OnStateChanged?.Invoke();
+
+            SceneManager.LoadScene("Results");
+        }
+
+        private void SaveCurrentState()
+        {
+            SaveManager.Save(new MatchSaveData
+            {
+                Round = CurrentRound,
+                MapSeed = GameSessionConfig.MapSeed,
+                Mode = GameSessionConfig.Mode,
+                Map = GameSessionConfig.Map,
+                Difficulty = GameSessionConfig.Difficulty,
+                P1Commander = P1Commander,
+                P2Commander = P2Commander,
+                P1CP = Economy.GetCP(Faction.Player1),
+                P2CP = Economy.GetCP(Faction.Player2)
+            });
+        }
+
+        private HexCoord FindFirstOpenNeighbor(HexCoord center)
+        {
+            foreach (var n in center.GetNeighbors())
+            {
+                if (Grid.TryGetTile(n, out _) && Units.GetUnitAt(n) == null)
+                    return n;
+            }
+            return center;
+        }
+
+        private UnitInstance FindUnitById(int id)
+        {
+            foreach (var u in Units.AllUnits)
+                if (u.InstanceId == id) return u;
+            return null;
+        }
+
+        private void Log(string msg)
+        {
+            _combatLog.Add($"[R{CurrentRound}] {msg}");
+            if (_combatLog.Count > 40) _combatLog.RemoveAt(0);
+            OnLogAdded?.Invoke(msg);
+        }
+    }
+}

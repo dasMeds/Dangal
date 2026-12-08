@@ -1,0 +1,518 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Dangal.Core;
+using Dangal.Grid;
+using Dangal.Units;
+using Dangal.Cards;
+using Dangal.Combat;
+using Dangal.Commands;
+using Dangal.Gameplay;
+using Dangal.Terrain;
+
+namespace Dangal.UI
+{
+    /// <summary>
+    /// Full interactive Battlefield HUD: Hex/Unit raycast selection, Recruitment bar,
+    /// Card Hand & Lock-In, Hidden Command Dial AP planner, Weather banner, and Combat Log.
+    /// </summary>
+    public class BattlefieldUIController : MonoBehaviour
+    {
+        public MatchController Match;
+
+        private Canvas _canvas;
+        private TextMeshProUGUI _topStatusText;
+        private TextMeshProUGUI _weatherText;
+        private TextMeshProUGUI _unitInfoText;
+        private TextMeshProUGUI _planSummaryText;
+        private TextMeshProUGUI _logText;
+        private Button _primaryActionBtn;
+        private TextMeshProUGUI _primaryActionLabel;
+        private Button _clearPlanBtn;
+        private Button _redrawWeatherBtn;
+
+        private Transform _recruitContainer;
+        private Transform _handContainer;
+        private Transform _unitActionsContainer;
+
+        private UnitDefinition _pendingRecruitDef;
+        private UnitInstance _selectedUnit;
+        private Dictionary<HexCoord, MoveOption> _reachableMoves = new Dictionary<HexCoord, MoveOption>();
+        private HashSet<HexCoord> _validAttackTargets = new HashSet<HexCoord>();
+        private List<HexCoord> _validDeployHexes = new List<HexCoord>();
+
+        private void Start()
+        {
+            if (Match == null) Match = FindFirstObjectByType<MatchController>();
+            BuildHUD();
+            if (Match != null)
+            {
+                Match.OnStateChanged += RefreshUI;
+                Match.OnLogAdded += _ => RefreshLog();
+            }
+            RefreshUI();
+        }
+
+        private void Update()
+        {
+            HandleBoardClick();
+        }
+
+        private void HandleBoardClick()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+
+            // Ignore clicks over UI
+            if (UnityEngine.EventSystems.EventSystem.current != null &&
+                UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            var cam = UnityEngine.Camera.main;
+            if (cam == null) return;
+
+            Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            if (!Physics.Raycast(ray, out var hit, 100f)) return;
+
+            var tile = hit.collider.GetComponentInParent<HexTile>();
+            if (tile == null) return;
+
+            OnHexClicked(tile);
+        }
+
+        private void OnHexClicked(HexTile tile)
+        {
+            if (Match == null) return;
+            Faction activeFaction = Match.ActivePlanningFaction;
+
+            // 1. Deployment mode
+            if (_pendingRecruitDef != null &&
+                (Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather))
+            {
+                if (Match.TryRecruitUnit(_pendingRecruitDef, tile.Coord, activeFaction))
+                {
+                    _pendingRecruitDef = null;
+                    Match.Grid.ClearAllHighlights();
+                }
+                return;
+            }
+
+            // 2. Lock-In planning: check if clicking a valid Move or Attack target for selected unit
+            bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+            if (isLockIn && _selectedUnit != null && _selectedUnit.Owner == activeFaction)
+            {
+                if (_reachableMoves.TryGetValue(tile.Coord, out var moveOpt))
+                {
+                    Match.QueuePlannedAction(activeFaction, new PlannedAction
+                    {
+                        Type = ActionType.Move,
+                        UnitInstanceId = _selectedUnit.InstanceId,
+                        TargetCoord = tile.Coord,
+                        ApCost = moveOpt.ApCost,
+                        Description = $"{_selectedUnit.Definition.DisplayName} -> {tile.Coord} ({moveOpt.ApCost} AP)"
+                    });
+                    ClearSelection();
+                    return;
+                }
+
+                if (_validAttackTargets.Contains(tile.Coord))
+                {
+                    var targetUnit = Match.Units.GetUnitAt(tile.Coord);
+                    Match.QueuePlannedAction(activeFaction, new PlannedAction
+                    {
+                        Type = ActionType.Attack,
+                        UnitInstanceId = _selectedUnit.InstanceId,
+                        TargetCoord = tile.Coord,
+                        ApCost = 1,
+                        Description = $"{_selectedUnit.Definition.DisplayName} attacks {targetUnit?.Definition.DisplayName ?? tile.Coord.ToString()} (1 AP)"
+                    });
+                    ClearSelection();
+                    return;
+                }
+            }
+
+            // 3. Otherwise select unit or inspect hex
+            var clickedUnit = Match.Units.GetUnitAt(tile.Coord);
+            SelectUnit(clickedUnit, tile);
+        }
+
+        private void SelectUnit(UnitInstance unit, HexTile tile)
+        {
+            if (_selectedUnit?.View != null) _selectedUnit.View.SetSelected(false);
+            _selectedUnit = unit;
+            Match.Grid.ClearAllHighlights();
+            _reachableMoves.Clear();
+            _validAttackTargets.Clear();
+
+            if (tile != null) tile.SetHighlight(TileHighlightState.Selected);
+
+            if (unit != null)
+            {
+                unit.View?.SetSelected(true);
+                Match.CameraCtrl?.FocusOnPosition(tile.transform.position);
+
+                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                if (isLockIn && unit.Owner == Match.ActivePlanningFaction && !unit.IsStructure)
+                {
+                    int availAp = unit.Owner == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
+                    var cmd = unit.Owner == Faction.Player1 ? Match.P1Commander : Match.P2Commander;
+
+                    _reachableMoves = HexPathfinding.GetReachableHexes(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType, cmd, availAp);
+                    foreach (var m in _reachableMoves.Keys)
+                        Match.Grid.GetTile(m)?.SetHighlight(TileHighlightState.MoveRange);
+
+                    if (availAp >= 1)
+                    {
+                        foreach (var t in CombatResolver.GetValidTargets(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType))
+                        {
+                            _validAttackTargets.Add(t.Coord);
+                            Match.Grid.GetTile(t.Coord)?.SetHighlight(TileHighlightState.AttackRange);
+                        }
+                    }
+                }
+            }
+
+            RefreshUnitPanel(tile);
+        }
+
+        private void ClearSelection()
+        {
+            if (_selectedUnit?.View != null) _selectedUnit.View.SetSelected(false);
+            _selectedUnit = null;
+            _reachableMoves.Clear();
+            _validAttackTargets.Clear();
+            Match.Grid.ClearAllHighlights();
+            RefreshUnitPanel(null);
+        }
+
+        private void RefreshUI()
+        {
+            if (Match == null) return;
+
+            Faction f = Match.ActivePlanningFaction;
+            int p1Cp = Match.Economy.GetCP(Faction.Player1);
+            int p2Cp = Match.Economy.GetCP(Faction.Player2);
+            int p1Baryos = Match.Grid.CountControlledBaryos(Faction.Player1);
+            int p2Baryos = Match.Grid.CountControlledBaryos(Faction.Player2);
+            int availAp = f == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
+
+            _topStatusText.text =
+                $"<b>ROUND {Match.CurrentRound}/{Match.Config.MaxRounds}</b>  |  Phase: <color=#F5C451>{Match.CurrentPhase}</color>  |  " +
+                $"P1 CP: <b>{p1Cp}</b> (Baryos: {p1Baryos})  |  P2 CP: <b>{p2Cp}</b> (Baryos: {p2Baryos})  |  AP Left: <b>{availAp}</b>";
+
+            var w = Match.Weather.CurrentWeather;
+            _weatherText.text = w != null
+                ? $"<b>WEATHER: {w.WeatherName}</b> ({w.Subtitle})\n{w.TerrainModifiersText} | {w.CombatUnitEffectsText}"
+                : "WEATHER: Maaliwalas";
+
+            bool canRedraw = Match.CurrentPhase == MatchPhase.CommandAndWeather &&
+                             ((f == Faction.Player1 && Match.P1Commander == CommanderType.AngIlustrado && !Match.P1WeatherRedrawUsed) ||
+                              (f == Faction.Player2 && Match.P2Commander == CommanderType.AngIlustrado && !Match.P2WeatherRedrawUsed));
+            _redrawWeatherBtn.gameObject.SetActive(canRedraw);
+
+            _primaryActionLabel.text = Match.CurrentPhase switch
+            {
+                MatchPhase.InitialDeployment => "FINISH DEPLOYMENT",
+                MatchPhase.CommandAndWeather => "PROCEED TO LOCK-IN",
+                MatchPhase.LockInPlayer1 => "LOCK IN COMMANDS (P1)",
+                MatchPhase.LockInPlayer2 => "LOCK IN COMMANDS (P2)",
+                MatchPhase.RevealAndResolve => "RESOLVING...",
+                _ => "CONTINUE"
+            };
+            _primaryActionBtn.interactable = Match.CurrentPhase != MatchPhase.RevealAndResolve;
+
+            RefreshRecruitmentBar();
+            RefreshCardHand();
+            RefreshPlanSummary();
+            RefreshLog();
+        }
+
+        private void RefreshRecruitmentBar()
+        {
+            foreach (Transform c in _recruitContainer) Destroy(c.gameObject);
+
+            bool canRecruit = Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather;
+            _recruitContainer.parent.gameObject.SetActive(canRecruit);
+            if (!canRecruit) return;
+
+            Faction f = Match.ActivePlanningFaction;
+            int cp = Match.Economy.GetCP(f);
+
+            foreach (var def in DangalDataRegistry.RecruitableUnits)
+            {
+                var btn = UITheme.CreateStyledButton($"Recruit_{def.Type}", _recruitContainer,
+                    $"{def.DisplayName}\n{def.CpCost}CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
+                    _pendingRecruitDef == def ? UITheme.AccentGold : UITheme.PanelDark, 11);
+                btn.interactable = cp >= def.CpCost;
+                var le = btn.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = 140;
+                le.preferredHeight = 52;
+
+                var captured = def;
+                btn.onClick.AddListener(() =>
+                {
+                    _pendingRecruitDef = captured;
+                    Match.Grid.ClearAllHighlights();
+                    _validDeployHexes = Match.Units.GetValidDeploymentHexes(captured, f, Match.Grid, Match.CurrentPhase == MatchPhase.InitialDeployment);
+                    foreach (var h in _validDeployHexes)
+                        Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
+                    RefreshRecruitmentBar();
+                });
+            }
+        }
+
+        private void RefreshCardHand()
+        {
+            foreach (Transform c in _handContainer) Destroy(c.gameObject);
+
+            bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+            _handContainer.parent.gameObject.SetActive(isLockIn);
+            if (!isLockIn) return;
+
+            Faction f = Match.ActivePlanningFaction;
+            var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
+            var hand = Match.Cards.GetHand(f);
+
+            foreach (var card in hand)
+            {
+                bool selected = plan.SelectedCard != null && !plan.SelectedCard.IsSignatureCard && plan.SelectedCard.DiskarteCard == card;
+                var btn = UITheme.CreateStyledButton($"Card_{card.Type}", _handContainer,
+                    $"[{card.Initiative}] {card.CardName}\n<size=10>{card.EffectDescription}</size>",
+                    selected ? UITheme.AccentCrimson : UITheme.PanelDark, 12);
+                var le = btn.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = 165;
+                le.preferredHeight = 96;
+
+                var captured = card;
+                btn.onClick.AddListener(() =>
+                {
+                    Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = false, DiskarteCard = captured });
+                });
+            }
+
+            if (!Match.Cards.IsSignatureUsed(f))
+            {
+                var cmd = DangalDataRegistry.GetCommander(f == Faction.Player1 ? Match.P1Commander : Match.P2Commander);
+                if (cmd != null)
+                {
+                    bool selected = plan.SelectedCard != null && plan.SelectedCard.IsSignatureCard;
+                    var sigBtn = UITheme.CreateStyledButton($"Sig_{cmd.Type}", _handContainer,
+                        $"[SIG {cmd.SignatureInitiative}] {cmd.SignatureCardName}\n<size=10>{cmd.SignatureDescription}</size>",
+                        selected ? UITheme.AccentGold : new Color(0.32f, 0.22f, 0.12f, 0.95f), 12);
+                    var le = sigBtn.gameObject.AddComponent<LayoutElement>();
+                    le.preferredWidth = 180;
+                    le.preferredHeight = 96;
+                    sigBtn.onClick.AddListener(() =>
+                    {
+                        Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = cmd });
+                    });
+                }
+            }
+        }
+
+        private void RefreshUnitPanel(HexTile tile)
+        {
+            foreach (Transform c in _unitActionsContainer) Destroy(c.gameObject);
+
+            if (_selectedUnit != null)
+            {
+                var d = _selectedUnit.Definition;
+                _unitInfoText.text =
+                    $"<b>{d.DisplayName}</b> ({_selectedUnit.Owner} | {d.Class})\n" +
+                    $"HP: {_selectedUnit.CurrentHp}/{_selectedUnit.EffectiveMaxHp}  Attr: {_selectedUnit.AttritionTokens}  " +
+                    $"Move: {d.Move}  Rng: {CombatResolver.GetEffectiveAttackRange(_selectedUnit, Match.Weather.CurrentWeatherType)}  DMG: {d.BaseDamage}\n" +
+                    $"<size=12>{d.SpecialAbilityDescription}</size>";
+
+                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                if (isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
+                {
+                    Faction f = Match.ActivePlanningFaction;
+                    if (_selectedUnit.Definition.Type == UnitType.Lantaka && !_selectedUnit.IsLantakaSetUp)
+                        AddUtilityBtn("Setup Lantaka (1 AP)", ActionType.LantakaSetup, _selectedUnit.Coord, f);
+
+                    var uTile = Match.Grid.GetTile(_selectedUnit.Coord);
+                    if (uTile != null && uTile.Terrain == TerrainType.Baryo && uTile.OwnerFaction == f && _selectedUnit.AttritionTokens > 0)
+                        AddUtilityBtn("Clear Attrition (1 AP)", ActionType.ClearAttritionAtBaryo, _selectedUnit.Coord, f);
+
+                    var cmd = f == Faction.Player1 ? Match.P1Commander : Match.P2Commander;
+                    if ((_selectedUnit.Definition.Type == UnitType.Inhinyero || cmd == CommanderType.AngHeneral) &&
+                        uTile != null && uTile.Terrain == TerrainType.Kapatagan && !uTile.HasTrench)
+                    {
+                        AddUtilityBtn("Build Trench (1 AP)", ActionType.InhinyeroBuildTrench, uTile.Coord, f);
+                    }
+
+                    if (_selectedUnit.Definition.Type == UnitType.Inhinyero)
+                    {
+                        foreach (var n in Match.Grid.GetNeighbors(_selectedUnit.Coord))
+                        {
+                            if (n.Terrain == TerrainType.Ilog && !n.HasBridge)
+                                AddUtilityBtn($"Bridge {n.Coord} (1 AP)", ActionType.InhinyeroBuildBridge, n.Coord, f);
+                            if (n.HasTrench)
+                                AddUtilityBtn($"Destroy Trench {n.Coord}", ActionType.InhinyeroDestroyTrench, n.Coord, f);
+                            if (n.HasTrap)
+                                AddUtilityBtn($"Clear Trap {n.Coord}", ActionType.InhinyeroClearTrap, n.Coord, f);
+                        }
+                    }
+                }
+            }
+            else if (tile != null)
+            {
+                _unitInfoText.text = $"<b>Hex {tile.Coord}</b> — {tile.Terrain}\nOwner: {tile.OwnerFaction} | Trench: {tile.HasTrench} | Bridge: {tile.HasBridge}";
+            }
+            else
+            {
+                _unitInfoText.text = "Click a hex or unit token to inspect. WASD/Drag to pan, Scroll to zoom, Q/E rotate, R reset.";
+            }
+        }
+
+        private void AddUtilityBtn(string label, ActionType type, HexCoord target, Faction f)
+        {
+            var btn = UITheme.CreateStyledButton($"Util_{type}", _unitActionsContainer, label, UITheme.AccentCobalt, 11);
+            var le = btn.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = 28;
+            btn.onClick.AddListener(() =>
+            {
+                Match.QueuePlannedAction(f, new PlannedAction
+                {
+                    Type = type,
+                    UnitInstanceId = _selectedUnit.InstanceId,
+                    TargetCoord = target,
+                    ApCost = 1,
+                    Description = label
+                });
+                ClearSelection();
+            });
+        }
+
+        private void RefreshPlanSummary()
+        {
+            Faction f = Match.ActivePlanningFaction;
+            var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
+            string cardName = plan.SelectedCard?.DisplayName ?? "None selected";
+            var lines = new List<string> { $"<b>{f} Command Dial</b>", $"Card: <color=#F5C451>{cardName}</color>", $"AP Planned: {plan.TotalApAllocated}/{Match.MaxApPerRound}" };
+            foreach (var a in plan.Actions)
+                lines.Add($"• {a.Description}");
+            _planSummaryText.text = string.Join("\n", lines);
+        }
+
+        private void RefreshLog()
+        {
+            int count = Match.CombatLog.Count;
+            int start = Mathf.Max(0, count - 6);
+            var recent = new List<string>();
+            for (int i = start; i < count; i++) recent.Add(Match.CombatLog[i]);
+            _logText.text = string.Join("\n", recent);
+        }
+
+        private void BuildHUD()
+        {
+            var canvasGo = new GameObject("BattlefieldHUD");
+            _canvas = canvasGo.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            }
+
+            // Top Bar
+            var topBar = UITheme.CreatePanel("TopBar", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(1, 1), new Vector2(10, -52), new Vector2(-10, -8));
+            _topStatusText = UITheme.CreateText("Status", topBar.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Left);
+
+            var menuBtn = UITheme.CreateStyledButton("MenuBtn", topBar.transform, "MENU", UITheme.PanelDark, 13);
+            var mrt = menuBtn.GetComponent<RectTransform>();
+            mrt.anchorMin = new Vector2(1, 0.1f);
+            mrt.anchorMax = new Vector2(1, 0.9f);
+            mrt.offsetMin = new Vector2(-95, 0);
+            mrt.offsetMax = new Vector2(-8, 0);
+            menuBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
+
+            // Weather Panel (Top Left)
+            var weatherPanel = UITheme.CreatePanel("WeatherPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -135), new Vector2(390, -58));
+            _weatherText = UITheme.CreateText("WeatherTxt", weatherPanel.transform, "", 12, UITheme.TextLight);
+
+            _redrawWeatherBtn = UITheme.CreateStyledButton("RedrawWeatherBtn", weatherPanel.transform, "REDRAW WEATHER", UITheme.AccentGold, 11);
+            var rwrt = _redrawWeatherBtn.GetComponent<RectTransform>();
+            rwrt.anchorMin = new Vector2(1, 0.1f);
+            rwrt.anchorMax = new Vector2(1, 0.55f);
+            rwrt.offsetMin = new Vector2(-130, 0);
+            rwrt.offsetMax = new Vector2(-6, 0);
+            _redrawWeatherBtn.onClick.AddListener(() => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
+
+            // Left Unit Info Panel
+            var unitPanel = UITheme.CreatePanel("UnitPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, -140), new Vector2(310, 140));
+            _unitInfoText = UITheme.CreateText("UnitTxt", unitPanel.transform, "", 13, UITheme.TextLight);
+            _unitInfoText.rectTransform.offsetMin = new Vector2(8, 95);
+
+            var actContainerGo = new GameObject("UnitActions");
+            actContainerGo.transform.SetParent(unitPanel.transform, false);
+            var acrt = actContainerGo.AddComponent<RectTransform>();
+            acrt.anchorMin = new Vector2(0, 0);
+            acrt.anchorMax = new Vector2(1, 0);
+            acrt.offsetMin = new Vector2(8, 6);
+            acrt.offsetMax = new Vector2(-8, 90);
+            var vlg = actContainerGo.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 4;
+            _unitActionsContainer = actContainerGo.transform;
+
+            // Right Command Dial & Combat Log
+            var rightPanel = UITheme.CreatePanel("RightPanel", _canvas.transform, UITheme.PanelDark, new Vector2(1, 0.25f), new Vector2(1, 0.88f), new Vector2(-320, 0), new Vector2(-10, 0));
+            _planSummaryText = UITheme.CreateText("PlanTxt", rightPanel.transform, "", 13, UITheme.TextLight);
+            _planSummaryText.rectTransform.anchorMin = new Vector2(0, 0.45f);
+            _planSummaryText.rectTransform.anchorMax = new Vector2(1, 1f);
+
+            _logText = UITheme.CreateText("LogTxt", rightPanel.transform, "", 11, new Color(0.85f, 0.82f, 0.72f));
+            _logText.rectTransform.anchorMin = new Vector2(0, 0.14f);
+            _logText.rectTransform.anchorMax = new Vector2(1, 0.45f);
+
+            _clearPlanBtn = UITheme.CreateStyledButton("ClearPlanBtn", rightPanel.transform, "CLEAR AP", UITheme.PanelDark, 12);
+            var cprt = _clearPlanBtn.GetComponent<RectTransform>();
+            cprt.anchorMin = new Vector2(0.05f, 0.02f);
+            cprt.anchorMax = new Vector2(0.45f, 0.11f);
+            cprt.offsetMin = cprt.offsetMax = Vector2.zero;
+            _clearPlanBtn.onClick.AddListener(() => Match.ClearPlannedActions(Match.ActivePlanningFaction));
+
+            _primaryActionBtn = UITheme.CreateStyledButton("PrimaryActionBtn", rightPanel.transform, "CONTINUE", UITheme.AccentCrimson, 13);
+            var part = _primaryActionBtn.GetComponent<RectTransform>();
+            part.anchorMin = new Vector2(0.48f, 0.02f);
+            part.anchorMax = new Vector2(0.95f, 0.11f);
+            part.offsetMin = part.offsetMax = Vector2.zero;
+            _primaryActionBtn.onClick.AddListener(() => Match.FinishInitialDeploymentOrCommandPhase());
+
+            // Bottom Recruitment Bar
+            var recBar = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 74));
+            var recHlg = recBar.AddComponent<HorizontalLayoutGroup>();
+            recHlg.spacing = 6;
+            recHlg.padding = new RectOffset(8, 8, 6, 6);
+            recHlg.childAlignment = TextAnchor.MiddleCenter;
+            _recruitContainer = recBar.transform;
+
+            // Bottom Card Hand Bar
+            var handBar = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 118));
+            var handHlg = handBar.AddComponent<HorizontalLayoutGroup>();
+            handHlg.spacing = 8;
+            handHlg.padding = new RectOffset(10, 10, 8, 8);
+            handHlg.childAlignment = TextAnchor.MiddleCenter;
+            _handContainer = handBar.transform;
+
+            // Wire primary button to also confirm LockIn when in LockIn phases
+            _primaryActionBtn.onClick.RemoveAllListeners();
+            _primaryActionBtn.onClick.AddListener(() =>
+            {
+                if (Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2)
+                    Match.ConfirmLockIn(Match.ActivePlanningFaction);
+                else
+                    Match.FinishInitialDeploymentOrCommandPhase();
+            });
+        }
+    }
+}

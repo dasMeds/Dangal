@@ -1,0 +1,107 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Dangal.Core;
+
+namespace Dangal.Cards
+{
+    public class LockedCardSelection
+    {
+        public bool IsSignatureCard;
+        public DiskarteCardDefinition DiskarteCard;
+        public CommanderDefinition CommanderSignature;
+
+        public int Initiative => IsSignatureCard
+            ? (CommanderSignature != null ? CommanderSignature.SignatureInitiative : 0)
+            : (DiskarteCard != null ? DiskarteCard.Initiative : 0);
+
+        public string DisplayName => IsSignatureCard
+            ? (CommanderSignature != null ? CommanderSignature.SignatureCardName : "Signature")
+            : (DiskarteCard != null ? DiskarteCard.CardName : "None");
+    }
+
+    /// <summary>
+    /// Manages Diskarte hands, shared/mirror deck drawing, discard pile, and Commander Signature usage.
+    /// </summary>
+    public class CardManager : MonoBehaviour
+    {
+        private readonly List<DiskarteCardDefinition> _deck = new List<DiskarteCardDefinition>();
+        private readonly List<DiskarteCardDefinition> _discard = new List<DiskarteCardDefinition>();
+        private readonly Dictionary<Faction, List<DiskarteCardDefinition>> _hands = new Dictionary<Faction, List<DiskarteCardDefinition>>();
+        private readonly Dictionary<Faction, bool> _signatureUsed = new Dictionary<Faction, bool>();
+
+        public void InitializeDecks(List<DiskarteCardDefinition> allCards, int startingHandSize)
+        {
+            _deck.Clear();
+            _discard.Clear();
+            _hands[Faction.Player1] = new List<DiskarteCardDefinition>();
+            _hands[Faction.Player2] = new List<DiskarteCardDefinition>();
+            _signatureUsed[Faction.Player1] = false;
+            _signatureUsed[Faction.Player2] = false;
+
+            // Populate 24-card deck (2x of each 12 unique Diskarte cards or 12-card shared deck with reshuffle)
+            for (int copy = 0; copy < 2; copy++)
+            {
+                foreach (var c in allCards)
+                    _deck.Add(c);
+            }
+            Shuffle(_deck);
+
+            for (int i = 0; i < startingHandSize; i++)
+            {
+                DrawCard(Faction.Player1, 7);
+                DrawCard(Faction.Player2, 7);
+            }
+        }
+
+        public List<DiskarteCardDefinition> GetHand(Faction faction)
+        {
+            return _hands.TryGetValue(faction, out var list) ? list : new List<DiskarteCardDefinition>();
+        }
+
+        public bool IsSignatureUsed(Faction faction) => _signatureUsed.TryGetValue(faction, out bool used) && used;
+
+        public void MarkSignatureUsed(Faction faction)
+        {
+            _signatureUsed[faction] = true;
+        }
+
+        public DiskarteCardDefinition DrawCard(Faction faction, int handLimit)
+        {
+            var hand = GetHand(faction);
+            if (hand.Count >= handLimit) return null;
+
+            if (_deck.Count == 0)
+            {
+                if (_discard.Count == 0) return null;
+                _deck.AddRange(_discard);
+                _discard.Clear();
+                Shuffle(_deck);
+            }
+
+            var top = _deck[0];
+            _deck.RemoveAt(0);
+            hand.Add(top);
+            return top;
+        }
+
+        public void DiscardFromHand(Faction faction, DiskarteCardDefinition card)
+        {
+            if (card == null) return;
+            var hand = GetHand(faction);
+            if (hand.Remove(card))
+                _discard.Add(card);
+        }
+
+        public int DeckCount => _deck.Count;
+        public int DiscardCount => _discard.Count;
+
+        private static void Shuffle<T>(List<T> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+    }
+}

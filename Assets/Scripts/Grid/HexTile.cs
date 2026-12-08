@@ -1,0 +1,391 @@
+using UnityEngine;
+using Dangal.Core;
+
+namespace Dangal.Grid
+{
+    public enum TileHighlightState
+    {
+        None,
+        Selected,
+        MoveRange,
+        AttackRange,
+        DeployRange,
+        UtilityRange,
+        Hover
+    }
+
+    /// <summary>
+    /// Represents a single 3D hexagonal battlefield tile, its terrain, tactical features, and visual state.
+    /// </summary>
+    public class HexTile : MonoBehaviour
+    {
+        public HexCoord Coord { get; private set; }
+        public TerrainType Terrain { get; private set; }
+        public TerrainType OriginalTerrain { get; private set; }
+        public Faction OwnerFaction { get; private set; } = Faction.Neutral;
+        public Faction RoundStartOwner { get; private set; } = Faction.Neutral;
+
+        // Tactical overlays
+        public bool HasTrench { get; private set; }
+        public Faction TrenchOwner { get; private set; }
+        public bool HasBridge { get; private set; }
+        public bool HasTrap { get; private set; }
+        public Faction TrapOwner { get; private set; }
+        public bool HasPoisonedWell { get; private set; }
+        public Faction PoisonOwner { get; private set; }
+
+        public float SurfaceHeight { get; private set; }
+        public float OuterRadius { get; private set; }
+
+        private MeshFilter _meshFilter;
+        private MeshRenderer _meshRenderer;
+        private MeshCollider _meshCollider;
+        private GameObject _highlightObj;
+        private MeshRenderer _highlightRenderer;
+        private GameObject _propsRoot;
+        private GameObject _baryoFlagObj;
+        private MeshRenderer _baryoFlagRenderer;
+        private GameObject _trenchObj;
+        private GameObject _bridgeObj;
+        private GameObject _trapObj;
+        private GameObject _waterPlane;
+
+        private Material _tileMat;
+        private float _waterPhase;
+
+        public void Initialize(HexCoord coord, TerrainType terrain, float outerRadius, Material baseMat, Shader urpLitShader)
+        {
+            Coord = coord;
+            Terrain = terrain;
+            OriginalTerrain = terrain;
+            OuterRadius = outerRadius;
+            _tileMat = new Material(baseMat);
+
+            _meshFilter = gameObject.AddComponent<MeshFilter>();
+            _meshRenderer = gameObject.AddComponent<MeshRenderer>();
+            _meshCollider = gameObject.AddComponent<MeshCollider>();
+
+            // Highlight ring
+            _highlightObj = new GameObject("HighlightRing");
+            _highlightObj.transform.SetParent(transform, false);
+            var hFilter = _highlightObj.AddComponent<MeshFilter>();
+            hFilter.sharedMesh = HexMeshGenerator.CreateHexRingMesh(outerRadius * 0.78f, outerRadius * 0.94f, 0.03f);
+            _highlightRenderer = _highlightObj.AddComponent<MeshRenderer>();
+            var hMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? urpLitShader);
+            hMat.color = Color.clear;
+            _highlightRenderer.sharedMaterial = hMat;
+            _highlightObj.SetActive(false);
+
+            _propsRoot = new GameObject("TerrainProps");
+            _propsRoot.transform.SetParent(transform, false);
+
+            RebuildTerrainVisuals(urpLitShader);
+        }
+
+        public void SetTerrain(TerrainType newTerrain, Shader urpLitShader)
+        {
+            Terrain = newTerrain;
+            if (newTerrain == TerrainType.Wasteland)
+            {
+                OwnerFaction = Faction.Neutral;
+                HasTrench = false;
+                if (_trenchObj != null) _trenchObj.SetActive(false);
+                if (_baryoFlagObj != null) _baryoFlagObj.SetActive(false);
+            }
+            RebuildTerrainVisuals(urpLitShader);
+        }
+
+        public void SetOwner(Faction faction)
+        {
+            OwnerFaction = faction;
+            UpdateBaryoFlagVisual();
+        }
+
+        public void SnapshotRoundStartOwner()
+        {
+            RoundStartOwner = OwnerFaction;
+        }
+
+        public void SetTrench(bool active, Faction owner = Faction.Neutral)
+        {
+            HasTrench = active;
+            TrenchOwner = active ? owner : Faction.Neutral;
+            if (_trenchObj != null) _trenchObj.SetActive(active);
+        }
+
+        public void SetBridge(bool active)
+        {
+            HasBridge = active;
+            if (_bridgeObj != null) _bridgeObj.SetActive(active);
+        }
+
+        public void SetTrap(bool active, Faction owner = Faction.Neutral)
+        {
+            HasTrap = active;
+            TrapOwner = active ? owner : Faction.Neutral;
+            UpdateTrapVisibility(Faction.Player1);
+        }
+
+        public void UpdateTrapVisibility(Faction viewingFaction)
+        {
+            if (_trapObj != null)
+            {
+                // Trap is hidden from opponents before discovery
+                _trapObj.SetActive(HasTrap && TrapOwner == viewingFaction);
+            }
+        }
+
+        public void SetPoisonedWell(bool active, Faction owner = Faction.Neutral)
+        {
+            HasPoisonedWell = active;
+            PoisonOwner = active ? owner : Faction.Neutral;
+        }
+
+        public void SetHighlight(TileHighlightState state)
+        {
+            if (state == TileHighlightState.None)
+            {
+                _highlightObj.SetActive(false);
+                return;
+            }
+
+            _highlightObj.SetActive(true);
+            Color c = state switch
+            {
+                TileHighlightState.Selected => new Color(1f, 0.85f, 0.2f, 0.95f),
+                TileHighlightState.MoveRange => new Color(0.25f, 0.78f, 0.95f, 0.85f),
+                TileHighlightState.AttackRange => new Color(0.92f, 0.25f, 0.22f, 0.9f),
+                TileHighlightState.DeployRange => new Color(0.3f, 0.88f, 0.45f, 0.88f),
+                TileHighlightState.UtilityRange => new Color(0.95f, 0.62f, 0.18f, 0.88f),
+                TileHighlightState.Hover => new Color(1f, 1f, 1f, 0.55f),
+                _ => Color.clear
+            };
+            _highlightRenderer.sharedMaterial.color = c;
+        }
+
+        public Vector3 GetUnitAnchorPosition()
+        {
+            return transform.position + new Vector3(0f, SurfaceHeight + 0.05f, 0f);
+        }
+
+        private void Update()
+        {
+            if (_waterPlane != null && _waterPlane.activeSelf)
+            {
+                _waterPhase += Time.deltaTime * 1.4f;
+                float y = SurfaceHeight + 0.01f + Mathf.Sin(_waterPhase + Coord.q) * 0.015f;
+                Vector3 p = _waterPlane.transform.localPosition;
+                p.y = y;
+                _waterPlane.transform.localPosition = p;
+            }
+        }
+
+        private void RebuildTerrainVisuals(Shader urpLitShader)
+        {
+            foreach (Transform child in _propsRoot.transform)
+                Destroy(child.gameObject);
+
+            _waterPlane = null;
+            _baryoFlagObj = null;
+
+            float height = Terrain switch
+            {
+                TerrainType.Burol => 0.48f,
+                TerrainType.Ilog => 0.06f,
+                TerrainType.Kasukalan => 0.22f,
+                TerrainType.Baryo => 0.22f,
+                TerrainType.Wasteland => 0.14f,
+                _ => 0.18f // Kapatagan
+            };
+            SurfaceHeight = height;
+
+            Mesh hexMesh = HexMeshGenerator.CreateHexPrismMesh(OuterRadius * 0.985f, height);
+            _meshFilter.sharedMesh = hexMesh;
+            _meshCollider.sharedMesh = hexMesh;
+
+            Color baseColor = Terrain switch
+            {
+                TerrainType.Kapatagan => new Color(0.45f, 0.58f, 0.28f),
+                TerrainType.Burol => new Color(0.54f, 0.47f, 0.31f),
+                TerrainType.Kasukalan => new Color(0.16f, 0.36f, 0.18f),
+                TerrainType.Ilog => new Color(0.24f, 0.39f, 0.34f),
+                TerrainType.Baryo => new Color(0.58f, 0.50f, 0.34f),
+                TerrainType.Wasteland => new Color(0.24f, 0.20f, 0.18f),
+                _ => Color.gray
+            };
+
+            _tileMat.color = baseColor;
+            _meshRenderer.sharedMaterial = _tileMat;
+
+            _highlightObj.transform.localPosition = new Vector3(0f, SurfaceHeight, 0f);
+
+            BuildTerrainProps(urpLitShader);
+            BuildOverlayProps(urpLitShader);
+        }
+
+        private void BuildTerrainProps(Shader shader)
+        {
+            var rng = new System.Random(Coord.q * 73856093 ^ Coord.r * 19349663);
+
+            switch (Terrain)
+            {
+                case TerrainType.Kapatagan:
+                    // Subtle grass tufts
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var tuft = CreatePropCube("GrassTuft", new Vector3(0.08f, 0.10f, 0.08f),
+                            new Color(0.36f, 0.52f, 0.21f), shader);
+                        tuft.transform.localPosition = RandomOffset(rng, 0.45f, SurfaceHeight + 0.04f);
+                        tuft.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 360), 0);
+                    }
+                    break;
+
+                case TerrainType.Burol:
+                    // Stylized rocky outcrop
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float s = 0.16f + (float)rng.NextDouble() * 0.14f;
+                        var rock = CreatePropCube("Rock", new Vector3(s, s * 0.7f, s * 0.9f),
+                            new Color(0.42f, 0.39f, 0.35f), shader);
+                        rock.transform.localPosition = RandomOffset(rng, 0.42f, SurfaceHeight + s * 0.25f);
+                        rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
+                    }
+                    break;
+
+                case TerrainType.Kasukalan:
+                    // Tropical palm/jungle canopy around perimeter so center stays readable for unit tokens
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float angle = (i * 72f + rng.Next(-15, 15)) * Mathf.Deg2Rad;
+                        float dist = 0.48f + (float)rng.NextDouble() * 0.18f;
+                        var tree = new GameObject($"JungleTree_{i}");
+                        tree.transform.SetParent(_propsRoot.transform, false);
+                        tree.transform.localPosition = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
+
+                        var trunk = CreatePropCube("Trunk", new Vector3(0.07f, 0.34f, 0.07f),
+                            new Color(0.32f, 0.21f, 0.12f), shader, tree.transform);
+                        trunk.transform.localPosition = new Vector3(0, 0.17f, 0);
+
+                        var canopy = CreatePropSphere("Canopy", new Vector3(0.30f, 0.22f, 0.30f),
+                            new Color(0.11f, 0.32f, 0.14f), shader, tree.transform);
+                        canopy.transform.localPosition = new Vector3(0, 0.36f, 0);
+                    }
+                    break;
+
+                case TerrainType.Ilog:
+                    // Animated river water surface
+                    _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    DestroyImmediate(_waterPlane.GetComponent<Collider>());
+                    _waterPlane.name = "RiverWater";
+                    _waterPlane.transform.SetParent(_propsRoot.transform, false);
+                    _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
+                    _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
+                    var wMat = new Material(shader);
+                    wMat.color = new Color(0.16f, 0.46f, 0.62f);
+                    _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
+                    break;
+
+                case TerrainType.Baryo:
+                    // Traditional Nipa Hut (Bahay Kubo) on side + Ownership Flag
+                    var hut = new GameObject("BahayKubo");
+                    hut.transform.SetParent(_propsRoot.transform, false);
+                    hut.transform.localPosition = new Vector3(-0.34f, SurfaceHeight, 0.28f);
+
+                    var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.20f, 0.24f),
+                        new Color(0.62f, 0.48f, 0.30f), shader, hut.transform);
+                    walls.transform.localPosition = new Vector3(0, 0.10f, 0);
+
+                    var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.14f, 0.30f),
+                        new Color(0.45f, 0.30f, 0.16f), shader, hut.transform);
+                    roof.transform.localPosition = new Vector3(0, 0.26f, 0);
+                    roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
+
+                    // Flag pole
+                    var pole = CreatePropCube("FlagPole", new Vector3(0.03f, 0.55f, 0.03f),
+                        new Color(0.28f, 0.22f, 0.16f), shader);
+                    pole.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.27f, -0.25f);
+
+                    _baryoFlagObj = CreatePropCube("BaryoFlag", new Vector3(0.24f, 0.15f, 0.03f),
+                        new Color(0.8f, 0.8f, 0.8f), shader);
+                    _baryoFlagObj.transform.localPosition = new Vector3(0.54f, SurfaceHeight + 0.48f, -0.25f);
+                    _baryoFlagRenderer = _baryoFlagObj.GetComponent<MeshRenderer>();
+                    UpdateBaryoFlagVisual();
+                    break;
+
+                case TerrainType.Wasteland:
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var stump = CreatePropCube("CharredStump", new Vector3(0.08f, 0.16f, 0.08f),
+                            new Color(0.14f, 0.12f, 0.11f), shader);
+                        stump.transform.localPosition = RandomOffset(rng, 0.42f, SurfaceHeight + 0.07f);
+                    }
+                    break;
+            }
+        }
+
+        private void BuildOverlayProps(Shader shader)
+        {
+            // Trench visual
+            _trenchObj = CreatePropCube("TrenchMarker", new Vector3(0.95f, 0.10f, 0.16f),
+                new Color(0.38f, 0.28f, 0.18f), shader);
+            _trenchObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.05f, -0.45f);
+            _trenchObj.SetActive(HasTrench);
+
+            // Bridge visual
+            _bridgeObj = CreatePropCube("BridgeMarker", new Vector3(1.1f, 0.07f, 0.42f),
+                new Color(0.55f, 0.37f, 0.20f), shader);
+            _bridgeObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.06f, 0);
+            _bridgeObj.SetActive(HasBridge);
+
+            // Trap visual (hidden unless owner)
+            _trapObj = CreatePropSphere("BalatikTrap", new Vector3(0.22f, 0.08f, 0.22f),
+                new Color(0.85f, 0.25f, 0.15f), shader);
+            _trapObj.transform.localPosition = new Vector3(0.35f, SurfaceHeight + 0.04f, 0.35f);
+            _trapObj.SetActive(false);
+        }
+
+        private void UpdateBaryoFlagVisual()
+        {
+            if (_baryoFlagRenderer == null) return;
+            _baryoFlagRenderer.sharedMaterial.color = OwnerFaction switch
+            {
+                Faction.Player1 => new Color(0.78f, 0.16f, 0.16f), // Revolutionary Crimson
+                Faction.Player2 => new Color(0.16f, 0.38f, 0.68f), // Opposing Cobalt
+                _ => new Color(0.85f, 0.82f, 0.72f)                // Neutral Parchment
+            };
+        }
+
+        private GameObject CreatePropCube(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(go.GetComponent<Collider>());
+            go.name = propName;
+            go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
+            go.transform.localScale = scale;
+            var mat = new Material(shader);
+            mat.color = color;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private GameObject CreatePropSphere(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(go.GetComponent<Collider>());
+            go.name = propName;
+            go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
+            go.transform.localScale = scale;
+            var mat = new Material(shader);
+            mat.color = color;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private Vector3 RandomOffset(System.Random rng, float maxR, float y)
+        {
+            double a = rng.NextDouble() * Mathf.PI * 2;
+            double d = rng.NextDouble() * maxR;
+            return new Vector3((float)(System.Math.Cos(a) * d), y, (float)(System.Math.Sin(a) * d));
+        }
+    }
+}

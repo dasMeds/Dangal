@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aeeedb1f98e30f4a9b3efb9d549c477, type: 3}
+  m_Name: GameBalanceConfig
+  m_EditorClassIdentifier: Dangal.Runtime::Dangal.Core.GameBalanceConfig
+  MaxRounds: 8
+  StartingCP: 6
+  BaseCPPerRound: 1
+  CPPerBaryo: 1
+  StartingHandSize: 3
+  DefaultHandLimit: 5
+  IlustradoHandLimit: 7
+  HandLimit2v2: 4
+  APPerRound1v1: 4
+  APPerTeammate2v2: 3
+  MaxAPPerUnitPerRound: 2
+  KampamentoHP1v1: 10
+  KampamentoHP2v2: 15
+  CommandUnitHP: 5
+  CommandUnitMove: 2
+  CommandUnitRange: 1
+  CommandUnitDamage: 2
+  RoutAttritionThreshold: 2
+  CapBaryoIncome: 0
+  MaxBaryoCpPerRound: 3
+  EnableLineOfSight: 0
+  TeamResolutionOrder: 0
+  TeamConsultationSeconds2v2: 30
+  SkirmishBaryoCount: 6
+  SkirmishIlogCount: 5

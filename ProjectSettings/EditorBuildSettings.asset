@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Boot/Boot.unity
+    guid: 083b19ac3fe4327459c25c37e4d3a1f1
+  - enabled: 1
+    path: Assets/Scenes/MainMenu/MainMenu.unity
+    guid: 8a1fd46a2077e2447bf7c5fbaef34f7f
+  - enabled: 1
+    path: Assets/Scenes/CommanderSelection/CommanderSelection.unity
+    guid: 8c6aa785d3b8bb5459170f7ae2408ab7
+  - enabled: 1
+    path: Assets/Scenes/Battlefield/Battlefield.unity
+    guid: 79d7555bbd6f6334aa33ba669d8628b9
+  - enabled: 1
+    path: Assets/Scenes/Results/Results.unity
+    guid: b1c2d1e8d51dd1e40a333a98f1361b4f
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/Tutorial.unity
+    guid: 79f0edc3df51c2e4a9369515ac334c63
+  m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
