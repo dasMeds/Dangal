@@ -76,6 +76,7 @@ namespace Dangal.Gameplay
 
         public BoardState SimState { get; private set; }
         public BoardState PreviewState { get; private set; }
+        public MoveArrowVisualizer MoveArrows { get; private set; }
         public float AnimationSpeedMultiplier { get; set; } = 1f;
 
         private float _matchStartTime;
@@ -119,6 +120,8 @@ namespace Dangal.Gameplay
             var sun = FindAnyObjectByType<Light>();
             Weather.Initialize(DangalDataRegistry.WeatherCards, sun, Grid);
             if (Vfx == null) Vfx = gameObject.AddComponent<CombatVFXController>();
+            if (MoveArrows == null) MoveArrows = gameObject.AddComponent<MoveArrowVisualizer>();
+            MoveArrows.ClearAllArrows();
             if (CardStage3D == null)
             {
                 var stageGo = new GameObject("TabletopCardStage3D");
@@ -343,6 +346,14 @@ namespace Dangal.Gameplay
             if (faction == Faction.Player1) P1AvailableAp -= action.ApCost;
             else P2AvailableAp -= action.ApCost;
 
+            if (action.Type == ActionType.Move && actorUnit != null)
+            {
+                var fromTile = Grid.GetTile(actorUnit.Coord);
+                var toTile = Grid.GetTile(action.TargetCoord);
+                if (fromTile != null && toTile != null)
+                    MoveArrows?.ShowMoveArrow(actorUnit.InstanceId, fromTile.GetUnitAnchorPosition(), toTile.GetUnitAnchorPosition(), faction);
+            }
+
             AudioManager.Instance?.PlaySfx(SfxType.Click);
             OnStateChanged?.Invoke();
             return true;
@@ -351,6 +362,11 @@ namespace Dangal.Gameplay
         public void ClearPlannedActions(Faction faction)
         {
             var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            foreach (var a in plan.Actions)
+            {
+                if (a.Type == ActionType.Move)
+                    MoveArrows?.RemoveMoveArrow(a.UnitInstanceId);
+            }
             plan.Actions.Clear();
             plan.TotalApAllocated = 0;
             if (faction == Faction.Player1) P1AvailableAp = MaxApPerRound;
@@ -564,6 +580,7 @@ namespace Dangal.Gameplay
 
                     if (Units.MoveUnit(unit, action.TargetCoord, Grid))
                     {
+                        MoveArrows?.RemoveMoveArrow(unit.InstanceId);
                         unit.HasMovedThisRound = true;
                         unit.MovedHexesThisTurn = dist;
                         AudioManager.Instance?.PlaySfx(SfxType.Move);
@@ -673,12 +690,14 @@ namespace Dangal.Gameplay
                         else if (unit.Definition.Type == UnitType.Lantaka)
                         {
                             AudioManager.Instance?.PlaySfx(SfxType.CannonBlast);
+                            unit.View?.PlayArtilleryFire(targetPos);
                             Vfx?.PlayLantakaBlast(attackerPos, targetPos);
                             CameraCtrl?.TriggerMicroShake(0.14f, 0.28f);
                         }
                         else if (unit.Definition.IsGunpowder)
                         {
                             AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
+                            unit.View?.PlayRangedRecoil(targetPos);
                             Vfx?.PlayRifleShot(attackerPos, targetPos);
                         }
                         else

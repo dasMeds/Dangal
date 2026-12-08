@@ -109,6 +109,16 @@ namespace Dangal.Units
             StartCoroutine(LungeCoroutine(targetWorldPos));
         }
 
+        public void PlayRangedRecoil(Vector3 targetWorldPos)
+        {
+            StartCoroutine(RangedRecoilCoroutine(targetWorldPos));
+        }
+
+        public void PlayArtilleryFire(Vector3 targetWorldPos)
+        {
+            StartCoroutine(ArtilleryRecoilCoroutine(targetWorldPos));
+        }
+
         public void PlayRiverRecoil(Vector3 riverPos, Vector3 originPos)
         {
             StartCoroutine(RecoilCoroutine(riverPos, originPos));
@@ -129,13 +139,14 @@ namespace Dangal.Units
                 _targetWorldPos = wp;
                 Vector3 start = transform.position;
                 float elapsed = 0f;
-                float dur = 0.16f;
+                float dur = 0.52f;
                 while (elapsed < dur)
                 {
                     elapsed += Time.deltaTime;
-                    float u = Mathf.Clamp01(elapsed / dur);
+                    float raw = Mathf.Clamp01(elapsed / dur);
+                    float u = raw * raw * (3f - 2f * raw);
                     Vector3 p = Vector3.Lerp(start, wp, u);
-                    p.y += Mathf.Sin(u * Mathf.PI) * 0.18f;
+                    p.y += Mathf.Sin(raw * Mathf.PI) * 0.24f;
                     transform.position = p;
                     yield return null;
                 }
@@ -147,19 +158,87 @@ namespace Dangal.Units
         private IEnumerator LungeCoroutine(Vector3 targetWorldPos)
         {
             Vector3 start = _targetWorldPos;
-            Vector3 mid = Vector3.Lerp(start, targetWorldPos, 0.38f);
+            Vector3 dir = (targetWorldPos - start);
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f) dir.Normalize();
+            Vector3 windup = start - dir * 0.18f;
+            Vector3 strike = Vector3.Lerp(start, targetWorldPos, 0.45f) + Vector3.up * 0.14f;
+
+            // Wind-up
             float t = 0f;
-            while (t < 0.10f)
+            while (t < 0.11f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(start, mid, t / 0.10f);
+                transform.position = Vector3.Lerp(start, windup, t / 0.11f);
                 yield return null;
             }
+            // Strike lunge
             t = 0f;
             while (t < 0.12f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(mid, start, t / 0.12f);
+                float u = t / 0.12f;
+                transform.position = Vector3.Lerp(windup, strike, u * u);
+                yield return null;
+            }
+            // Return
+            t = 0f;
+            while (t < 0.18f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(strike, start, t / 0.18f);
+                yield return null;
+            }
+            transform.position = start;
+        }
+
+        private IEnumerator RangedRecoilCoroutine(Vector3 targetWorldPos)
+        {
+            Vector3 start = _targetWorldPos;
+            Vector3 dir = (targetWorldPos - start);
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f) dir.Normalize();
+            Vector3 kickback = start - dir * 0.22f + Vector3.up * 0.06f;
+
+            float t = 0f;
+            while (t < 0.07f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(start, kickback, t / 0.07f);
+                yield return null;
+            }
+            t = 0f;
+            while (t < 0.18f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(kickback, start, t / 0.18f);
+                yield return null;
+            }
+            transform.position = start;
+        }
+
+        private IEnumerator ArtilleryRecoilCoroutine(Vector3 targetWorldPos)
+        {
+            Vector3 start = _targetWorldPos;
+            Vector3 dir = (targetWorldPos - start);
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f) dir.Normalize();
+            Vector3 heavyKick = start - dir * 0.34f + Vector3.up * 0.10f;
+
+            float t = 0f;
+            while (t < 0.10f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(start, heavyKick, t / 0.10f);
+                yield return null;
+            }
+            t = 0f;
+            while (t < 0.28f)
+            {
+                t += Time.deltaTime;
+                float u = t / 0.28f;
+                Vector3 jitter = new Vector3(Mathf.Sin(u * 35f) * 0.03f * (1f - u), 0f, 0f);
+                transform.position = Vector3.Lerp(heavyKick, start, u) + jitter;
                 yield return null;
             }
             transform.position = start;

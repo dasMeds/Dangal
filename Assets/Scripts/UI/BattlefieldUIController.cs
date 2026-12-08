@@ -49,6 +49,9 @@ namespace Dangal.UI
         private Image _discardTopImg;
         private TextMeshProUGUI _deployPromptText;
         private Button _autoDeployBtn;
+        private GameObject _tutorialGuideBanner;
+        private TextMeshProUGUI _tutorialGuideText;
+        private bool _tutorialGuideVisible;
 
         private System.Action<HexCoord> _pendingCardTargetCallback;
         private List<HexCoord> _pendingCardTargetHexes = new List<HexCoord>();
@@ -63,6 +66,8 @@ namespace Dangal.UI
         private void Start()
         {
             if (Match == null) Match = FindFirstObjectByType<MatchController>();
+            if (GameSessionConfig.ShowTutorialGuide)
+                _tutorialGuideVisible = true;
             BuildHUD();
             if (Match != null)
             {
@@ -378,6 +383,36 @@ namespace Dangal.UI
             RefreshDeckPanel();
             RefreshPlanSummary();
             RefreshLog();
+            RefreshTutorialGuide();
+        }
+
+        private void RefreshTutorialGuide()
+        {
+            if (_tutorialGuideBanner == null || _tutorialGuideText == null) return;
+            _tutorialGuideBanner.SetActive(_tutorialGuideVisible);
+            if (!_tutorialGuideVisible || Match == null) return;
+
+            var f = Match.ActivePlanningFaction;
+            var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
+            string tip;
+            if (Match.CurrentPhase == MatchPhase.CommandAndWeather || Match.CurrentPhase == MatchPhase.InitialDeployment)
+            {
+                tip = "<b>GUIDE (Step 1 — Draft & Prepare):</b> Click a unit in the bottom bar to deploy near your Kampamento/Baryos, OR click <b>PROCEED TO LOCK-IN</b> (right) to assign Moves & Attacks.";
+            }
+            else if (Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2)
+            {
+                if (_selectedUnit == null)
+                    tip = "<b>GUIDE (Step 2 — Plan Actions):</b> Click one of your units on the board to see Green Move hexes & Red Attack targets. Queued moves show a persistent Gold Arrow!";
+                else if (plan.SelectedCard == null)
+                    tip = "<b>GUIDE (Step 3 — Pick Card):</b> Click a Green hex to queue a Move (arrow stays until move!), then pick a Diskarte card from your Hand below and click <b>LOCK IN</b>.";
+                else
+                    tip = "<b>GUIDE (Step 4 — Ready!):</b> Card & AP planned! Click <b>LOCK IN COMMANDS</b> on the right to reveal & resolve the round.";
+            }
+            else
+            {
+                tip = "<b>GUIDE (Resolving):</b> Watch Initiative resolve! Units march along their planned arrows, fire custom attacks, and capture Baryos for +1 CP.";
+            }
+            _tutorialGuideText.text = tip;
         }
 
         private void RefreshDeckPanel()
@@ -677,6 +712,14 @@ namespace Dangal.UI
             var topBar = UITheme.CreatePanel("TopBar", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(1, 1), new Vector2(10, -52), new Vector2(-10, -8));
             _topStatusText = UITheme.CreateText("Status", topBar.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Left);
 
+            var guideBtn = UITheme.CreateStyledButton("GuideBtn", topBar.transform, "? GUIDE", UITheme.AccentCobalt, 13);
+            var grt = guideBtn.GetComponent<RectTransform>();
+            grt.anchorMin = new Vector2(1, 0.1f);
+            grt.anchorMax = new Vector2(1, 0.9f);
+            grt.offsetMin = new Vector2(-192, 0);
+            grt.offsetMax = new Vector2(-102, 0);
+            guideBtn.onClick.AddListener(() => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); });
+
             var menuBtn = UITheme.CreateStyledButton("MenuBtn", topBar.transform, "MENU", UITheme.PanelDark, 13);
             var mrt = menuBtn.GetComponent<RectTransform>();
             mrt.anchorMin = new Vector2(1, 0.1f);
@@ -684,6 +727,12 @@ namespace Dangal.UI
             mrt.offsetMin = new Vector2(-95, 0);
             mrt.offsetMax = new Vector2(-8, 0);
             menuBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
+
+            // Live Tutorial Guide Banner
+            _tutorialGuideBanner = UITheme.CreatePanel("TutorialGuideBanner", _canvas.transform, new Color(0.12f, 0.22f, 0.34f, 0.92f),
+                new Vector2(0.25f, 1), new Vector2(0.75f, 1), new Vector2(0, -106), new Vector2(0, -56));
+            _tutorialGuideText = UITheme.CreateText("GuideTxt", _tutorialGuideBanner.transform, "", 13, UITheme.TextLight, TextAlignmentOptions.Center);
+            _tutorialGuideBanner.SetActive(_tutorialGuideVisible);
 
             // Weather Panel (Top Left)
             var weatherPanel = UITheme.CreatePanel("WeatherPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -135), new Vector2(390, -58));

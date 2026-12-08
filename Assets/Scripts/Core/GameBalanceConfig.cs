@@ -62,6 +62,7 @@ namespace Dangal.Core
         public static CommanderType Player2AllyCommander = CommanderType.AngTagapamayapa;
         public static bool CapBaryoIncome = false;
         public static bool MirroredMap = false;
+        public static bool ShowTutorialGuide = false;
         public static bool LoadSavedMatch = false;
         public static int MapSeed = 0;
     }

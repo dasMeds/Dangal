@@ -21,6 +21,7 @@ namespace Dangal.Cards
         private Transform _p2LockSlot;
 
         private readonly List<GameObject> _playerFanCards = new List<GameObject>();
+        private readonly List<Vector3> _playerFanBasePos = new List<Vector3>();
         private readonly List<GameObject> _opponentFanCards = new List<GameObject>();
         private Material _cardBackMat;
 
@@ -75,6 +76,7 @@ namespace Dangal.Cards
             // Rebuild player 3D fanned hand arc
             foreach (var c in _playerFanCards) if (c != null) Destroy(c);
             _playerFanCards.Clear();
+            _playerFanBasePos.Clear();
 
             if (playerHand != null && _handFanRoot != null)
             {
@@ -87,7 +89,8 @@ namespace Dangal.Cards
                     cardGo.name = $"HandCard3D_{playerHand[i].CardName}";
                     cardGo.transform.SetParent(_handFanRoot, false);
                     cardGo.transform.localScale = new Vector3(0.88f, 1.24f, 0.02f);
-                    cardGo.transform.localPosition = new Vector3(t * Mathf.Min(3.4f, n * 0.55f), -Mathf.Abs(t) * 0.16f, -i * 0.03f);
+                    Vector3 basePos = new Vector3(t * Mathf.Min(3.4f, n * 0.55f), -Mathf.Abs(t) * 0.16f, -i * 0.03f);
+                    cardGo.transform.localPosition = basePos;
                     cardGo.transform.localRotation = Quaternion.Euler(0f, 0f, -t * 9f);
 
                     var mat = DangalMaterials.CreateUnlitInstance(Color.white);
@@ -95,6 +98,7 @@ namespace Dangal.Cards
                         mat.mainTexture = playerHand[i].ArtworkSprite.texture;
                     cardGo.GetComponent<MeshRenderer>().sharedMaterial = mat;
                     _playerFanCards.Add(cardGo);
+                    _playerFanBasePos.Add(basePos);
                 }
             }
 
@@ -151,20 +155,37 @@ namespace Dangal.Cards
                 StartCoroutine(FlipCardRoutine(_p2LockSlot));
         }
 
+        private void Update()
+        {
+            for (int i = 0; i < _playerFanCards.Count && i < _playerFanBasePos.Count; i++)
+            {
+                var c = _playerFanCards[i];
+                if (c == null) continue;
+                Vector3 bp = _playerFanBasePos[i];
+                bp.y += Mathf.Sin(Time.time * 2.2f + i * 0.7f) * 0.035f;
+                c.transform.localPosition = bp;
+            }
+        }
+
         private IEnumerator FlipCardRoutine(Transform slot)
         {
             float t = 0f;
-            float dur = 0.45f;
+            float dur = 0.62f;
             Vector3 startPos = slot.position;
+            Vector3 startScale = slot.localScale;
             while (t < dur)
             {
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / dur);
-                slot.position = startPos + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.6f);
-                slot.localRotation = Quaternion.Euler(0f, 0f, u * 180f);
+                float lift = Mathf.Sin(u * Mathf.PI) * 1.15f;
+                float scalePop = 1f + Mathf.Sin(u * Mathf.PI) * 0.35f;
+                slot.position = startPos + Vector3.up * lift;
+                slot.localScale = startScale * scalePop;
+                slot.localRotation = Quaternion.Euler(0f, u * 360f, u * 180f);
                 yield return null;
             }
             slot.position = startPos;
+            slot.localScale = startScale;
             slot.localRotation = Quaternion.identity;
         }
 
