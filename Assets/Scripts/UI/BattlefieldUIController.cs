@@ -158,6 +158,14 @@ namespace Dangal.UI
         private void Update()
         {
             HandleBoardClick();
+            // Right-click cancels pending deployment selection
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && _pendingRecruitDef != null)
+            {
+                _pendingRecruitDef = null;
+                Match.Grid.ClearAllHighlights();
+                RefreshUI();
+            }
         }
 
         private void HandleBoardClick()
@@ -367,11 +375,42 @@ namespace Dangal.UI
 
             bool showDeployPrompt = _pendingRecruitDef != null &&
                 (Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather);
+            if (_pendingRecruitDef != null && !showDeployPrompt)
+                _pendingRecruitDef = null;
+
             if (_deployPromptText != null)
             {
-                _deployPromptText.transform.parent.gameObject.SetActive(showDeployPrompt);
-                if (showDeployPrompt)
-                    _deployPromptText.text = $"Deploying <b>{_pendingRecruitDef.DisplayName}</b> ({_pendingRecruitDef.CpCost} CP): Click a <color=#55EE77>GREEN hex</color> on the board, or click AUTO DEPLOY.";
+                _deployPromptText.transform.parent.gameObject.SetActive(true);
+                if (_pendingCardTargetCallback != null)
+                {
+                    if (_autoDeployBtn != null) _autoDeployBtn.gameObject.SetActive(true);
+                    _autoDeployBtn.GetComponentInChildren<TextMeshProUGUI>().text = "AUTO-PICK";
+                }
+                else if (showDeployPrompt)
+                {
+                    if (_autoDeployBtn != null) _autoDeployBtn.gameObject.SetActive(true);
+                    _autoDeployBtn.GetComponentInChildren<TextMeshProUGUI>().text = "AUTO DEPLOY";
+                    _deployPromptText.text = $"Deploying <b>{_pendingRecruitDef.DisplayName}</b> ({_pendingRecruitDef.CpCost} CP): Click a <color=#55EE77>GREEN hex</color>, right-click to cancel, or:";
+                }
+                else
+                {
+                    if (_autoDeployBtn != null) _autoDeployBtn.gameObject.SetActive(false);
+                    _deployPromptText.text = Match.CurrentPhase switch
+                    {
+                        MatchPhase.InitialDeployment => "<b>STEP 1 — DEPLOY STARTING FORCES (6 CP):</b> Click a unit below, then click a <color=#55EE77>GREEN hex</color>. Click <b>FINISH DEPLOYMENT</b> when ready.",
+                        MatchPhase.CommandAndWeather => "<b>PHASE 1 — COMMAND & WEATHER:</b> Recruit units below (optional), then click <b>PROCEED TO LOCK-IN</b> (right) to move & attack!",
+                        MatchPhase.LockInPlayer1 => "<b>PHASE 2 — LOCK-IN (P1):</b> 1) Pick a Card below  2) Click your unit -> click <color=#44CCFF>BLUE</color> to Move / <color=#FF5555>RED</color> to Attack  3) Click <b>LOCK IN COMMANDS</b>!",
+                        MatchPhase.LockInPlayer2 => "<b>PHASE 2 — LOCK-IN (P2):</b> 1) Pick a Card below  2) Click your unit -> click <color=#44CCFF>BLUE</color> to Move / <color=#FF5555>RED</color> to Attack  3) Click <b>LOCK IN COMMANDS</b>!",
+                        MatchPhase.RevealAndResolve => "<b>PHASE 3 — REVEAL & RESOLVE:</b> Executing Initiative & 2 AP momentum bursts...",
+                        _ => ""
+                    };
+                }
+            }
+
+            if (_clearPlanBtn != null)
+            {
+                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                _clearPlanBtn.gameObject.SetActive(isLockIn);
             }
         }
 
@@ -389,8 +428,15 @@ namespace Dangal.UI
             foreach (var def in DangalDataRegistry.RecruitableUnits)
             {
                 var btn = UITheme.CreateStyledButton($"Recruit_{def.Type}", _recruitContainer,
-                    $"     {def.DisplayName}\n     {def.CpCost}CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
-                    _pendingRecruitDef == def ? UITheme.AccentGold : UITheme.PanelDark, 11);
+                    $"<b>{def.DisplayName}</b>\n{def.CpCost} CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
+                    _pendingRecruitDef == def ? UITheme.AccentGold : UITheme.PanelDark, 10);
+                var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+                if (lbl != null)
+                {
+                    lbl.alignment = TextAlignmentOptions.Left;
+                    lbl.rectTransform.offsetMin = new Vector2(46, 2);
+                    lbl.rectTransform.offsetMax = new Vector2(-4, -2);
+                }
                 if (def.TokenSprite != null)
                 {
                     var iconGo = new GameObject("Icon");
@@ -399,24 +445,32 @@ namespace Dangal.UI
                     irt.anchorMin = new Vector2(0, 0.1f);
                     irt.anchorMax = new Vector2(0, 0.9f);
                     irt.offsetMin = new Vector2(4, 0);
-                    irt.offsetMax = new Vector2(44, 0);
+                    irt.offsetMax = new Vector2(42, 0);
                     var img = iconGo.AddComponent<Image>();
                     img.sprite = def.TokenSprite;
                     img.preserveAspect = true;
                 }
                 btn.interactable = cp >= def.CpCost;
                 var le = btn.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 158;
+                le.preferredWidth = 162;
                 le.preferredHeight = 54;
 
                 var captured = def;
                 btn.onClick.AddListener(() =>
                 {
-                    _pendingRecruitDef = captured;
-                    Match.Grid.ClearAllHighlights();
-                    _validDeployHexes = Match.Units.GetValidDeploymentHexes(captured, f, Match.Grid, Match.CurrentPhase == MatchPhase.InitialDeployment);
-                    foreach (var h in _validDeployHexes)
-                        Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
+                    if (_pendingRecruitDef == captured)
+                    {
+                        _pendingRecruitDef = null;
+                        Match.Grid.ClearAllHighlights();
+                    }
+                    else
+                    {
+                        _pendingRecruitDef = captured;
+                        Match.Grid.ClearAllHighlights();
+                        _validDeployHexes = Match.Units.GetValidDeploymentHexes(captured, f, Match.Grid, Match.CurrentPhase == MatchPhase.InitialDeployment);
+                        foreach (var h in _validDeployHexes)
+                            Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
+                    }
                     RefreshRecruitmentBar();
                     RefreshDeckPanel();
                 });
@@ -489,13 +543,16 @@ namespace Dangal.UI
             if (_selectedUnit != null)
             {
                 var d = _selectedUnit.Definition;
+                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                string phaseHint = (!isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
+                    ? "\n<color=#E0A840>Click PROCEED TO LOCK-IN (right) to move or attack!</color>"
+                    : "";
                 _unitInfoText.text =
                     $"<b>{d.DisplayName}</b> ({_selectedUnit.Owner} | {d.Class})\n" +
                     $"HP: {_selectedUnit.CurrentHp}/{_selectedUnit.EffectiveMaxHp}  Attr: {_selectedUnit.AttritionTokens}  " +
                     $"Move: {d.Move}  Rng: {CombatResolver.GetEffectiveAttackRange(_selectedUnit, Match.Weather.CurrentWeatherType)}  DMG: {d.BaseDamage}\n" +
-                    $"<size=12>{d.SpecialAbilityDescription}</size>";
+                    $"<size=12>{d.SpecialAbilityDescription}</size>{phaseHint}";
 
-                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
                 if (isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                 {
                     Faction f = Match.ActivePlanningFaction;
@@ -731,7 +788,7 @@ namespace Dangal.UI
                     }
                 }
             });
-            deployBanner.SetActive(false);
+            deployBanner.SetActive(true);
 
             // Card Reveal Cut-In Overlay
             _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.94f),
