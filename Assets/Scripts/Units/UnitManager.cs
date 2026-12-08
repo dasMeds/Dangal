@@ -86,7 +86,7 @@ namespace Dangal.Units
             return null;
         }
 
-        public bool MoveUnit(UnitInstance unit, HexCoord destination, GridManager grid)
+        public bool MoveUnit(UnitInstance unit, HexCoord destination, GridManager grid, System.Action onArrived = null)
         {
             if (unit == null || !unit.IsAlive) return false;
             if (_occupancy.ContainsKey(destination)) return false;
@@ -103,7 +103,9 @@ namespace Dangal.Units
                 unit.IsLantakaSetUp = false; // Setup remains until it moves
 
             if (unit.View != null)
-                unit.View.MoveToPosition(destTile.GetUnitAnchorPosition());
+                unit.View.MoveToPosition(destTile.GetUnitAnchorPosition(), destTile.Terrain, onArrived);
+            else
+                onArrived?.Invoke();
 
             return true;
         }

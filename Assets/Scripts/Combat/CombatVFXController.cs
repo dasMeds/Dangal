@@ -45,6 +45,7 @@ namespace Dangal.Combat
 
         private IEnumerator MeleeSlashCoroutine(Vector3 from, Vector3 to)
         {
+            StartCoroutine(SpawnSmokePlumeCoroutine(to - Vector3.up * 0.2f, new Color(0.76f, 0.70f, 0.58f, 0.55f), 3, 0.35f, 0.75f));
             var slash = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(slash.GetComponent<Collider>());
             slash.name = "VFX_MeleeSlash";
@@ -56,7 +57,7 @@ namespace Dangal.Combat
             slash.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
             float t = 0f;
-            float dur = 0.26f;
+            float dur = 0.28f;
             while (t < dur)
             {
                 t += Time.deltaTime;
@@ -71,13 +72,14 @@ namespace Dangal.Combat
 
             Destroy(slash);
             Destroy(mat);
-            yield return SpawnBurstCoroutine(to, new Color(1f, 0.75f, 0.25f), 0.85f, 0.22f);
+            yield return SpawnBurstCoroutine(to, new Color(1f, 0.75f, 0.25f), 0.90f, 0.25f);
         }
 
         private IEnumerator RifleTracerCoroutine(Vector3 from, Vector3 to)
         {
-            // Muzzle smoke puff
-            StartCoroutine(SpawnBurstCoroutine(from, new Color(0.85f, 0.85f, 0.85f, 0.8f), 0.55f, 0.22f));
+            // Bright muzzle flash + lingering gunpowder smoke plume
+            StartCoroutine(SpawnBurstCoroutine(from, new Color(1f, 0.82f, 0.35f, 0.9f), 0.45f, 0.14f));
+            StartCoroutine(SpawnSmokePlumeCoroutine(from, new Color(0.84f, 0.84f, 0.84f, 0.72f), 5, 0.42f, 1.45f));
 
             var tracer = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(tracer.GetComponent<Collider>());
@@ -89,7 +91,7 @@ namespace Dangal.Combat
             tracer.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
             float t = 0f;
-            float dur = 0.18f;
+            float dur = 0.20f;
             while (t < dur)
             {
                 t += Time.deltaTime;
@@ -100,15 +102,63 @@ namespace Dangal.Combat
 
             Destroy(tracer);
             Destroy(mat);
-            yield return SpawnBurstCoroutine(to, new Color(1f, 0.65f, 0.25f), 0.65f, 0.20f);
+            StartCoroutine(SpawnSmokePlumeCoroutine(to, new Color(0.75f, 0.70f, 0.62f, 0.55f), 3, 0.34f, 0.9f));
+            yield return SpawnBurstCoroutine(to, new Color(1f, 0.65f, 0.25f), 0.65f, 0.22f);
         }
 
         private IEnumerator LantakaSequence(Vector3 from, Vector3 target)
         {
-            StartCoroutine(SpawnBurstCoroutine(from, new Color(0.75f, 0.72f, 0.68f), 0.75f, 0.28f));
-            yield return SpawnProjectileCoroutine(from, target, new Color(0.18f, 0.18f, 0.18f), 0.36f);
-            StartCoroutine(SpawnShockwaveRingCoroutine(target, new Color(1f, 0.58f, 0.18f), 2.8f, 0.52f));
-            yield return SpawnBurstCoroutine(target, new Color(1f, 0.45f, 0.12f), 2.3f, 0.45f);
+            // Heavy cannon flash + billowing black-powder smoke cloud
+            StartCoroutine(SpawnBurstCoroutine(from, new Color(1f, 0.62f, 0.18f, 0.95f), 0.95f, 0.22f));
+            StartCoroutine(SpawnSmokePlumeCoroutine(from, new Color(0.72f, 0.72f, 0.72f, 0.80f), 8, 0.62f, 1.9f));
+
+            yield return SpawnProjectileCoroutine(from, target, new Color(0.18f, 0.18f, 0.18f), 0.42f);
+
+            // Impact explosion + shockwave + lingering crater smoke
+            StartCoroutine(SpawnShockwaveRingCoroutine(target, new Color(1f, 0.58f, 0.18f), 3.0f, 0.58f));
+            StartCoroutine(SpawnSmokePlumeCoroutine(target, new Color(0.42f, 0.38f, 0.35f, 0.78f), 7, 0.75f, 1.8f));
+            yield return SpawnBurstCoroutine(target, new Color(1f, 0.45f, 0.12f), 2.4f, 0.48f);
+        }
+
+        private IEnumerator SpawnSmokePlumeCoroutine(Vector3 origin, Color baseColor, int puffCount, float maxScale, float duration)
+        {
+            for (int i = 0; i < puffCount; i++)
+            {
+                StartCoroutine(SmokePuffCoroutine(
+                    origin + new Vector3(Random.Range(-0.18f, 0.18f), Random.Range(0f, 0.12f), Random.Range(-0.18f, 0.18f)),
+                    baseColor,
+                    maxScale * Random.Range(0.75f, 1.25f),
+                    duration * Random.Range(0.8f, 1.15f)));
+                yield return new WaitForSeconds(0.03f);
+            }
+        }
+
+        private IEnumerator SmokePuffCoroutine(Vector3 start, Color baseColor, float maxScale, float duration)
+        {
+            var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(puff.GetComponent<Collider>());
+            puff.name = "VFX_SmokePuff";
+            puff.transform.position = start;
+            var mat = DangalMaterials.CreateUnlitInstance(baseColor);
+            puff.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+            Vector3 drift = new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.65f, 1.15f), Random.Range(-0.35f, 0.35f));
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                float s = Mathf.Lerp(0.16f, maxScale, Mathf.Sqrt(u));
+                puff.transform.localScale = Vector3.one * s;
+                puff.transform.position = start + drift * u;
+                Color c = baseColor;
+                c.a = baseColor.a * (1f - u * u);
+                mat.color = c;
+                yield return null;
+            }
+
+            Destroy(puff);
+            Destroy(mat);
         }
 
         private IEnumerator SpawnShockwaveRingCoroutine(Vector3 center, Color color, float maxScale, float duration)

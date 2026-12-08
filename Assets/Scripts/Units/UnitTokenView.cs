@@ -92,16 +92,21 @@ namespace Dangal.Units
                 _selectionRing.gameObject.SetActive(selected);
         }
 
-        public void MoveToPosition(Vector3 newWorldPos)
+        public void MoveToPosition(Vector3 newWorldPos, TerrainType destTerrain = TerrainType.Kapatagan, System.Action onArrived = null)
         {
-            _targetWorldPos = newWorldPos;
+            if (_moveRoutine != null) StopCoroutine(_moveRoutine);
+            _moveRoutine = StartCoroutine(SmoothGroundedMoveCoroutine(newWorldPos, destTerrain, onArrived));
         }
 
-        public void MoveAlongPath(System.Collections.Generic.List<Vector3> worldWaypoints)
+        public void MoveAlongPath(System.Collections.Generic.List<Vector3> worldWaypoints, TerrainType destTerrain = TerrainType.Kapatagan, System.Action onArrived = null)
         {
-            if (worldWaypoints == null || worldWaypoints.Count == 0) return;
+            if (worldWaypoints == null || worldWaypoints.Count == 0)
+            {
+                onArrived?.Invoke();
+                return;
+            }
             if (_moveRoutine != null) StopCoroutine(_moveRoutine);
-            _moveRoutine = StartCoroutine(TraversePathCoroutine(worldWaypoints));
+            _moveRoutine = StartCoroutine(TraversePathCoroutine(worldWaypoints, destTerrain, onArrived));
         }
 
         public void PlayAttackLunge(Vector3 targetWorldPos)
@@ -132,27 +137,82 @@ namespace Dangal.Units
             _tokenRenderer.color = c;
         }
 
-        private IEnumerator TraversePathCoroutine(System.Collections.Generic.List<Vector3> waypoints)
+        private IEnumerator SmoothGroundedMoveCoroutine(Vector3 destPos, TerrainType destTerrain, System.Action onArrived)
+        {
+            _targetWorldPos = destPos;
+            Vector3 start = transform.position;
+            float dist = Vector3.Distance(start, destPos);
+            float dur = Mathf.Clamp(dist * 0.65f, 0.95f, 2.4f);
+            float elapsed = 0f;
+            float nextPuffTime = 0.15f;
+
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float raw = Mathf.Clamp01(elapsed / dur);
+                // Gradual ease-in-out
+                float u = raw * raw * (3f - 2f * raw);
+                Vector3 p = Vector3.Lerp(start, destPos, u);
+                // Subtle grounded marching step (no flying)
+                p.y += Mathf.Abs(Mathf.Sin(raw * Mathf.PI * 4f)) * 0.045f;
+                transform.position = p;
+
+                if (elapsed >= nextPuffTime)
+                {
+                    nextPuffTime += 0.24f;
+                    StartCoroutine(SpawnMoveEffectPuff(p, destTerrain));
+                }
+                yield return null;
+            }
+
+            transform.position = destPos;
+            _moveRoutine = null;
+            onArrived?.Invoke();
+        }
+
+        private IEnumerator TraversePathCoroutine(System.Collections.Generic.List<Vector3> waypoints, TerrainType destTerrain, System.Action onArrived)
         {
             foreach (var wp in waypoints)
             {
-                _targetWorldPos = wp;
-                Vector3 start = transform.position;
-                float elapsed = 0f;
-                float dur = 0.52f;
-                while (elapsed < dur)
-                {
-                    elapsed += Time.deltaTime;
-                    float raw = Mathf.Clamp01(elapsed / dur);
-                    float u = raw * raw * (3f - 2f * raw);
-                    Vector3 p = Vector3.Lerp(start, wp, u);
-                    p.y += Mathf.Sin(raw * Mathf.PI) * 0.24f;
-                    transform.position = p;
-                    yield return null;
-                }
-                transform.position = wp;
+                yield return SmoothGroundedMoveCoroutine(wp, destTerrain, null);
             }
             _moveRoutine = null;
+            onArrived?.Invoke();
+        }
+
+        private IEnumerator SpawnMoveEffectPuff(Vector3 groundPos, TerrainType terrain)
+        {
+            var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(puff.GetComponent<Collider>());
+            puff.name = "VFX_MoveStep";
+            Vector3 start = groundPos + new Vector3(Random.Range(-0.12f, 0.12f), 0.06f, Random.Range(-0.12f, 0.12f));
+            puff.transform.position = start;
+
+            Color c = terrain switch
+            {
+                TerrainType.Ilog => new Color(0.55f, 0.82f, 0.98f, 0.72f),
+                TerrainType.Kasukalan => new Color(0.28f, 0.56f, 0.24f, 0.72f),
+                _ => new Color(0.76f, 0.68f, 0.54f, 0.65f)
+            };
+            var mat = DangalMaterials.CreateUnlitInstance(c);
+            puff.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+            float t = 0f;
+            float dur = 0.55f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                float s = terrain == TerrainType.Ilog ? Mathf.Lerp(0.18f, 0.58f, u) : Mathf.Lerp(0.14f, 0.42f, u);
+                puff.transform.localScale = terrain == TerrainType.Ilog ? new Vector3(s, 0.04f, s) : Vector3.one * s;
+                puff.transform.position = start + Vector3.up * (terrain == TerrainType.Ilog ? 0.02f : u * 0.28f);
+                Color cur = c;
+                cur.a = c.a * (1f - u);
+                mat.color = cur;
+                yield return null;
+            }
+            Destroy(puff);
+            Destroy(mat);
         }
 
         private IEnumerator LungeCoroutine(Vector3 targetWorldPos)

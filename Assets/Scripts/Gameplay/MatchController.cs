@@ -525,7 +525,7 @@ namespace Dangal.Gameplay
                 apUsedInSlice += action.ApCost;
                 cumulativeAp += action.ApCost;
                 OnStateChanged?.Invoke();
-                yield return new WaitForSeconds(0.28f);
+                yield return new WaitForSeconds(0.95f / Mathf.Max(0.5f, AnimationSpeedMultiplier));
 
                 if (VictoryManager.CheckImmediateVictory(Units, out _, out _))
                     yield break;
@@ -578,9 +578,9 @@ namespace Dangal.Gameplay
                     var originTile = Grid.GetTile(originCoord);
                     int dist = originCoord.DistanceTo(action.TargetCoord);
 
-                    if (Units.MoveUnit(unit, action.TargetCoord, Grid))
+                    int movingUnitId = unit.InstanceId;
+                    if (Units.MoveUnit(unit, action.TargetCoord, Grid, () => MoveArrows?.RemoveMoveArrow(movingUnitId)))
                     {
-                        MoveArrows?.RemoveMoveArrow(unit.InstanceId);
                         unit.HasMovedThisRound = true;
                         unit.MovedHexesThisTurn = dist;
                         AudioManager.Instance?.PlaySfx(SfxType.Move);
