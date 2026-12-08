@@ -38,7 +38,8 @@ namespace Dangal.Core
         Light,
         Medium,
         Heavy,
-        Command
+        Command,
+        Artillery
     }
 
     public enum UnitType

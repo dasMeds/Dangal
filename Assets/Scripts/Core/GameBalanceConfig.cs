@@ -5,14 +5,14 @@ namespace Dangal.Core
     [CreateAssetMenu(fileName = "GameBalanceConfig", menuName = "Dangal/Config/Game Balance Config")]
     public class GameBalanceConfig : ScriptableObject
     {
-        [Header("Match Rules (GDD V1.0 Baseline)")]
-        public int MaxRounds = 8;
-        public int StartingCP = 6;
-        public int BaseCPPerRound = 1;
+        [Header("Match Rules (DANGAL V1.1 Baseline)")]
+        public int MaxRounds = 12;
+        public int StartingCP = 4;
+        public int BaseCPPerRound = 0;
         public int CPPerBaryo = 1;
-        public int StartingHandSize = 3;
-        public int DefaultHandLimit = 5;
-        public int IlustradoHandLimit = 7;
+        public int StartingHandSize = 4;
+        public int DefaultHandLimit = 4;
+        public int IlustradoHandLimit = 6;
         public int HandLimit2v2 = 4;
 
         [Header("Action Points")]
@@ -23,7 +23,7 @@ namespace Dangal.Core
         [Header("HQ & Command Unit")]
         public int KampamentoHP1v1 = 10;
         public int KampamentoHP2v2 = 15;
-        public int CommandUnitHP = 5;
+        public int CommandUnitHP = 6;
         public int CommandUnitMove = 2;
         public int CommandUnitRange = 1;
         public int CommandUnitDamage = 2;
@@ -61,6 +61,7 @@ namespace Dangal.Core
         public static CommanderType Player1AllyCommander = CommanderType.AngIlustrado;
         public static CommanderType Player2AllyCommander = CommanderType.AngTagapamayapa;
         public static bool CapBaryoIncome = false;
+        public static bool MirroredMap = false;
         public static bool LoadSavedMatch = false;
         public static int MapSeed = 0;
     }

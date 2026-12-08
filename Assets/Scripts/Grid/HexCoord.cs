@@ -42,6 +42,23 @@ namespace Dangal.Grid
         public override int GetHashCode() => (q * 397) ^ r;
         public override string ToString() => $"({q}, {r})";
 
+        public static HexCoord FromOffset(int col, int row)
+        {
+            int q = col - ((row - (row & 1)) >> 1);
+            return new HexCoord(q, row);
+        }
+
+        public static HexCoord FromOffsetCoord(Dangal.Simulation.HexOffsetCoord offset)
+        {
+            return FromOffset(offset.Col, offset.Row);
+        }
+
+        public Dangal.Simulation.HexOffsetCoord ToOffsetCoord()
+        {
+            int col = q + ((r - (r & 1)) >> 1);
+            return new Dangal.Simulation.HexOffsetCoord(col, r);
+        }
+
         public int DistanceTo(HexCoord other)
         {
             int dq = Mathf.Abs(q - other.q);

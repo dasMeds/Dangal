@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Units;
 using Dangal.Cards;
+using Dangal.Simulation;
 
 namespace Dangal.Core
 {
@@ -47,48 +48,26 @@ namespace Dangal.Core
             Units.Clear();
             RecruitableUnits.Clear();
 
-            AddUnit(UnitType.MakabebeScouts, "Makabebe Scouts", UnitClass.Light, 2, 3, 3, 1, 1, 3, "Salakot",
-                "Ignores Ilog & Kasukalan penalties. Stealthed in Kasukalan until attacking.",
-                ignoresIlog: true, ignoresKasukalan: true, isInfantry: true);
+            foreach (var kvp in RulesDatabase.AllUnits)
+            {
+                var r = kvp.Value;
+                bool recruitable = r.Type != UnitType.CommandUnit && r.Type != UnitType.Kampamento;
+                AddUnit(
+                    r.Type, r.DisplayName, r.UnitClass, r.CostCp, r.MaxHp, r.Move, r.MaxRange, r.BaseDamage,
+                    r.Move, r.UnitClass.ToString(), r.AbilitySummary,
+                    ignoresIlog: r.Type == UnitType.MakabebeScouts,
+                    ignoresKasukalan: r.Type == UnitType.MakabebeScouts || r.Type == UnitType.Sandatahan,
+                    isInfantry: r.HasKeyword(UnitKeyword.Infantry),
+                    isGunpowder: r.HasKeyword(UnitKeyword.Gunpowder),
+                    isArtillery: r.HasKeyword(UnitKeyword.Artillery),
+                    needsSetup: r.Type == UnitType.Lantaka,
+                    immuneAttrition: r.Type == UnitType.GuwardiyaSibil,
+                    cannotEnterKasukalan: r.Type == UnitType.Kabalyero,
+                    recruitable: recruitable);
+            }
 
-            AddUnit(UnitType.MgaTulisan, "Mga Tulisan", UnitClass.Light, 2, 3, 3, 1, 2, 3, "Balisong",
-                "Steals 1 enemy CP on kill. Takes +1 extra DMG from Lantaka.",
-                isInfantry: true);
-
-            AddUnit(UnitType.Mangangaso, "Mangangaso", UnitClass.Light, 3, 2, 1, 3, 3, 1, "Horn",
-                "Range 3. Ignores cover & damage reduction when firing from Burol or Baryo.",
-                isInfantry: true, isGunpowder: true);
-
-            AddUnit(UnitType.Lantaka, "Lantaka", UnitClass.Light, 4, 3, 1, 3, 3, 1, "Cannon",
-                "AoE: 3 DMG target, 1 DMG adjacent. Needs 1 AP Setup before firing.",
-                isInfantry: false, isGunpowder: true, isArtillery: true, needsSetup: true);
-
-            AddUnit(UnitType.Tiradores, "Tiradores", UnitClass.Medium, 2, 4, 2, 2, 2, 2, "Rifles",
-                "Deals +1 DMG when firing from a Burol hex.",
-                isInfantry: true, isGunpowder: true);
-
-            AddUnit(UnitType.Sandatahan, "Sandatahan", UnitClass.Medium, 2, 4, 2, 1, 2, 2, "Bolos",
-                "Ignores Kasukalan penalties. Deals +1 DMG when attacking from Kasukalan.",
-                ignoresKasukalan: true, isInfantry: true);
-
-            AddUnit(UnitType.Inhinyero, "Inhinyero", UnitClass.Medium, 2, 4, 2, 1, 1, 2, "Pickaxe",
-                "1 AP Utility: Clear traps, build/destroy Trenches, or build temporary Bridge over adjacent Ilog.",
-                isInfantry: true);
-
-            AddUnit(UnitType.GuwardiyaSibil, "Guwardiya Sibil", UnitClass.Heavy, 4, 6, 1, 1, 2, 1, "Castillo",
-                "Ironclad: -1 incoming DMG (min 1). Immune to Heat/Morale Attrition.",
-                isInfantry: true, immuneAttrition: true);
-
-            AddUnit(UnitType.Kabalyero, "Kabalyero", UnitClass.Heavy, 4, 5, 3, 1, 3, 3, "Saber",
-                "Charge: +1 DMG if moved 2+ hexes before attacking. Cannot enter Kasukalan.",
-                isInfantry: false, cannotEnterKasukalan: true);
-
-            AddUnit(UnitType.CommandUnit, "Command Unit", UnitClass.Command, 0, 5, 2, 1, 2, 2, "Star",
-                "On-board Commander. Loss triggers Decapitation defeat.",
-                isInfantry: true, recruitable: false);
-
-            AddUnit(UnitType.Kampamento, "Kampamento", UnitClass.Command, 0, 10, 0, 0, 0, 0, "HQ",
-                "Headquarters (10 HP in 1v1, 15 HP in 2v2). Loss triggers Supremacy defeat.",
+            AddUnit(UnitType.Kampamento, "Kampamento", UnitClass.Command, 0, GameConstants.KampamentoMaxHp, 0, 0, 0, 0, "HQ",
+                "Headquarters (10 HP). Counts as Cover; cannot attack; enemies cannot enter. Loss triggers Supremacy defeat.",
                 isInfantry: false, recruitable: false);
         }
 
@@ -128,29 +107,20 @@ namespace Dangal.Core
         private static void BuildCommanders()
         {
             Commanders.Clear();
-            AddCommander(CommanderType.AngSupremo, "Ang Supremo", "Insurgent Vanguard",
-                "Friendly infantry ignore Kasukalan (Jungle) movement penalties.",
-                "Sigaw ng Pugad Lawin", 8,
-                "Grants +1 DMG to all friendly melee attacks this round; attacking melee units take 1 Attrition at end of round.",
-                new Color(0.75f, 0.20f, 0.16f));
-
-            AddCommander(CommanderType.AngHeneral, "Ang Heneral", "Field Tactician",
-                "May spend 1 AP to build a Trench on any friendly-occupied Kapatagan (-1 incoming DMG).",
-                "Fuego!", 6,
-                "Friendly Lantaka artillery units may fire twice this round without spending extra setup AP.",
-                new Color(0.55f, 0.42f, 0.22f));
-
-            AddCommander(CommanderType.AngIlustrado, "Ang Ilustrado", "Quartermaster",
-                "Increases Diskarte hand limit by +2 (to 7) and allows 1 Weather redraw per game.",
-                "Putol na Telegrapo", 10,
-                "Forces opponent to discard their locked-in Diskarte card before it resolves (they take turn with no card effect).",
-                new Color(0.26f, 0.38f, 0.56f));
-
-            AddCommander(CommanderType.AngTagapamayapa, "Ang Tagapamayapa", "Local Scout",
-                "Friendly units auto-succeed Ilog crossings; enemies ending movement adjacent to Ilog take 1 Attrition.",
-                "Baha", 7,
-                "Floods 1 chosen Ilog hex & adjacent Ilog hexes; enemies inside take 2 DMG and are pushed back.",
-                new Color(0.22f, 0.52f, 0.36f));
+            Color[] accents =
+            {
+                new Color(0.75f, 0.20f, 0.16f),
+                new Color(0.55f, 0.42f, 0.22f),
+                new Color(0.26f, 0.38f, 0.56f),
+                new Color(0.22f, 0.52f, 0.36f)
+            };
+            int i = 0;
+            foreach (var kvp in RulesDatabase.AllCommanders)
+            {
+                var r = kvp.Value;
+                AddCommander(r.Type, r.Name, r.Type.ToString(), r.PassiveDescription,
+                    r.SignatureName, r.SignatureInitiative, r.SignatureDescription, accents[i++ % accents.Length]);
+            }
         }
 
         private static void AddCommander(CommanderType type, string name, string role, string passive,
@@ -171,30 +141,18 @@ namespace Dangal.Core
         private static void BuildDiskarteCards()
         {
             DiskarteCards.Clear();
-            AddDiskarte(DiskarteType.PagEspiya, "Pag-espiya", 10, DiskarteCategory.Tactic,
-                "Recon: Force opponent to reveal their locked-in card early; may swap yours with one from hand.");
-            AddDiskarte(DiskarteType.Ambush, "Ambush", 9, DiskarteCategory.Offense,
-                "Friendly unit in Kasukalan deals 2 immediate DMG to an enemy moving adjacent this round.");
-            AddDiskarte(DiskarteType.PagsalakaySaHatinggabi, "Pagsalakay sa Hatinggabi", 8, DiskarteCategory.Tactic,
-                "Night Raid: Friendly melee units gain +1 Move and cannot be targeted by ranged attacks >1 hex away.");
-            AddDiskarte(DiskarteType.PangUuto, "Pang-uuto", 7, DiskarteCategory.Tactic,
-                "Decoy: If higher Initiative, force 1 enemy unit to move 1 adjacent hex before attacking.");
-            AddDiskarte(DiskarteType.BasangPolbura, "Basang Polbura", 6, DiskarteCategory.Sabotage,
-                "Target 1 enemy ranged or artillery unit; its next attack this round is negated.");
-            AddDiskarte(DiskarteType.AgawArmas, "Agaw-Armas", 5, DiskarteCategory.Offense,
-                "After defeating an enemy unit in melee this round, immediately steal 1 CP.");
-            AddDiskarte(DiskarteType.Bayanihan, "Bayanihan", 4, DiskarteCategory.Support,
-                "Remove 1 Attrition & heal 1 HP on up to 2 adjacent friendly units, OR allow 1 Heavy unit to cross Ilog automatically.");
-            AddDiskarte(DiskarteType.TulongNgBaryo, "Tulong ng Baryo", 4, DiskarteCategory.Support,
-                "Target 1 friendly unit in a Baryo; clear all Attrition/debuffs and restore 2 HP.");
-            AddDiskarte(DiskarteType.Balatik, "Balatik", 3, DiskarteCategory.Trap,
-                "Place hidden trap on empty hex. Next enemy entering stops, takes 1 DMG, and cannot move next round.");
-            AddDiskarte(DiskarteType.KumakalamNaSikmura, "Kumakalam na Sikmura", 2, DiskarteCategory.Attrition,
-                "Hunger: Target unsupplied enemy unit takes 1 Attrition and cannot receive AP next round.");
-            AddDiskarte(DiskarteType.LasonSaBalon, "Lason sa Balon", 2, DiskarteCategory.Sabotage,
-                "Poisoned Well: Target Baryo inflicts 1 Attrition on the next enemy entering or starting there.");
-            AddDiskarte(DiskarteType.AlasNgLupa, "Alas ng Lupa", 1, DiskarteCategory.Sabotage,
-                "Scorched Earth: When leaving Baryo or Kasukalan, flip tile to Wasteland (no cover, no CP, 2 AP entry).");
+            foreach (var kvp in RulesDatabase.AllDiskarte)
+            {
+                var r = kvp.Value;
+                DiskarteCategory cat = r.Timing switch
+                {
+                    CardTiming.BeforeReveal => DiskarteCategory.Tactic,
+                    CardTiming.Persistent => DiskarteCategory.Trap,
+                    CardTiming.Reaction => DiskarteCategory.Offense,
+                    _ => DiskarteCategory.Support
+                };
+                AddDiskarte(r.Type, r.Name, r.Initiative, cat, r.Description);
+            }
         }
 
         private static void AddDiskarte(DiskarteType type, string name, int init, DiskarteCategory cat, string desc)
@@ -221,30 +179,19 @@ namespace Dangal.Core
         private static void BuildWeatherCards()
         {
             WeatherCards.Clear();
-            AddWeather(WeatherType.Maaliwalas, "Maaliwalas", "Clear Skies",
-                "Baseline conditions across all terrain tiles.",
-                "Standard movement speeds, ranges, and flat damage values apply.",
-                new Color(0.82f, 0.72f, 0.42f));
-
-            AddWeather(WeatherType.Bagyo, "Bagyo", "Typhoon",
-                "Ilog hexes flood (impassable without bridge). Kapatagan turns to mud (+1 AP).",
-                "Wet Powder: Tiradores & Lantaka deal -1 DMG (min 1).",
-                new Color(0.25f, 0.35f, 0.48f));
-
-            AddWeather(WeatherType.MatindingInit, "Matinding Init", "Scorching Heat",
-                "Ending a turn in Ilog clears 1 Attrition and ignores heat penalties.",
-                "Exhaustion: Moving any unit >1 hex in a single turn inflicts 1 Attrition.",
-                new Color(0.84f, 0.42f, 0.16f));
-
-            AddWeather(WeatherType.MakapalNaHamog, "Makapal na Hamog", "Heavy Fog",
-                "Burol high-ground attack bonuses are nullified.",
-                "Blind Fire: Max attack range capped at 1 hex. Makabebe Scouts gain Stealth in Kapatagan.",
-                new Color(0.55f, 0.58f, 0.60f));
-
-            AddWeather(WeatherType.Habagat, "Habagat", "Southwest Monsoon",
-                "Ilog crossing requires rolling 5-6 on D6.",
-                "Heavy Rain: All ranged & artillery units suffer -1 Attack Range (min 1).",
-                new Color(0.32f, 0.48f, 0.56f));
+            foreach (var kvp in RulesDatabase.AllWeather)
+            {
+                var r = kvp.Value;
+                Color accent = r.Type switch
+                {
+                    WeatherType.Maaliwalas => new Color(0.82f, 0.72f, 0.42f),
+                    WeatherType.Bagyo => new Color(0.25f, 0.35f, 0.48f),
+                    WeatherType.MatindingInit => new Color(0.84f, 0.42f, 0.16f),
+                    WeatherType.MakapalNaHamog => new Color(0.55f, 0.58f, 0.60f),
+                    _ => new Color(0.32f, 0.48f, 0.56f)
+                };
+                AddWeather(r.Type, r.Name, r.Subtitle, r.Summary, r.Summary, accent);
+            }
         }
 
         private static void AddWeather(WeatherType type, string name, string sub, string terrain, string combat, Color accent)

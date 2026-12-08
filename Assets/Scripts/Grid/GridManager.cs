@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Core;
+using Dangal.Simulation;
 
 namespace Dangal.Grid
 {
@@ -55,6 +56,60 @@ namespace Dangal.Grid
 
             var env = GetComponent<BattlefieldEnvironmentBuilder>() ?? gameObject.AddComponent<BattlefieldEnvironmentBuilder>();
             env.BuildEnvironment(MapRadius, HexOuterRadius);
+        }
+
+        public void GenerateFromV11Map(GeneratedMap genMap)
+        {
+            ClearMap();
+            MapRadius = 7;
+
+            _baseMaterial = DangalMaterials.GetLitTemplate();
+            _urpLitShader = _baseMaterial.shader;
+
+            Player1KampamentoCoord = HexCoord.FromOffsetCoord(MapGenerator.KampamentoACoord);
+            Player2KampamentoCoord = HexCoord.FromOffsetCoord(MapGenerator.KampamentoBCoord);
+
+            Vector3 centerOffset = HexCoord.FromOffset(6, 6).ToWorldPosition(HexOuterRadius, 0f);
+
+            for (int i = 0; i < genMap.Hexes.Length; i++)
+            {
+                var gh = genMap.Hexes[i];
+                HexCoord coord = HexCoord.FromOffsetCoord(gh.Coord);
+                var tileObj = new GameObject($"Hex_{gh.Coord.Col}_{gh.Coord.Row}");
+                tileObj.transform.SetParent(transform, false);
+                tileObj.transform.position = coord.ToWorldPosition(HexOuterRadius, 0f) - centerOffset;
+
+                var tile = tileObj.AddComponent<HexTile>();
+                tile.Initialize(coord, gh.BaseTerrain, HexOuterRadius, _baseMaterial, _urpLitShader);
+                _tiles[coord] = tile;
+            }
+
+            var env = GetComponent<BattlefieldEnvironmentBuilder>() ?? gameObject.AddComponent<BattlefieldEnvironmentBuilder>();
+            env.BuildEnvironment(MapRadius, HexOuterRadius);
+        }
+
+        public void SyncFromBoardState(BoardState state)
+        {
+            if (state == null) return;
+            for (int i = 0; i < state.Hexes.Length; i++)
+            {
+                var hs = state.Hexes[i];
+                var coord = HexCoord.FromOffsetCoord(hs.Coord);
+                if (!_tiles.TryGetValue(coord, out var tile)) continue;
+
+                if (hs.IsWasteland && tile.Terrain != TerrainType.Wasteland)
+                    tile.SetTerrain(TerrainType.Wasteland, _urpLitShader);
+                else if (!hs.IsWasteland && tile.Terrain != hs.BaseTerrain)
+                    tile.SetTerrain(hs.BaseTerrain, _urpLitShader);
+
+                if (hs.BaseTerrain == TerrainType.Baryo)
+                    tile.SetOwner(hs.BaryoOwner);
+
+                if (hs.HasTrench != tile.HasTrench)
+                    tile.SetTrench(hs.HasTrench);
+                if (hs.HasBridge != tile.HasBridge)
+                    tile.SetBridge(hs.HasBridge);
+            }
         }
 
         public void ClearMap()

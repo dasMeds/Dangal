@@ -158,6 +158,7 @@ namespace Dangal.UI
         private void Update()
         {
             HandleBoardClick();
+            HandleHoverForecast();
             // Right-click cancels pending deployment selection
             var mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame && _pendingRecruitDef != null)
@@ -165,6 +166,28 @@ namespace Dangal.UI
                 _pendingRecruitDef = null;
                 Match.Grid.ClearAllHighlights();
                 RefreshUI();
+            }
+        }
+
+        private HexCoord _lastHoverCoord = new HexCoord(999, 999);
+        private void HandleHoverForecast()
+        {
+            if (Match == null || _selectedUnit == null || _unitInfoText == null) return;
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            var cam = UnityEngine.Camera.main;
+            if (cam == null) return;
+
+            Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            if (!Physics.Raycast(ray, out var hit, 100f)) return;
+            var tile = hit.collider.GetComponentInParent<HexTile>();
+            if (tile == null || tile.Coord == _lastHoverCoord) return;
+            _lastHoverCoord = tile.Coord;
+
+            string forecast = Match.GetDamageForecastText(_selectedUnit, tile.Coord);
+            if (!string.IsNullOrEmpty(forecast))
+            {
+                _unitInfoText.text = $"<b>{_selectedUnit.Definition.DisplayName} -> {tile.Coord}</b>\n<color=#FFE070>Forecast: {forecast}</color>";
             }
         }
 

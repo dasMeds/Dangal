@@ -16,6 +16,7 @@ using Dangal.AI;
 using Dangal.Audio;
 using Dangal.CameraControl;
 using Dangal.SaveSystem;
+using Dangal.Simulation;
 
 namespace Dangal.Gameplay
 {
@@ -73,6 +74,10 @@ namespace Dangal.Gameplay
         public event Action<string, List<HexCoord>, Action<HexCoord>> OnCardTargetPrompt;
         public event Action<Faction, LockedCardSelection, Action<DiskarteCardDefinition>> OnPagEspiyaPrompt;
 
+        public BoardState SimState { get; private set; }
+        public BoardState PreviewState { get; private set; }
+        public float AnimationSpeedMultiplier { get; set; } = 1f;
+
         private float _matchStartTime;
         private MatchStatistics _stats = new MatchStatistics();
         private bool _isResolving;
@@ -94,7 +99,11 @@ namespace Dangal.Gameplay
             P2Commander = GameSessionConfig.Player2Commander;
 
             int seed = GameSessionConfig.MapSeed != 0 ? GameSessionConfig.MapSeed : Environment.TickCount;
-            Grid.GenerateMap(GameSessionConfig.Map, seed);
+            var genMap = MapGenerator.Generate(seed, GameSessionConfig.MirroredMap);
+            Grid.GenerateFromV11Map(genMap);
+            SimState = MatchSimulator.CreateNewMatch(seed, GameSessionConfig.MirroredMap, P1Commander, P2Commander);
+            PreviewState = SimState.Clone();
+
             if (CameraCtrl != null)
             {
                 CameraCtrl.ConfigureBounds(Grid.GetMapBounds());
@@ -102,9 +111,9 @@ namespace Dangal.Gameplay
             }
 
             Units.ClearAllUnits();
-            Economy.Initialize(Config.StartingCP);
+            Economy.Initialize(GameConstants.StartingCp);
 
-            int handSize = Config.StartingHandSize;
+            int handSize = GameConstants.DefaultHandSize;
             Cards.InitializeDecks(DangalDataRegistry.DiskarteCards, handSize);
 
             var sun = FindAnyObjectByType<Light>();
@@ -117,35 +126,49 @@ namespace Dangal.Gameplay
             }
             CardStage3D.Initialize(CameraCtrl != null && CameraCtrl.TargetCamera != null ? CameraCtrl.TargetCamera.transform : null, Grid.MapRadius, Grid.HexOuterRadius);
 
-            // Spawn Kampamentos & Command Units on opposite outer edges
+            // Spawn Kampamentos
             var hqDef = DangalDataRegistry.GetUnit(UnitType.Kampamento);
-            var cmdDef = DangalDataRegistry.GetUnit(UnitType.CommandUnit);
+            Units.SpawnUnit(hqDef, Faction.Player1, Grid.Player1KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            Units.SpawnUnit(hqDef, Faction.Player2, Grid.Player2KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
 
-            var p1Hq = Units.SpawnUnit(hqDef, Faction.Player1, Grid.Player1KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
-            if (p1Hq != null && GameSessionConfig.Mode == GameMode.Campaign2v2)
+            // Spawn V1.1 Starting Army (Heneral, Sandatahan, Tiradores) from SimState
+            foreach (var su in SimState.Units)
             {
-                p1Hq.CurrentHp = Config.KampamentoHP2v2;
-                p1Hq.View?.RefreshVisuals();
+                var uDef = DangalDataRegistry.GetUnit(su.Type);
+                var coord = HexCoord.FromOffsetCoord(su.Coord);
+                Units.SpawnUnit(uDef, su.Owner, coord, Grid, uDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
             }
-
-            var p2Hq = Units.SpawnUnit(hqDef, Faction.Player2, Grid.Player2KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
-            if (p2Hq != null && GameSessionConfig.Mode == GameMode.Campaign2v2)
-            {
-                p2Hq.CurrentHp = Config.KampamentoHP2v2;
-                p2Hq.View?.RefreshVisuals();
-            }
-
-            HexCoord p1CmdCoord = FindFirstOpenNeighbor(Grid.Player1KampamentoCoord);
-            HexCoord p2CmdCoord = FindFirstOpenNeighbor(Grid.Player2KampamentoCoord);
-            Units.SpawnUnit(cmdDef, Faction.Player1, p1CmdCoord, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
-            Units.SpawnUnit(cmdDef, Faction.Player2, p2CmdCoord, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
 
             CurrentRound = 1;
-            CurrentPhase = MatchPhase.InitialDeployment;
+            CurrentPhase = MatchPhase.CommandAndWeather;
             ActivePlanningFaction = Faction.Player1;
 
-            Log($"Match started ({GameSessionConfig.Mode}, {GameSessionConfig.Map}). Deploy up to {Config.StartingCP} CP of starting forces!");
+            Log($"V1.1 Match started (14x13 = 182 hexes, seed {seed}). Starting Army placed. Plan AP & Diskarte!");
             OnStateChanged?.Invoke();
+        }
+
+        public void ResetPlanningPreview()
+        {
+            if (SimState != null)
+                PreviewState = SimState.Clone();
+        }
+
+        public string GetDamageForecastText(UnitInstance attacker, HexCoord targetCoord)
+        {
+            if (SimState == null || attacker == null) return string.Empty;
+            var simAttacker = SimState.GetUnitAt(attacker.Coord.ToOffsetCoord());
+            if (simAttacker == null) return string.Empty;
+
+            var targetOffset = targetCoord.ToOffsetCoord();
+            var targetHex = SimState.GetHex(targetOffset);
+            if (targetHex.KampamentoOwner == MatchSimulator.OpponentOf(simAttacker.Owner))
+                return DamageCalculator.CalculateVsKampamento(SimState, simAttacker, targetHex.KampamentoOwner).FormatFormula();
+
+            var simDefender = SimState.GetUnitAt(targetOffset);
+            if (simDefender != null && simDefender.Owner != simAttacker.Owner)
+                return DamageCalculator.CalculateVsUnit(SimState, simAttacker, simDefender).FormatFormula();
+
+            return string.Empty;
         }
 
         public bool TryRecruitUnit(UnitDefinition def, HexCoord coord, Faction faction)
