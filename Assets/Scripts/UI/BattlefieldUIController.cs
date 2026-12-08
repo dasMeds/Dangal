@@ -482,6 +482,7 @@ namespace Dangal.UI
             _clearPlanBtn.onClick.AddListener(() => Match.ClearPlannedActions(Match.ActivePlanningFaction));
 
             _primaryActionBtn = UITheme.CreateStyledButton("PrimaryActionBtn", rightPanel.transform, "CONTINUE", UITheme.AccentCrimson, 13);
+            _primaryActionLabel = _primaryActionBtn.GetComponentInChildren<TextMeshProUGUI>();
             var part = _primaryActionBtn.GetComponent<RectTransform>();
             part.anchorMin = new Vector2(0.48f, 0.02f);
             part.anchorMax = new Vector2(0.95f, 0.11f);
