@@ -36,6 +36,8 @@ namespace Dangal.UI
 
         private Transform _recruitContainer;
         private Transform _handContainer;
+        private GameObject _recruitBarObj;
+        private GameObject _handBarObj;
         private Transform _unitActionsContainer;
         private GameObject _revealOverlay;
         private Image _p1RevealImg;
@@ -273,7 +275,7 @@ namespace Dangal.UI
             foreach (Transform c in _recruitContainer) Destroy(c.gameObject);
 
             bool canRecruit = Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather;
-            _recruitContainer.parent.gameObject.SetActive(canRecruit);
+            if (_recruitBarObj != null) _recruitBarObj.SetActive(canRecruit);
             if (!canRecruit) return;
 
             Faction f = Match.ActivePlanningFaction;
@@ -320,7 +322,7 @@ namespace Dangal.UI
             foreach (Transform c in _handContainer) Destroy(c.gameObject);
 
             bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-            _handContainer.parent.gameObject.SetActive(isLockIn);
+            if (_handBarObj != null) _handBarObj.SetActive(isLockIn);
             if (!isLockIn) return;
 
             Faction f = Match.ActivePlanningFaction;
@@ -551,20 +553,20 @@ namespace Dangal.UI
             _primaryActionBtn.onClick.AddListener(() => Match.FinishInitialDeploymentOrCommandPhase());
 
             // Bottom Recruitment Bar
-            var recBar = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 74));
-            var recHlg = recBar.AddComponent<HorizontalLayoutGroup>();
+            _recruitBarObj = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 74));
+            var recHlg = _recruitBarObj.AddComponent<HorizontalLayoutGroup>();
             recHlg.spacing = 6;
             recHlg.padding = new RectOffset(8, 8, 6, 6);
             recHlg.childAlignment = TextAnchor.MiddleCenter;
-            _recruitContainer = recBar.transform;
+            _recruitContainer = _recruitBarObj.transform;
 
             // Bottom Card Hand Bar
-            var handBar = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 118));
-            var handHlg = handBar.AddComponent<HorizontalLayoutGroup>();
+            _handBarObj = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0), new Vector2(0.95f, 0), new Vector2(0, 8), new Vector2(0, 118));
+            var handHlg = _handBarObj.AddComponent<HorizontalLayoutGroup>();
             handHlg.spacing = 8;
             handHlg.padding = new RectOffset(10, 10, 8, 8);
             handHlg.childAlignment = TextAnchor.MiddleCenter;
-            _handContainer = handBar.transform;
+            _handContainer = _handBarObj.transform;
 
             // Card Reveal Cut-In Overlay
             _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.94f),
