@@ -718,7 +718,14 @@ namespace Dangal.Gameplay
                         {
                             AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
                             unit.View?.PlayRangedRecoil(targetPos);
-                            Vfx?.PlayRifleShot(attackerPos, targetPos);
+                            int volley = unit.Definition.Type switch
+                            {
+                                UnitType.Tiradores => 5,
+                                UnitType.MakabebeScouts => 3,
+                                UnitType.Mangangaso => 1,
+                                _ => 3
+                            };
+                            Vfx?.PlayRifleShot(attackerPos, targetPos, volley);
                         }
                         else
                         {
