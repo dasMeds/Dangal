@@ -43,6 +43,7 @@ namespace Dangal.Editor
             PlayerSettings.companyName = "LIKHA STUDIO";
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            EditorSceneManager.OpenScene("Assets/Scenes/Boot/Boot.unity");
             Debug.Log("DANGAL: All 6 scenes and Build Settings configured.");
         }
 
@@ -91,9 +92,20 @@ namespace Dangal.Editor
             }
         }
 
+        private static void EnsureUICamera(string name = "Main Camera")
+        {
+            var camGo = new GameObject(name);
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<UnityEngine.Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.08f, 0.07f, 0.06f, 1f);
+            camGo.AddComponent<AudioListener>();
+        }
+
         private static string CreateBootScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureUICamera();
             var go = new GameObject("BootController");
             go.AddComponent<BootSceneController>();
             var audioGo = new GameObject("AudioManager");
@@ -127,6 +139,7 @@ namespace Dangal.Editor
         private static string CreateCommanderSelectionScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureUICamera();
             var go = new GameObject("CommanderSelectionController");
             go.AddComponent<CommanderSelectionController>();
             string path = "Assets/Scenes/CommanderSelection/CommanderSelection.unity";
@@ -191,6 +204,7 @@ namespace Dangal.Editor
         private static string CreateResultsScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureUICamera();
             var go = new GameObject("ResultsController");
             go.AddComponent<ResultsSceneController>();
             string path = "Assets/Scenes/Results/Results.unity";
@@ -201,6 +215,7 @@ namespace Dangal.Editor
         private static string CreateTutorialScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureUICamera();
             var go = new GameObject("TutorialController");
             go.AddComponent<TutorialSceneController>();
             string path = "Assets/Scenes/Tutorial/Tutorial.unity";
