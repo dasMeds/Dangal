@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &294474754
+--- !u!1 &1367610186
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,37 +127,34 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 294474756}
-  - component: {fileID: 294474755}
+  - component: {fileID: 1367610188}
+  - component: {fileID: 1367610187}
   m_Layer: 0
-  m_Name: AudioManager
+  m_Name: BootController
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &294474755
+--- !u!114 &1367610187
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 294474754}
+  m_GameObject: {fileID: 1367610186}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 40ed17c61d9b0ad4781e1d83445c16f1, type: 3}
+  m_Script: {fileID: 11500000, guid: c77569d796f9ace44a326fcf60f11bf4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Dangal.Runtime::Dangal.Audio.AudioManager
-  MasterVolume: 0.8
-  SfxVolume: 0.85
-  MusicVolume: 0.55
---- !u!4 &294474756
+  m_EditorClassIdentifier: Dangal.Runtime::Dangal.UI.BootSceneController
+--- !u!4 &1367610188
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 294474754}
+  m_GameObject: {fileID: 1367610186}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -166,7 +163,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &341975307
+--- !u!1 &1463775209
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -174,9 +171,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 341975310}
-  - component: {fileID: 341975309}
-  - component: {fileID: 341975308}
+  - component: {fileID: 1463775212}
+  - component: {fileID: 1463775211}
+  - component: {fileID: 1463775210}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -184,21 +181,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &341975308
+--- !u!81 &1463775210
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 341975307}
+  m_GameObject: {fileID: 1463775209}
   m_Enabled: 1
---- !u!20 &341975309
+--- !u!20 &1463775211
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 341975307}
+  m_GameObject: {fileID: 1463775209}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -243,13 +240,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &341975310
+--- !u!4 &1463775212
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 341975307}
+  m_GameObject: {fileID: 1463775209}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -258,7 +255,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2051779807
+--- !u!1 &1915051479
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -266,34 +263,37 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2051779809}
-  - component: {fileID: 2051779808}
+  - component: {fileID: 1915051481}
+  - component: {fileID: 1915051480}
   m_Layer: 0
-  m_Name: BootController
+  m_Name: AudioManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2051779808
+--- !u!114 &1915051480
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2051779807}
+  m_GameObject: {fileID: 1915051479}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c77569d796f9ace44a326fcf60f11bf4, type: 3}
+  m_Script: {fileID: 11500000, guid: 40ed17c61d9b0ad4781e1d83445c16f1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Dangal.Runtime::Dangal.UI.BootSceneController
---- !u!4 &2051779809
+  m_EditorClassIdentifier: Dangal.Runtime::Dangal.Audio.AudioManager
+  MasterVolume: 0.8
+  SfxVolume: 0.85
+  MusicVolume: 0.55
+--- !u!4 &1915051481
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2051779807}
+  m_GameObject: {fileID: 1915051479}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -306,6 +306,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 341975310}
-  - {fileID: 2051779809}
-  - {fileID: 294474756}
+  - {fileID: 1463775212}
+  - {fileID: 1367610188}
+  - {fileID: 1915051481}

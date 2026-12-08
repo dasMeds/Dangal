@@ -65,10 +65,16 @@ namespace Dangal.UI
             var camGo = new GameObject("MenuCameraRig");
             _camRig = camGo.transform;
             _camRig.rotation = Quaternion.Euler(32f, 35f, 0f);
-            var cam = new GameObject("Main Camera").AddComponent<UnityEngine.Camera>();
-            cam.tag = "MainCamera";
+            var cam = UnityEngine.Camera.main;
+            if (cam == null)
+            {
+                cam = new GameObject("Main Camera").AddComponent<UnityEngine.Camera>();
+                cam.tag = "MainCamera";
+                cam.gameObject.AddComponent<AudioListener>();
+            }
             cam.transform.SetParent(_camRig, false);
             cam.transform.localPosition = new Vector3(0, 0, -14f);
+            cam.transform.localRotation = Quaternion.identity;
             cam.orthographic = true;
             cam.orthographicSize = 5.4f;
 

@@ -118,8 +118,13 @@ namespace Dangal.Editor
         private static string CreateMainMenuScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            var oldCam = UnityEngine.Camera.main;
-            if (oldCam != null) Object.DestroyImmediate(oldCam.gameObject);
+            var cam = UnityEngine.Camera.main;
+            if (cam != null)
+            {
+                cam.orthographic = true;
+                cam.orthographicSize = 5.4f;
+                cam.backgroundColor = new Color(0.18f, 0.14f, 0.12f, 1f);
+            }
 
             var light = Object.FindFirstObjectByType<Light>();
             if (light != null)
