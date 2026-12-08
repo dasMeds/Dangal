@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!115 &1338605974
+--- !u!115 &100880375
 MonoScript:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -134,7 +134,7 @@ MonoScript:
   m_ClassName: CommanderSelectionController
   m_Namespace: Dangal.UI
   m_AssemblyName: Dangal.Runtime
---- !u!1 &1553488870
+--- !u!1 &688508146
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -142,8 +142,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1553488872}
-  - component: {fileID: 1553488871}
+  - component: {fileID: 688508148}
+  - component: {fileID: 688508147}
   m_Layer: 0
   m_Name: CommanderSelectionController
   m_TagString: Untagged
@@ -151,25 +151,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1553488871
+--- !u!114 &688508147
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553488870}
+  m_GameObject: {fileID: 688508146}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1338605974}
+  m_Script: {fileID: 100880375}
   m_Name: 
   m_EditorClassIdentifier: Dangal.Runtime::Dangal.UI.CommanderSelectionController
---- !u!4 &1553488872
+--- !u!4 &688508148
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553488870}
+  m_GameObject: {fileID: 688508146}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -178,7 +178,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1722488475
+--- !u!1 &1149522619
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -186,9 +186,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1722488478}
-  - component: {fileID: 1722488477}
-  - component: {fileID: 1722488476}
+  - component: {fileID: 1149522622}
+  - component: {fileID: 1149522621}
+  - component: {fileID: 1149522620}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -196,21 +196,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1722488476
+--- !u!81 &1149522620
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1722488475}
+  m_GameObject: {fileID: 1149522619}
   m_Enabled: 1
---- !u!20 &1722488477
+--- !u!20 &1149522621
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1722488475}
+  m_GameObject: {fileID: 1149522619}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -255,13 +255,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1722488478
+--- !u!4 &1149522622
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1722488475}
+  m_GameObject: {fileID: 1149522619}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -274,5 +274,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1722488478}
-  - {fileID: 1553488872}
+  - {fileID: 1149522622}
+  - {fileID: 688508148}

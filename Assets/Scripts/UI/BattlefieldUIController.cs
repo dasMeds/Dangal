@@ -244,12 +244,25 @@ namespace Dangal.UI
             foreach (var def in DangalDataRegistry.RecruitableUnits)
             {
                 var btn = UITheme.CreateStyledButton($"Recruit_{def.Type}", _recruitContainer,
-                    $"{def.DisplayName}\n{def.CpCost}CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
+                    $"     {def.DisplayName}\n     {def.CpCost}CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
                     _pendingRecruitDef == def ? UITheme.AccentGold : UITheme.PanelDark, 11);
+                if (def.TokenSprite != null)
+                {
+                    var iconGo = new GameObject("Icon");
+                    iconGo.transform.SetParent(btn.transform, false);
+                    var irt = iconGo.AddComponent<RectTransform>();
+                    irt.anchorMin = new Vector2(0, 0.1f);
+                    irt.anchorMax = new Vector2(0, 0.9f);
+                    irt.offsetMin = new Vector2(4, 0);
+                    irt.offsetMax = new Vector2(44, 0);
+                    var img = iconGo.AddComponent<Image>();
+                    img.sprite = def.TokenSprite;
+                    img.preserveAspect = true;
+                }
                 btn.interactable = cp >= def.CpCost;
                 var le = btn.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 140;
-                le.preferredHeight = 52;
+                le.preferredWidth = 158;
+                le.preferredHeight = 54;
 
                 var captured = def;
                 btn.onClick.AddListener(() =>
@@ -280,11 +293,21 @@ namespace Dangal.UI
             {
                 bool selected = plan.SelectedCard != null && !plan.SelectedCard.IsSignatureCard && plan.SelectedCard.DiskarteCard == card;
                 var btn = UITheme.CreateStyledButton($"Card_{card.Type}", _handContainer,
-                    $"[{card.Initiative}] {card.CardName}\n<size=10>{card.EffectDescription}</size>",
-                    selected ? UITheme.AccentCrimson : UITheme.PanelDark, 12);
+                    card.ArtworkSprite != null ? "" : $"[{card.Initiative}] {card.CardName}\n<size=10>{card.EffectDescription}</size>",
+                    selected ? UITheme.AccentGold : UITheme.PanelDark, 12);
+                if (card.ArtworkSprite != null)
+                {
+                    var artImg = btn.GetComponent<Image>();
+                    artImg.sprite = card.ArtworkSprite;
+                    artImg.preserveAspect = true;
+                    artImg.color = selected ? new Color(1f, 0.95f, 0.7f, 1f) : Color.white;
+                    var badge = UITheme.CreatePanel("InitBadge", btn.transform, selected ? UITheme.AccentGold : UITheme.AccentCrimson,
+                        new Vector2(0, 0.72f), new Vector2(0.32f, 1f), Vector2.zero, Vector2.zero);
+                    UITheme.CreateText("InitTxt", badge.transform, card.Initiative.ToString(), 13, UITheme.TextLight, TextAlignmentOptions.Center);
+                }
                 var le = btn.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 165;
-                le.preferredHeight = 96;
+                le.preferredWidth = 92;
+                le.preferredHeight = 104;
 
                 var captured = card;
                 btn.onClick.AddListener(() =>

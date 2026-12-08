@@ -23,6 +23,7 @@ namespace Dangal.Editor
         [MenuItem("Dangal/1. Setup All Scenes & Assets")]
         public static void SetupAllScenesAndAssets()
         {
+            ConfigureSpriteImportSettings();
             EnsureBalanceConfigAsset();
             var scenePaths = new List<string>
             {
@@ -78,6 +79,23 @@ namespace Dangal.Editor
             else
             {
                 Debug.LogError($"DANGAL: Windows build failed with {report.summary.totalErrors} errors.");
+            }
+        }
+
+        private static void ConfigureSpriteImportSettings()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Art" });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer != null && importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.mipmapEnabled = false;
+                    importer.SaveAndReimport();
+                }
             }
         }
 

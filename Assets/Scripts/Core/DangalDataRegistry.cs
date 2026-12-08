@@ -119,7 +119,7 @@ namespace Dangal.Core
             def.NeedsSetup = needsSetup;
             def.ImmuneToHeatAndMoraleAttrition = immuneAttrition;
             def.CannotEnterKasukalan = cannotEnterKasukalan;
-            def.TokenSprite = CreateUnitIconSprite(type, cls);
+            def.TokenSprite = Resources.Load<Sprite>($"Art/Units/{type}") ?? CreateUnitIconSprite(type, cls);
 
             Units.Add(def);
             if (recruitable) RecruitableUnits.Add(def);
@@ -164,7 +164,7 @@ namespace Dangal.Core
             c.SignatureCardName = sigName;
             c.SignatureInitiative = sigInit;
             c.SignatureDescription = sigDesc;
-            c.ArtworkSprite = CreateCardBackdropSprite(accent);
+            c.ArtworkSprite = Resources.Load<Sprite>($"Art/Commanders/{type}") ?? CreateCardBackdropSprite(accent);
             Commanders.Add(c);
         }
 
@@ -214,7 +214,7 @@ namespace Dangal.Core
                 DiskarteCategory.Trap => new Color(0.62f, 0.44f, 0.18f),
                 _ => new Color(0.48f, 0.34f, 0.22f)
             };
-            d.ArtworkSprite = CreateCardBackdropSprite(accent);
+            d.ArtworkSprite = Resources.Load<Sprite>($"Art/Diskarte/{type}") ?? CreateCardBackdropSprite(accent);
             DiskarteCards.Add(d);
         }
 
@@ -255,7 +255,7 @@ namespace Dangal.Core
             w.Subtitle = sub;
             w.TerrainModifiersText = terrain;
             w.CombatUnitEffectsText = combat;
-            w.ArtworkSprite = CreateCardBackdropSprite(accent);
+            w.ArtworkSprite = Resources.Load<Sprite>($"Art/Weather/{type}") ?? CreateCardBackdropSprite(accent);
             WeatherCards.Add(w);
         }
 

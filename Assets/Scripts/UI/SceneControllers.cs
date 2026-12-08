@@ -230,10 +230,18 @@ namespace Dangal.UI
             foreach (var cmd in DangalDataRegistry.Commanders)
             {
                 var btn = UITheme.CreateStyledButton($"Cmd_{cmd.Type}", row.transform,
+                    cmd.ArtworkSprite != null ? "" :
                     $"<color=#E0A840><b>{cmd.CommanderName}</b></color>\n<size=13>{cmd.RoleFocus}</size>\n\n" +
                     $"<b>Passive:</b> {cmd.PassiveDescription}\n\n" +
                     $"<b>Signature [{cmd.SignatureInitiative}]:</b> {cmd.SignatureCardName}\n<size=12>{cmd.SignatureDescription}</size>",
                     UITheme.PanelDark, 14);
+                if (cmd.ArtworkSprite != null)
+                {
+                    var img = btn.GetComponent<Image>();
+                    img.sprite = cmd.ArtworkSprite;
+                    img.preserveAspect = true;
+                    img.color = Color.white;
+                }
                 var captured = cmd.Type;
                 btn.onClick.AddListener(() =>
                 {
