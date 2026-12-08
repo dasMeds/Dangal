@@ -24,6 +24,7 @@ namespace Dangal.Units
         private Vector3 _targetWorldPos;
         private bool _isSelected;
         private float _pulseTime;
+        private Coroutine _moveRoutine;
 
         public void Initialize(UnitInstance unit, Sprite tokenSprite, Sprite circleSprite, Vector3 worldPos)
         {
@@ -90,6 +91,94 @@ namespace Dangal.Units
             _targetWorldPos = newWorldPos;
         }
 
+        public void MoveAlongPath(System.Collections.Generic.List<Vector3> worldWaypoints)
+        {
+            if (worldWaypoints == null || worldWaypoints.Count == 0) return;
+            if (_moveRoutine != null) StopCoroutine(_moveRoutine);
+            _moveRoutine = StartCoroutine(TraversePathCoroutine(worldWaypoints));
+        }
+
+        public void PlayAttackLunge(Vector3 targetWorldPos)
+        {
+            StartCoroutine(LungeCoroutine(targetWorldPos));
+        }
+
+        public void PlayRiverRecoil(Vector3 riverPos, Vector3 originPos)
+        {
+            StartCoroutine(RecoilCoroutine(riverPos, originPos));
+        }
+
+        public void SetStealthVisual(bool stealthed)
+        {
+            if (_tokenRenderer == null) return;
+            Color c = _tokenRenderer.color;
+            c.a = stealthed ? 0.48f : 1f;
+            _tokenRenderer.color = c;
+        }
+
+        private IEnumerator TraversePathCoroutine(System.Collections.Generic.List<Vector3> waypoints)
+        {
+            foreach (var wp in waypoints)
+            {
+                _targetWorldPos = wp;
+                Vector3 start = transform.position;
+                float elapsed = 0f;
+                float dur = 0.16f;
+                while (elapsed < dur)
+                {
+                    elapsed += Time.deltaTime;
+                    float u = Mathf.Clamp01(elapsed / dur);
+                    Vector3 p = Vector3.Lerp(start, wp, u);
+                    p.y += Mathf.Sin(u * Mathf.PI) * 0.18f;
+                    transform.position = p;
+                    yield return null;
+                }
+                transform.position = wp;
+            }
+            _moveRoutine = null;
+        }
+
+        private IEnumerator LungeCoroutine(Vector3 targetWorldPos)
+        {
+            Vector3 start = _targetWorldPos;
+            Vector3 mid = Vector3.Lerp(start, targetWorldPos, 0.38f);
+            float t = 0f;
+            while (t < 0.10f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(start, mid, t / 0.10f);
+                yield return null;
+            }
+            t = 0f;
+            while (t < 0.12f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(mid, start, t / 0.12f);
+                yield return null;
+            }
+            transform.position = start;
+        }
+
+        private IEnumerator RecoilCoroutine(Vector3 riverPos, Vector3 originPos)
+        {
+            Vector3 mid = Vector3.Lerp(originPos, riverPos, 0.45f);
+            float t = 0f;
+            while (t < 0.15f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(originPos, mid, t / 0.15f);
+                yield return null;
+            }
+            t = 0f;
+            while (t < 0.18f)
+            {
+                t += Time.deltaTime;
+                transform.position = Vector3.Lerp(mid, originPos, t / 0.18f);
+                yield return null;
+            }
+            transform.position = originPos;
+        }
+
         public void RefreshVisuals()
         {
             if (Unit == null) return;
@@ -141,7 +230,8 @@ namespace Dangal.Units
 
         private void Update()
         {
-            transform.position = Vector3.Lerp(transform.position, _targetWorldPos, Time.deltaTime * 10f);
+            if (_moveRoutine == null)
+                transform.position = Vector3.Lerp(transform.position, _targetWorldPos, Time.deltaTime * 10f);
             if (_isSelected && _selectionRing != null)
             {
                 _pulseTime += Time.deltaTime * 4f;

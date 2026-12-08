@@ -52,6 +52,9 @@ namespace Dangal.Grid
 
         private Material _tileMat;
         private float _waterPhase;
+        private float _waterSpeed = 1.4f;
+        private WeatherType _currentWeather = WeatherType.Maaliwalas;
+        private float _flagBounceTimer;
 
         public void Initialize(HexCoord coord, TerrainType terrain, float outerRadius, Material baseMat, Shader urpLitShader)
         {
@@ -97,8 +100,38 @@ namespace Dangal.Grid
 
         public void SetOwner(Faction faction)
         {
+            if (OwnerFaction != faction)
+                _flagBounceTimer = 0.45f;
             OwnerFaction = faction;
             UpdateBaryoFlagVisual();
+        }
+
+        public void SetWeatherVisualState(WeatherType weather)
+        {
+            _currentWeather = weather;
+            if (_tileMat != null && Terrain == TerrainType.Kapatagan)
+            {
+                _tileMat.color = weather == WeatherType.Bagyo
+                    ? new Color(0.32f, 0.27f, 0.20f) // Mud-slicked Kapatagan during Bagyo
+                    : new Color(0.45f, 0.58f, 0.28f);
+            }
+
+            if (_waterPlane != null)
+            {
+                _waterSpeed = weather switch
+                {
+                    WeatherType.Bagyo => 3.2f,
+                    WeatherType.Habagat => 2.6f,
+                    _ => 1.4f
+                };
+                var mr = _waterPlane.GetComponent<MeshRenderer>();
+                if (mr != null && mr.sharedMaterial != null)
+                {
+                    mr.sharedMaterial.color = weather == WeatherType.Bagyo
+                        ? new Color(0.12f, 0.34f, 0.48f)
+                        : new Color(0.16f, 0.46f, 0.62f);
+                }
+            }
         }
 
         public void SnapshotRoundStartOwner()
@@ -172,11 +205,20 @@ namespace Dangal.Grid
         {
             if (_waterPlane != null && _waterPlane.activeSelf)
             {
-                _waterPhase += Time.deltaTime * 1.4f;
-                float y = SurfaceHeight + 0.01f + Mathf.Sin(_waterPhase + Coord.q) * 0.015f;
+                _waterPhase += Time.deltaTime * _waterSpeed;
+                float amp = _currentWeather == WeatherType.Bagyo ? 0.032f : 0.015f;
+                float baseLift = _currentWeather == WeatherType.Bagyo ? 0.05f : 0.01f;
+                float y = SurfaceHeight + baseLift + Mathf.Sin(_waterPhase + Coord.q) * amp;
                 Vector3 p = _waterPlane.transform.localPosition;
                 p.y = y;
                 _waterPlane.transform.localPosition = p;
+            }
+
+            if (_flagBounceTimer > 0f && _baryoFlagObj != null)
+            {
+                _flagBounceTimer -= Time.deltaTime;
+                float s = 1f + Mathf.Sin(Mathf.Clamp01(_flagBounceTimer / 0.45f) * Mathf.PI) * 0.45f;
+                _baryoFlagObj.transform.localScale = new Vector3(0.24f * s, 0.15f * s, 0.03f);
             }
         }
 

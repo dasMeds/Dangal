@@ -31,6 +31,7 @@ namespace Dangal.Gameplay
         public WeatherManager Weather;
         public EconomyManager Economy;
         public IsometricCameraController CameraCtrl;
+        public CombatVFXController Vfx;
 
         public GameBalanceConfig Config => DangalDataRegistry.BalanceConfig;
 
@@ -67,6 +68,7 @@ namespace Dangal.Gameplay
         public IReadOnlyList<string> CombatLog => _combatLog;
         public event Action OnStateChanged;
         public event Action<string> OnLogAdded;
+        public event Action<LockedCardSelection, LockedCardSelection, Faction, string> OnCardsRevealed;
 
         private float _matchStartTime;
         private MatchStatistics _stats = new MatchStatistics();
@@ -102,8 +104,9 @@ namespace Dangal.Gameplay
             int handSize = Config.StartingHandSize;
             Cards.InitializeDecks(DangalDataRegistry.DiskarteCards, handSize);
 
-            var sun = FindFirstObjectByType<Light>();
-            Weather.Initialize(DangalDataRegistry.WeatherCards, sun);
+            var sun = FindAnyObjectByType<Light>();
+            Weather.Initialize(DangalDataRegistry.WeatherCards, sun, Grid);
+            if (Vfx == null) Vfx = gameObject.AddComponent<CombatVFXController>();
 
             // Spawn Kampamentos & Command Units on opposite outer edges
             var hqDef = DangalDataRegistry.GetUnit(UnitType.Kampamento);
@@ -378,28 +381,37 @@ namespace Dangal.Gameplay
 
             Log($"REVEAL! P1: {P1Plan.SelectedCard?.DisplayName ?? "None"} (Init {p1Init}) vs P2: {P2Plan.SelectedCard?.DisplayName ?? "None"} (Init {p2Init})");
             AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
-            yield return new WaitForSeconds(0.55f);
 
             // Determine Initiative order + GDD Tie-Breaker (fewer Baryos -> D6 roll)
             Faction first = Faction.Player1;
+            string tieNote = "";
             if (p2Init > p1Init) first = Faction.Player2;
             else if (p1Init == p2Init)
             {
                 int b1 = Grid.CountControlledBaryos(Faction.Player1);
                 int b2 = Grid.CountControlledBaryos(Faction.Player2);
-                if (b2 < b1) first = Faction.Player2;
+                if (b2 < b1)
+                {
+                    first = Faction.Player2;
+                    tieNote = "Tie-Breaker: Fewer Baryos";
+                }
                 else if (b1 == b2)
                 {
                     int d1 = UnityEngine.Random.Range(1, 7);
                     int d2 = UnityEngine.Random.Range(1, 7);
                     if (d2 > d1) first = Faction.Player2;
+                    tieNote = $"Tie-Breaker D6: P1 ({d1}) vs P2 ({d2})";
                     Log($"Initiative Tie-Breaker D6: P1 rolled {d1}, P2 rolled {d2} -> {first} goes first!");
                 }
                 else
                 {
+                    tieNote = "Tie-Breaker: Fewer Baryos";
                     Log($"Initiative Tie-Breaker: {first} has fewer Baryos and goes first!");
                 }
             }
+
+            OnCardsRevealed?.Invoke(P1Plan.SelectedCard, P2Plan.SelectedCard, first, tieNote);
+            yield return new WaitForSeconds(1.2f);
 
             Faction second = first == Faction.Player1 ? Faction.Player2 : Faction.Player1;
             var firstPlan = first == Faction.Player1 ? P1Plan : P2Plan;
@@ -500,9 +512,13 @@ namespace Dangal.Gameplay
                         int needed = Weather.CurrentWeatherType == WeatherType.Habagat ? 5 : 4;
                         if (roll < needed)
                         {
+                            unit.View?.PlayRiverRecoil(destTile.GetUnitAnchorPosition(), Grid.GetTile(unit.Coord).GetUnitAnchorPosition());
+                            unit.View?.PlayDamagePopup(0, $"D6:{roll} FAIL");
+                            Vfx?.PlayEffectBurst(destTile.GetUnitAnchorPosition(), new Color(0.25f, 0.65f, 0.95f), 0.9f, 0.35f);
                             Log($"{unit.Definition.DisplayName} rolled {roll} (needed {needed}+) and failed to cross Ilog!");
                             return;
                         }
+                        unit.View?.PlayHealPopup($"D6:{roll} OK");
                         Log($"{unit.Definition.DisplayName} rolled {roll} and crossed the Ilog!");
                     }
 
@@ -516,12 +532,22 @@ namespace Dangal.Gameplay
                         unit.MovedHexesThisTurn = dist;
                         AudioManager.Instance?.PlaySfx(SfxType.Move);
 
+                        // Update Makabebe Scouts stealth visual
+                        if (unit.Definition.Type == UnitType.MakabebeScouts)
+                        {
+                            bool stealthed = !unit.HasAttackedThisRoundForStealth &&
+                                (destTile.Terrain == TerrainType.Kasukalan ||
+                                 (Weather.CurrentWeatherType == WeatherType.MakapalNaHamog && destTile.Terrain == TerrainType.Kapatagan));
+                            unit.View?.SetStealthVisual(stealthed);
+                        }
+
                         // Alas ng Lupa: leaving Baryo or Kasukalan flips it to Wasteland
                         bool alasActive = faction == Faction.Player1 ? _p1AlasNgLupaActive : _p2AlasNgLupaActive;
                         if (alasActive && originTile != null &&
                             (originTile.Terrain == TerrainType.Baryo || originTile.Terrain == TerrainType.Kasukalan))
                         {
                             TerrainManager.TransformToWasteland(originTile);
+                            Vfx?.PlayEffectBurst(originTile.GetUnitAnchorPosition(), new Color(0.9f, 0.35f, 0.1f), 1.4f, 0.45f);
                             Log($"Alas ng Lupa turned {originCoord} into Wasteland!");
                         }
 
@@ -597,19 +623,40 @@ namespace Dangal.Gameplay
                     if (target == null) return;
 
                     bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
+                    Vector3 attackerPos = unit.View != null ? unit.View.transform.position : Vector3.zero;
+                    Vector3 targetPos = target.View != null ? target.View.transform.position : Vector3.zero;
                     var res = CombatResolver.ResolveAttack(unit, target, Grid, Units, Weather.CurrentWeatherType, sigaw);
                     if (res.Executed)
                     {
                         Log(res.Summary);
-                        if (unit.Definition.Type == UnitType.Lantaka) AudioManager.Instance?.PlaySfx(SfxType.CannonBlast);
-                        else if (unit.Definition.IsGunpowder) AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
-                        else AudioManager.Instance?.PlaySfx(SfxType.MeleeHit);
+                        unit.View?.SetStealthVisual(false);
+                        if (res.Negated)
+                        {
+                            Vfx?.PlayEffectBurst(attackerPos, new Color(0.55f, 0.55f, 0.55f), 0.9f, 0.4f);
+                        }
+                        else if (unit.Definition.Type == UnitType.Lantaka)
+                        {
+                            AudioManager.Instance?.PlaySfx(SfxType.CannonBlast);
+                            Vfx?.PlayLantakaBlast(attackerPos, targetPos);
+                        }
+                        else if (unit.Definition.IsGunpowder)
+                        {
+                            AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
+                            Vfx?.PlayRifleShot(attackerPos, targetPos);
+                        }
+                        else
+                        {
+                            AudioManager.Instance?.PlaySfx(SfxType.MeleeHit);
+                            unit.View?.PlayAttackLunge(targetPos);
+                            Vfx?.PlayMeleeStrike(attackerPos, targetPos);
+                        }
 
                         if (faction == Faction.Player1) _stats.P1DamageDealt += res.PrimaryDamage;
                         else _stats.P2DamageDealt += res.PrimaryDamage;
 
                         if (res.PrimaryKilled)
                         {
+                            Vfx?.PlayEliminationExplosion(targetPos, target.IsStructure);
                             if (faction == Faction.Player1) _stats.P1UnitsDestroyed++;
                             else _stats.P2UnitsDestroyed++;
 

@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Core;
 using Dangal.Cards;
+using Dangal.Grid;
 
 namespace Dangal.Weather
 {
@@ -19,18 +21,47 @@ namespace Dangal.Weather
         private Light _sunLight;
         private ParticleSystem _rainParticles;
         private ParticleSystem _dustParticles;
+        private GridManager _grid;
+        private float _lightningTimer;
 
-        public void Initialize(List<WeatherCardDefinition> weatherCards, Light sunLight)
+        public void Initialize(List<WeatherCardDefinition> weatherCards, Light sunLight, GridManager grid = null)
         {
             _allWeather.Clear();
             _allWeather.AddRange(weatherCards);
             _sunLight = sunLight;
+            _grid = grid;
             RefillAndShuffle();
             SetupParticleSystems();
 
             // Start clear before Round 1 draw
             var clear = _allWeather.Find(w => w.Type == WeatherType.Maaliwalas) ?? _allWeather[0];
             ApplyWeatherVisuals(clear);
+        }
+
+        private void Update()
+        {
+            if (CurrentWeatherType == WeatherType.Bagyo && _sunLight != null)
+            {
+                _lightningTimer -= Time.deltaTime;
+                if (_lightningTimer <= 0f)
+                {
+                    _lightningTimer = Random.Range(4.5f, 9f);
+                    StartCoroutine(LightningFlashCoroutine());
+                }
+            }
+        }
+
+        private IEnumerator LightningFlashCoroutine()
+        {
+            if (_sunLight == null) yield break;
+            float baseInt = _sunLight.intensity;
+            _sunLight.intensity = 3.2f;
+            yield return new WaitForSeconds(0.07f);
+            _sunLight.intensity = baseInt;
+            yield return new WaitForSeconds(0.06f);
+            _sunLight.intensity = 2.6f;
+            yield return new WaitForSeconds(0.05f);
+            _sunLight.intensity = baseInt;
         }
 
         public WeatherCardDefinition DrawWeatherForRound(int round)
@@ -65,6 +96,12 @@ namespace Dangal.Weather
             if (weather == null) return;
 
             RenderSettings.fog = true;
+
+            if (_grid != null)
+            {
+                foreach (var tile in _grid.Tiles.Values)
+                    tile.SetWeatherVisualState(weather.Type);
+            }
 
             switch (weather.Type)
             {

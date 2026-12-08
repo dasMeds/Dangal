@@ -37,6 +37,10 @@ namespace Dangal.UI
         private Transform _recruitContainer;
         private Transform _handContainer;
         private Transform _unitActionsContainer;
+        private GameObject _revealOverlay;
+        private Image _p1RevealImg;
+        private Image _p2RevealImg;
+        private TextMeshProUGUI _revealInfoText;
 
         private UnitDefinition _pendingRecruitDef;
         private UnitInstance _selectedUnit;
@@ -52,8 +56,42 @@ namespace Dangal.UI
             {
                 Match.OnStateChanged += RefreshUI;
                 Match.OnLogAdded += _ => RefreshLog();
+                Match.OnCardsRevealed += ShowCardRevealOverlay;
             }
             RefreshUI();
+        }
+
+        private void ShowCardRevealOverlay(LockedCardSelection p1, LockedCardSelection p2, Faction first, string tieNote)
+        {
+            if (_revealOverlay == null) return;
+            StopCoroutine(nameof(HideRevealOverlayRoutine));
+            _revealOverlay.SetActive(true);
+            if (_p1RevealImg != null)
+            {
+                var s1 = p1?.IsSignatureCard == true ? p1.CommanderSignature?.ArtworkSprite : p1?.DiskarteCard?.ArtworkSprite;
+                _p1RevealImg.sprite = s1;
+                _p1RevealImg.color = s1 != null ? Color.white : UITheme.PanelDark;
+            }
+            if (_p2RevealImg != null)
+            {
+                var s2 = p2?.IsSignatureCard == true ? p2.CommanderSignature?.ArtworkSprite : p2?.DiskarteCard?.ArtworkSprite;
+                _p2RevealImg.sprite = s2;
+                _p2RevealImg.color = s2 != null ? Color.white : UITheme.PanelDark;
+            }
+            if (_revealInfoText != null)
+            {
+                string note = string.IsNullOrEmpty(tieNote) ? "" : $"\n<size=14>{tieNote}</size>";
+                _revealInfoText.text =
+                    $"<b>SIMULTANEOUS REVEAL</b>\nP1: {p1?.DisplayName ?? "None"} (Init {p1?.Initiative ?? 0})  vs  P2: {p2?.DisplayName ?? "None"} (Init {p2?.Initiative ?? 0})\n" +
+                    $"<color=#E0A840><b>{first} ACTS FIRST (2 AP -> 2 AP Momentum)</b></color>{note}";
+            }
+            StartCoroutine(HideRevealOverlayRoutine());
+        }
+
+        private System.Collections.IEnumerator HideRevealOverlayRoutine()
+        {
+            yield return new WaitForSeconds(2.1f);
+            if (_revealOverlay != null) _revealOverlay.SetActive(false);
         }
 
         private void Update()
@@ -527,6 +565,32 @@ namespace Dangal.UI
             handHlg.padding = new RectOffset(10, 10, 8, 8);
             handHlg.childAlignment = TextAnchor.MiddleCenter;
             _handContainer = handBar.transform;
+
+            // Card Reveal Cut-In Overlay
+            _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.94f),
+                new Vector2(0.22f, 0.25f), new Vector2(0.78f, 0.78f), Vector2.zero, Vector2.zero);
+            var p1CardGo = new GameObject("P1RevealCard");
+            p1CardGo.transform.SetParent(_revealOverlay.transform, false);
+            var p1rt = p1CardGo.AddComponent<RectTransform>();
+            p1rt.anchorMin = new Vector2(0.08f, 0.22f);
+            p1rt.anchorMax = new Vector2(0.38f, 0.92f);
+            p1rt.offsetMin = p1rt.offsetMax = Vector2.zero;
+            _p1RevealImg = p1CardGo.AddComponent<Image>();
+            _p1RevealImg.preserveAspect = true;
+
+            var p2CardGo = new GameObject("P2RevealCard");
+            p2CardGo.transform.SetParent(_revealOverlay.transform, false);
+            var p2rt = p2CardGo.AddComponent<RectTransform>();
+            p2rt.anchorMin = new Vector2(0.62f, 0.22f);
+            p2rt.anchorMax = new Vector2(0.92f, 0.92f);
+            p2rt.offsetMin = p2rt.offsetMax = Vector2.zero;
+            _p2RevealImg = p2CardGo.AddComponent<Image>();
+            _p2RevealImg.preserveAspect = true;
+
+            _revealInfoText = UITheme.CreateText("RevealInfo", _revealOverlay.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Center);
+            _revealInfoText.rectTransform.anchorMin = new Vector2(0.05f, 0.02f);
+            _revealInfoText.rectTransform.anchorMax = new Vector2(0.95f, 0.22f);
+            _revealOverlay.SetActive(false);
 
             // Wire primary button to also confirm LockIn when in LockIn phases
             _primaryActionBtn.onClick.RemoveAllListeners();
