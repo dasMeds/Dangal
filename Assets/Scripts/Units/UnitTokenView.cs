@@ -35,37 +35,43 @@ namespace Dangal.Units
             // Tabletop flat-token disc tilted slightly toward isometric camera for crisp readability
             var discRoot = new GameObject("TokenDisc");
             discRoot.transform.SetParent(transform, false);
-            discRoot.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-            discRoot.transform.localRotation = Quaternion.Euler(52f, 45f, 0f);
+            discRoot.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+            discRoot.transform.localRotation = Quaternion.Euler(48f, 45f, 0f);
 
             // Selection ring
             var selGo = new GameObject("SelectionRing");
             selGo.transform.SetParent(discRoot.transform, false);
             selGo.transform.localPosition = new Vector3(0f, 0f, 0.02f);
-            selGo.transform.localScale = Vector3.one * 1.18f;
+            selGo.transform.localScale = Vector3.one * 1.24f;
             _selectionRing = selGo.AddComponent<SpriteRenderer>();
             _selectionRing.sprite = circleSprite;
-            _selectionRing.color = new Color(1f, 0.88f, 0.25f, 0.9f);
-            _selectionRing.sortingOrder = 1;
+            _selectionRing.color = new Color(1f, 0.88f, 0.25f, 0.95f);
+            _selectionRing.sortingOrder = 4;
             selGo.SetActive(false);
 
             // Faction frame
             var frameGo = new GameObject("FactionFrame");
             frameGo.transform.SetParent(discRoot.transform, false);
             frameGo.transform.localPosition = new Vector3(0f, 0f, 0.01f);
-            frameGo.transform.localScale = Vector3.one * (unit.IsStructure ? 1.15f : 0.96f);
+            frameGo.transform.localScale = Vector3.one * (unit.IsStructure ? 1.18f : 1.02f);
             _frameRenderer = frameGo.AddComponent<SpriteRenderer>();
             _frameRenderer.sprite = circleSprite;
             _frameRenderer.color = GetFactionColor(unit.Owner);
-            _frameRenderer.sortingOrder = 2;
+            _frameRenderer.sortingOrder = 5;
 
-            // 2D Token artwork sprite
+            // 2D Token artwork sprite (normalized to consistent tabletop token size regardless of source PPU/resolution)
             var artGo = new GameObject("TokenArt");
             artGo.transform.SetParent(discRoot.transform, false);
-            artGo.transform.localScale = Vector3.one * (unit.IsStructure ? 0.92f : 0.78f);
+            float normScale = 0.85f;
+            if (tokenSprite != null && tokenSprite.bounds.size.x > 0.01f)
+            {
+                float maxDim = Mathf.Max(tokenSprite.bounds.size.x, tokenSprite.bounds.size.y);
+                normScale = (unit.IsStructure ? 0.95f : 0.86f) / maxDim;
+            }
+            artGo.transform.localScale = Vector3.one * normScale;
             _tokenRenderer = artGo.AddComponent<SpriteRenderer>();
             _tokenRenderer.sprite = tokenSprite;
-            _tokenRenderer.sortingOrder = 3;
+            _tokenRenderer.sortingOrder = 6;
 
             // Short Unit Code / Name badge
             _labelText = CreateWorldLabel("UnitBadge", discRoot.transform, new Vector3(0f, -0.44f, -0.02f), 2.1f, Color.white);

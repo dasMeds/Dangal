@@ -44,6 +44,12 @@ namespace Dangal.UI
         private Image _p2RevealImg;
         private TextMeshProUGUI _revealInfoText;
 
+        private TextMeshProUGUI _deckCountText;
+        private TextMeshProUGUI _discardCountText;
+        private Image _discardTopImg;
+        private TextMeshProUGUI _deployPromptText;
+        private Button _autoDeployBtn;
+
         private UnitDefinition _pendingRecruitDef;
         private UnitInstance _selectedUnit;
         private Dictionary<HexCoord, MoveOption> _reachableMoves = new Dictionary<HexCoord, MoveOption>();
@@ -136,6 +142,12 @@ namespace Dangal.UI
                 {
                     _pendingRecruitDef = null;
                     Match.Grid.ClearAllHighlights();
+                    RefreshUI();
+                }
+                else
+                {
+                    if (_deployPromptText != null)
+                        _deployPromptText.text = $"<color=#FF7070>Invalid hex {tile.Coord}!</color> Click a GREEN highlighted hex adjacent to your Kampamento/Baryo.";
                 }
                 return;
             }
@@ -266,8 +278,35 @@ namespace Dangal.UI
 
             RefreshRecruitmentBar();
             RefreshCardHand();
+            RefreshDeckPanel();
             RefreshPlanSummary();
             RefreshLog();
+        }
+
+        private void RefreshDeckPanel()
+        {
+            if (Match == null || Match.Cards == null) return;
+            if (_deckCountText != null)
+                _deckCountText.text = $"<b>DISKARTE DECK</b>\nCards Left: <b>{Match.Cards.DeckCount}</b>\n<size=10><color=#E0A840>(Click to Draw if < Limit)</color></size>";
+
+            if (_discardCountText != null)
+                _discardCountText.text = $"<b>DISCARD</b>\n({Match.Cards.DiscardCount})";
+
+            if (_discardTopImg != null)
+            {
+                var top = Match.Cards.TopDiscard;
+                _discardTopImg.sprite = top != null ? top.ArtworkSprite : null;
+                _discardTopImg.color = top != null && top.ArtworkSprite != null ? Color.white : new Color(0.18f, 0.15f, 0.13f, 0.9f);
+            }
+
+            bool showDeployPrompt = _pendingRecruitDef != null &&
+                (Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather);
+            if (_deployPromptText != null)
+            {
+                _deployPromptText.transform.parent.gameObject.SetActive(showDeployPrompt);
+                if (showDeployPrompt)
+                    _deployPromptText.text = $"Deploying <b>{_pendingRecruitDef.DisplayName}</b> ({_pendingRecruitDef.CpCost} CP): Click a <color=#55EE77>GREEN hex</color> on the board, or click AUTO DEPLOY.";
+            }
         }
 
         private void RefreshRecruitmentBar()
@@ -313,6 +352,7 @@ namespace Dangal.UI
                     foreach (var h in _validDeployHexes)
                         Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
                     RefreshRecruitmentBar();
+                    RefreshDeckPanel();
                 });
             }
         }
@@ -567,6 +607,54 @@ namespace Dangal.UI
             handHlg.padding = new RectOffset(10, 10, 8, 8);
             handHlg.childAlignment = TextAnchor.MiddleCenter;
             _handContainer = _handBarObj.transform;
+
+            // Side Card Deck & Discard Pile (Bottom Left, above bottom bar)
+            var deckPanel = UITheme.CreatePanel("DeckPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 128), new Vector2(235, 250));
+            var deckBtn = UITheme.CreateStyledButton("DrawDeckBtn", deckPanel.transform, "", new Color(0.38f, 0.14f, 0.14f, 1f), 12);
+            var dbrt = deckBtn.GetComponent<RectTransform>();
+            dbrt.anchorMin = new Vector2(0.05f, 0.08f);
+            dbrt.anchorMax = new Vector2(0.50f, 0.92f);
+            dbrt.offsetMin = dbrt.offsetMax = Vector2.zero;
+            _deckCountText = deckBtn.GetComponentInChildren<TextMeshProUGUI>();
+            deckBtn.onClick.AddListener(() =>
+            {
+                Faction f = Match.ActivePlanningFaction;
+                int limit = Match.GetHandLimit(f);
+                var drawn = Match.Cards.DrawCard(f, limit);
+                if (drawn != null)
+                {
+                    Dangal.Audio.AudioManager.Instance?.PlaySfx(Dangal.Audio.SfxType.CardFlip);
+                    RefreshUI();
+                }
+            });
+
+            var discardSlot = UITheme.CreatePanel("DiscardSlot", deckPanel.transform, new Color(0.16f, 0.14f, 0.12f, 0.95f), new Vector2(0.54f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
+            _discardTopImg = discardSlot.GetComponent<Image>();
+            _discardTopImg.preserveAspect = true;
+            _discardCountText = UITheme.CreateText("DiscardTxt", discardSlot.transform, "DISCARD (0)", 11, UITheme.TextLight, TextAlignmentOptions.Center);
+
+            // Deployment Prompt Banner (Top Center)
+            var deployBanner = UITheme.CreatePanel("DeployBanner", _canvas.transform, UITheme.PanelDark, new Vector2(0.25f, 1), new Vector2(0.75f, 1), new Vector2(0, -102), new Vector2(0, -58));
+            _deployPromptText = UITheme.CreateText("DeployPrompt", deployBanner.transform, "", 13, UITheme.TextLight, TextAlignmentOptions.Left);
+            _deployPromptText.rectTransform.anchorMax = new Vector2(0.74f, 1f);
+            _autoDeployBtn = UITheme.CreateStyledButton("AutoDeployBtn", deployBanner.transform, "AUTO DEPLOY", UITheme.AccentGold, 12);
+            var adrt = _autoDeployBtn.GetComponent<RectTransform>();
+            adrt.anchorMin = new Vector2(0.75f, 0.12f);
+            adrt.anchorMax = new Vector2(0.98f, 0.88f);
+            adrt.offsetMin = adrt.offsetMax = Vector2.zero;
+            _autoDeployBtn.onClick.AddListener(() =>
+            {
+                if (_pendingRecruitDef != null && _validDeployHexes.Count > 0)
+                {
+                    if (Match.TryRecruitUnit(_pendingRecruitDef, _validDeployHexes[0], Match.ActivePlanningFaction))
+                    {
+                        _pendingRecruitDef = null;
+                        Match.Grid.ClearAllHighlights();
+                        RefreshUI();
+                    }
+                }
+            });
+            deployBanner.SetActive(false);
 
             // Card Reveal Cut-In Overlay
             _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.94f),

@@ -52,6 +52,9 @@ namespace Dangal.Grid
                 tile.Initialize(coord, terrainPlan[coord], HexOuterRadius, _baseMaterial, _urpLitShader);
                 _tiles[coord] = tile;
             }
+
+            var env = GetComponent<BattlefieldEnvironmentBuilder>() ?? gameObject.AddComponent<BattlefieldEnvironmentBuilder>();
+            env.BuildEnvironment(MapRadius, HexOuterRadius);
         }
 
         public void ClearMap()

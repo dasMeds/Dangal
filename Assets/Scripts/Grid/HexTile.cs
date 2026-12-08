@@ -72,7 +72,7 @@ namespace Dangal.Grid
             _highlightObj = new GameObject("HighlightRing");
             _highlightObj.transform.SetParent(transform, false);
             var hFilter = _highlightObj.AddComponent<MeshFilter>();
-            hFilter.sharedMesh = HexMeshGenerator.CreateHexRingMesh(outerRadius * 0.78f, outerRadius * 0.94f, 0.03f);
+            hFilter.sharedMesh = HexMeshGenerator.CreateHexRingMesh(outerRadius * 0.66f, outerRadius * 0.96f, 0.04f);
             _highlightRenderer = _highlightObj.AddComponent<MeshRenderer>();
             var hMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? urpLitShader);
             hMat.color = Color.clear;

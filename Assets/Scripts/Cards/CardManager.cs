@@ -94,6 +94,7 @@ namespace Dangal.Cards
 
         public int DeckCount => _deck.Count;
         public int DiscardCount => _discard.Count;
+        public DiskarteCardDefinition TopDiscard => _discard.Count > 0 ? _discard[_discard.Count - 1] : null;
 
         private static void Shuffle<T>(List<T> list)
         {
