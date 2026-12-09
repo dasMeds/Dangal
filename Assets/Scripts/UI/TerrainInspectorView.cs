@@ -22,14 +22,14 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform)
         {
             var panel = PixelUITheme.CreatePixelPanel("TerrainInspectorView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -458), new Vector2(324, -192));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -490), new Vector2(356, -210));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -26), new Vector2(-2, -2));
-            _headerText = PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>TERRAIN INFO</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));
+            _headerText = PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>TERRAIN INFO</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
             var iconFrame = PixelUITheme.CreatePixelPanel("IconFrame", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -96), new Vector2(72, -32));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -116), new Vector2(92, -32));
             var iconGo = new GameObject("InspectImg");
             iconGo.transform.SetParent(iconFrame.transform, false);
             var irt = iconGo.AddComponent<RectTransform>();
@@ -40,18 +40,18 @@ namespace Dangal.UI
             _iconImage = iconGo.AddComponent<Image>();
             _iconImage.preserveAspect = true;
 
-            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 15f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 16.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleText.rectTransform.anchorMin = new Vector2(0, 1);
             _titleText.rectTransform.anchorMax = new Vector2(1, 1);
-            _titleText.rectTransform.offsetMin = new Vector2(78, -92);
-            _titleText.rectTransform.offsetMax = new Vector2(-8, -30);
+            _titleText.rectTransform.offsetMin = new Vector2(98, -108);
+            _titleText.rectTransform.offsetMax = new Vector2(-8, -32);
 
             _statsText = PixelUITheme.CreatePixelText("InspectStats", panel.transform,
-                "Click any hex or unit token.\nWASD/Right-Drag: Pan | Scroll: Zoom", 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+                "Click any hex or unit token.\nWASD/Right-Drag: Pan | Scroll: Zoom", 14.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _statsText.rectTransform.anchorMin = new Vector2(0, 0);
             _statsText.rectTransform.anchorMax = new Vector2(1, 1);
             _statsText.rectTransform.offsetMin = new Vector2(10, 62);
-            _statsText.rectTransform.offsetMax = new Vector2(-10, -98);
+            _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
 
             var actGo = new GameObject("UnitActions");
             actGo.transform.SetParent(panel.transform, false);
@@ -76,7 +76,7 @@ namespace Dangal.UI
                     _iconImage.sprite = d.TokenSprite;
                     _iconImage.color = Color.white;
                 }
-                if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=12>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
+                if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=13>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
 
                 bool hasCover = tile != null && (tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Baryo || tile.HasTrench);
                 string coverTxt = hasCover ? "-1 Ranged Cover" : "No Cover";
@@ -86,7 +86,7 @@ namespace Dangal.UI
                         $"• HP: <b>{unit.CurrentHp}/{unit.EffectiveMaxHp}</b>  Attr: <b>{unit.AttritionTokens}</b>\n" +
                         $"• Move: <b>{d.Move}</b>  Rng: <b>{d.Range}</b>  DMG: <b>{d.BaseDamage}</b>\n" +
                         $"• Hex: <b>{tile?.Terrain}</b> ({coverTxt})\n" +
-                        $"<size=12>{d.SpecialAbilityDescription}</size>{extraHint}";
+                        $"<size=13>{d.SpecialAbilityDescription}</size>{extraHint}";
                 }
             }
             else if (tile != null)

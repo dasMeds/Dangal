@@ -472,7 +472,8 @@ namespace Dangal.UI
 
             _cardHand?.Refresh(hand, cmd, sigAvailable, plan.SelectedCard,
                 card => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = false, DiskarteCard = card }),
-                sigCmd => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd }));
+                sigCmd => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd }),
+                plan.StackedCards);
         }
 
         private void RefreshUnitPanel(HexTile tile)
@@ -548,7 +549,7 @@ namespace Dangal.UI
         {
             Faction f = Match.ActivePlanningFaction;
             var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
-            _commandPanel?.RefreshDial(f, plan, Match.MaxApPerRound, Match.CurrentPhase);
+            _commandPanel?.RefreshDial(f, plan, Match.MaxApPerRound, Match.CurrentPhase, Match.GetActiveStackedEffects(f));
         }
 
         private void RefreshLog()

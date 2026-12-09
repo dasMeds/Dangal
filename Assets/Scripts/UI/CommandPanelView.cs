@@ -24,41 +24,41 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform, Action onClearAp, Action onPrimaryAction)
         {
             var panel = PixelUITheme.CreatePixelPanel("CommandPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-316, 76), new Vector2(-8, -52));
+                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-356, 76), new Vector2(-8, -52));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -26), new Vector2(-2, -2));
-            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>COMMAND DIAL</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>COMMAND DIAL</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
-            // Compartment 1: Dial + Full Card Details
+            // Compartment 1: Dial + Large Card Preview + Stacked Effects
             var dialBox = PixelUITheme.CreatePixelPanel("DialBox", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 0.50f), new Vector2(1, 1), new Vector2(8, 4), new Vector2(-8, -30));
+                new Vector2(0, 0.46f), new Vector2(1, 1), new Vector2(8, 4), new Vector2(-8, -32));
 
             var cardFrame = PixelUITheme.CreatePixelPanel("CardThumb", dialBox.transform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, -102), new Vector2(74, -6));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -164), new Vector2(120, -8));
             var thumbGo = new GameObject("ThumbImg");
             thumbGo.transform.SetParent(cardFrame.transform, false);
             var trt = thumbGo.AddComponent<RectTransform>();
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(2, 2);
-            trt.offsetMax = new Vector2(-2, -2);
+            trt.offsetMin = new Vector2(3, 3);
+            trt.offsetMax = new Vector2(-3, -3);
             _selectedCardThumb = thumbGo.AddComponent<Image>();
             _selectedCardThumb.preserveAspect = true;
             _selectedCardThumb.color = new Color(1, 1, 1, 0.25f);
 
-            _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 12.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
-            _dialText.rectTransform.offsetMin = new Vector2(80, 6);
-            _dialText.rectTransform.offsetMax = new Vector2(-6, -6);
+            _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _dialText.rectTransform.offsetMin = new Vector2(126, 8);
+            _dialText.rectTransform.offsetMax = new Vector2(-8, -8);
 
             // Compartment 2: Turn Log
             var logBox = PixelUITheme.CreatePixelPanel("TurnLogBox", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 0.16f), new Vector2(1, 0.50f), new Vector2(8, 4), new Vector2(-8, -4));
-            var logHdr = PixelUITheme.CreatePixelText("LogHdr", logBox.transform, "<b>TURN LOG (Recent)</b>", 11.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+                new Vector2(0, 0.15f), new Vector2(1, 0.46f), new Vector2(8, 4), new Vector2(-8, -4));
+            var logHdr = PixelUITheme.CreatePixelText("LogHdr", logBox.transform, "<b>TURN LOG (Recent)</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             logHdr.rectTransform.offsetMax = new Vector2(-6, -4);
-            _logText = PixelUITheme.CreatePixelText("LogTxt", logBox.transform, "", 11f, new Color(0.86f, 0.82f, 0.72f), TextAlignmentOptions.TopLeft);
-            _logText.rectTransform.offsetMin = new Vector2(6, 4);
-            _logText.rectTransform.offsetMax = new Vector2(-6, -24);
+            _logText = PixelUITheme.CreatePixelText("LogTxt", logBox.transform, "", 11.5f, new Color(0.86f, 0.82f, 0.72f), TextAlignmentOptions.TopLeft);
+            _logText.rectTransform.offsetMin = new Vector2(8, 6);
+            _logText.rectTransform.offsetMax = new Vector2(-8, -26);
 
             // Compartment 3: Primary Action & Clear AP
             _clearBtn = PixelUITheme.CreatePixelButton("ClearApBtn", panel.transform, "CLEAR AP", PixelUITheme.PlaqueDark, 11f);
@@ -77,27 +77,49 @@ namespace Dangal.UI
             _primaryBtn.onClick.AddListener(() => onPrimaryAction?.Invoke());
         }
 
-        public void RefreshDial(Faction faction, PlayerLockInPlan plan, int maxAp, MatchPhase phase)
+        public void RefreshDial(Faction faction, PlayerLockInPlan plan, int maxAp, MatchPhase phase, List<string> activeEffects = null)
         {
             if (_dialText != null && plan != null)
             {
-                string cardDesc = plan.SelectedCard == null
-                    ? "<color=#B0A898>Pick a Diskarte card from your hand below.</color>"
-                    : (plan.SelectedCard.IsSignatureCard
-                        ? $"<size=11><color=#EFE6D2>[Init {plan.SelectedCard.Initiative}] {plan.SelectedCard.CommanderSignature?.SignatureDescription}</color></size>"
-                        : $"<size=11><color=#EFE6D2>[Init {plan.SelectedCard.Initiative}] {plan.SelectedCard.DiskarteCard?.EffectDescription}</color></size>");
-
                 var lines = new List<string>
                 {
-                    $"<b>{faction} Dial</b>  |  AP: <b>{plan.TotalApAllocated}/{maxAp}</b>",
-                    $"<color=#F5C451><b>{plan.SelectedCard?.DisplayName ?? "No Card Selected"}</b></color>",
-                    cardDesc
+                    $"<b>{faction} Dial</b>  |  AP: <b>{plan.TotalApAllocated}/{maxAp}</b>"
                 };
+
+                if (plan.StackedCards != null && plan.StackedCards.Count > 0)
+                {
+                    for (int i = 0; i < plan.StackedCards.Count; i++)
+                    {
+                        var sc = plan.StackedCards[i];
+                        string desc = sc.IsSignatureCard ? sc.CommanderSignature?.SignatureDescription : sc.DiskarteCard?.EffectDescription;
+                        string tag = plan.StackedCards.Count > 1 ? $"[{i + 1}/2] " : "";
+                        lines.Add($"<color=#F5C451><b>{tag}{sc.DisplayName}</b> (Init {sc.Initiative})</color>");
+                        lines.Add($"<size=12><color=#EFE6D2>{desc}</color></size>");
+                    }
+                }
+                else if (plan.SelectedCard != null)
+                {
+                    string desc = plan.SelectedCard.IsSignatureCard ? plan.SelectedCard.CommanderSignature?.SignatureDescription : plan.SelectedCard.DiskarteCard?.EffectDescription;
+                    lines.Add($"<color=#F5C451><b>{plan.SelectedCard.DisplayName}</b> (Init {plan.SelectedCard.Initiative})</color>");
+                    lines.Add($"<size=12><color=#EFE6D2>{desc}</color></size>");
+                }
+                else
+                {
+                    lines.Add("<color=#B0A898>Pick up to 2 cards below to stack effects.</color>");
+                }
+
+                if (activeEffects != null && activeEffects.Count > 0)
+                {
+                    lines.Add("<color=#88E098><b>Active Stacked Effects:</b></color>");
+                    foreach (var ef in activeEffects)
+                        lines.Add($"<size=11.5>• {ef}</size>");
+                }
+
                 if (plan.Actions.Count > 0)
                 {
-                    lines.Add("<b>Queued:</b>");
+                    lines.Add("<b>Queued AP:</b>");
                     foreach (var a in plan.Actions)
-                        lines.Add($"• {a.Description}");
+                        lines.Add($"<size=11.5>• {a.Description}</size>");
                 }
                 _dialText.text = string.Join("\n", lines);
             }

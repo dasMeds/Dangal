@@ -47,7 +47,8 @@ namespace Dangal.UI
             bool signatureAvailable,
             LockedCardSelection currentSelection,
             Action<DiskarteCardDefinition> onSelectDiskarte,
-            Action<CommanderDefinition> onSelectSignature)
+            Action<CommanderDefinition> onSelectSignature,
+            List<LockedCardSelection> stackedCards = null)
         {
             if (_container == null) return;
             foreach (Transform c in _container) Destroy(c.gameObject);
@@ -61,7 +62,8 @@ namespace Dangal.UI
             {
                 foreach (var card in hand)
                 {
-                    bool selected = currentSelection != null && !currentSelection.IsSignatureCard && currentSelection.DiskarteCard == card;
+                    bool selected = (currentSelection != null && !currentSelection.IsSignatureCard && currentSelection.DiskarteCard == card) ||
+                                    (stackedCards != null && stackedCards.Exists(s => s != null && !s.IsSignatureCard && s.DiskarteCard == card));
                     CreateCardButton(index++, total, card.CardName, card.Initiative, card.ArtworkSprite, card.EffectDescription, selected,
                         () => onSelectDiskarte?.Invoke(card));
                 }
@@ -69,7 +71,8 @@ namespace Dangal.UI
 
             if (signatureAvailable && signatureCmd != null)
             {
-                bool selected = currentSelection != null && currentSelection.IsSignatureCard;
+                bool selected = (currentSelection != null && currentSelection.IsSignatureCard) ||
+                                (stackedCards != null && stackedCards.Exists(s => s != null && s.IsSignatureCard));
                 CreateCardButton(index++, total, $"SIG: {signatureCmd.SignatureCardName}", signatureCmd.SignatureInitiative,
                     signatureCmd.ArtworkSprite, signatureCmd.SignatureDescription, selected,
                     () => onSelectSignature?.Invoke(signatureCmd));

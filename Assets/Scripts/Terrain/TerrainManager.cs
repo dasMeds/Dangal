@@ -93,7 +93,8 @@ namespace Dangal.Terrain
                 tile.SetPoisonedWell(false);
                 unit.AddAttritionToken(1);
                 if (unit.View != null) unit.View.PlayDamagePopup(0, "POISON +1A");
-                logMessage = $"{unit.Definition.DisplayName} drank from a poisoned well! (+1 Attrition)";
+                string poisonMsg = $"{unit.Definition.DisplayName} drank from a poisoned well! (+1 Attrition)";
+                logMessage = string.IsNullOrEmpty(logMessage) ? poisonMsg : $"{logMessage} | {poisonMsg}";
                 triggered = true;
             }
 

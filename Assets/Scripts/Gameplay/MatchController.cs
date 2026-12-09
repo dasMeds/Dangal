@@ -399,9 +399,56 @@ namespace Dangal.Gameplay
         public void SelectCardForLockIn(Faction faction, LockedCardSelection selection)
         {
             var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
-            plan.SelectedCard = selection;
+            if (selection == null) return;
+
+            // Toggle off if already in StackedCards
+            int existingIdx = plan.StackedCards.FindIndex(c =>
+                c != null && c.IsSignatureCard == selection.IsSignatureCard &&
+                (c.IsSignatureCard ? c.CommanderSignature == selection.CommanderSignature : c.DiskarteCard == selection.DiskarteCard));
+
+            if (existingIdx >= 0)
+            {
+                plan.StackedCards.RemoveAt(existingIdx);
+                plan.SelectedCard = plan.StackedCards.Count > 0 ? plan.StackedCards[0] : null;
+            }
+            else
+            {
+                if (plan.StackedCards.Count >= 2)
+                    plan.StackedCards.RemoveAt(plan.StackedCards.Count - 1);
+                plan.StackedCards.Add(selection);
+                plan.SelectedCard = plan.StackedCards[0];
+            }
+
             AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
             OnStateChanged?.Invoke();
+        }
+
+        public List<string> GetActiveStackedEffects(Faction faction)
+        {
+            var list = new List<string>();
+            bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
+            bool fuego = faction == Faction.Player1 ? _p1FuegoActive : _p2FuegoActive;
+            bool ambush = faction == Faction.Player1 ? _p1AmbushActive : _p2AmbushActive;
+            bool agaw = faction == Faction.Player1 ? _p1AgawArmasActive : _p2AgawArmasActive;
+            bool alas = faction == Faction.Player1 ? _p1AlasNgLupaActive : _p2AlasNgLupaActive;
+
+            if (sigaw) list.Add("Sigaw (+1 Melee DMG)");
+            if (fuego) list.Add("Fuego! (2x Lantaka)");
+            if (ambush) list.Add("Ambush (2 DMG Kasukalan)");
+            if (agaw) list.Add("Agaw-Armas (+1 CP/kill)");
+            if (alas) list.Add("Alas ng Lupa (Wasteland)");
+
+            if (Grid != null)
+            {
+                foreach (var tile in Grid.Tiles.Values)
+                {
+                    if (tile.HasTrap && tile.TrapOwner == faction)
+                        list.Add($"Balatik Trap @ {tile.Coord}");
+                    if (tile.HasPoisonedWell && tile.PoisonOwner == faction)
+                        list.Add($"Lason sa Balon @ {tile.Coord}");
+                }
+            }
+            return list;
         }
 
         public void ConfirmLockIn(Faction faction)
@@ -496,16 +543,36 @@ namespace Dangal.Gameplay
                                        firstPlan.SelectedCard.IsSignatureCard &&
                                        firstPlan.SelectedCard.CommanderSignature.Type == CommanderType.AngIlustrado;
 
-            // 1. Higher Init resolves card + first 2 AP
-            yield return ResolveCardEffectCoroutine(first, firstPlan.SelectedCard, second, true);
+            // 1. Higher Init resolves all stacked cards + first 2 AP
+            foreach (var card in firstPlan.StackedCards)
+            {
+                yield return ResolveCardEffectCoroutine(first, card, second, true);
+                ConsumeLockedCard(first, card);
+            }
+            if (firstPlan.StackedCards.Count == 0 && firstPlan.SelectedCard != null)
+            {
+                yield return ResolveCardEffectCoroutine(first, firstPlan.SelectedCard, second, true);
+                ConsumeLockedCard(first, firstPlan.SelectedCard);
+            }
             yield return ExecuteApSlice(first, firstPlan, 0, 2);
             if (CheckVictoryAndExit()) { _isResolving = false; yield break; }
 
-            // 2. Lower Init resolves card (unless cancelled) + first 2 AP
+            // 2. Lower Init resolves stacked cards (unless cancelled) + first 2 AP
             if (secondCardCancelled)
                 Log($"{second}'s card was discarded by Putol na Telegrapo!");
             else
-                yield return ResolveCardEffectCoroutine(second, secondPlan.SelectedCard, first, false);
+            {
+                foreach (var card in secondPlan.StackedCards)
+                {
+                    yield return ResolveCardEffectCoroutine(second, card, first, false);
+                    ConsumeLockedCard(second, card);
+                }
+                if (secondPlan.StackedCards.Count == 0 && secondPlan.SelectedCard != null)
+                {
+                    yield return ResolveCardEffectCoroutine(second, secondPlan.SelectedCard, first, false);
+                    ConsumeLockedCard(second, secondPlan.SelectedCard);
+                }
+            }
 
             yield return ExecuteApSlice(second, secondPlan, 0, 2);
             if (CheckVictoryAndExit()) { _isResolving = false; yield break; }

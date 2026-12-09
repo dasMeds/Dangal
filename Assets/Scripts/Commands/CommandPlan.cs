@@ -20,6 +20,7 @@ namespace Dangal.Commands
     {
         public Faction Owner;
         public LockedCardSelection SelectedCard;
+        public List<LockedCardSelection> StackedCards = new List<LockedCardSelection>();
         public List<PlannedAction> Actions = new List<PlannedAction>();
         public int TotalApAllocated;
         public bool IsLockedIn;
@@ -27,6 +28,7 @@ namespace Dangal.Commands
         public void Clear()
         {
             SelectedCard = null;
+            StackedCards.Clear();
             Actions.Clear();
             TotalApAllocated = 0;
             IsLockedIn = false;
