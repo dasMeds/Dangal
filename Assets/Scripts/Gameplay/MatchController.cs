@@ -448,10 +448,12 @@ namespace Dangal.Gameplay
             var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
             if (selection == null) return;
 
-            // Toggle off if already in StackedCards
+            // Toggle off if already in StackedCards (compare exact HandIndex for Diskarte so duplicate cards stay independent)
             int existingIdx = plan.StackedCards.FindIndex(c =>
                 c != null && c.IsSignatureCard == selection.IsSignatureCard &&
-                (c.IsSignatureCard ? c.CommanderSignature == selection.CommanderSignature : c.DiskarteCard == selection.DiskarteCard));
+                (c.IsSignatureCard
+                    ? c.CommanderSignature == selection.CommanderSignature
+                    : (c.HandIndex >= 0 && selection.HandIndex >= 0 ? c.HandIndex == selection.HandIndex : c.DiskarteCard == selection.DiskarteCard)));
 
             if (existingIdx >= 0)
             {

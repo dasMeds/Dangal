@@ -68,25 +68,37 @@ namespace Dangal.Gameplay
                 _match.OnStateChanged -= OnMatchStateChanged;
         }
 
+        private Canvas _tutorialCanvas;
+
         private void EnsureViews()
         {
-            var canvas = FindAnyObjectByType<Canvas>();
-            if (canvas == null) return;
+            if (_tutorialCanvas == null)
+            {
+                var cGo = new GameObject("TutorialOverlayCanvas");
+                cGo.transform.SetParent(transform, false);
+                _tutorialCanvas = cGo.AddComponent<Canvas>();
+                _tutorialCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _tutorialCanvas.sortingOrder = 500;
+                var scaler = cGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+                scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1600, 900);
+                cGo.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            }
 
             if (_cutsceneView == null)
             {
                 var go = new GameObject("CutsceneModalView");
-                go.transform.SetParent(canvas.transform, false);
+                go.transform.SetParent(_tutorialCanvas.transform, false);
                 _cutsceneView = go.AddComponent<CutsceneModalView>();
-                _cutsceneView.Initialize(canvas.transform);
+                _cutsceneView.Initialize(_tutorialCanvas.transform);
             }
 
             if (_spotlightView == null)
             {
                 var sgo = new GameObject("TutorialSpotlightView");
-                sgo.transform.SetParent(canvas.transform, false);
+                sgo.transform.SetParent(_tutorialCanvas.transform, false);
                 _spotlightView = sgo.AddComponent<TutorialSpotlightView>();
-                _spotlightView.Initialize(canvas.transform, () => _coachSkipped = true);
+                _spotlightView.Initialize(_tutorialCanvas.transform, () => _coachSkipped = true);
             }
         }
 

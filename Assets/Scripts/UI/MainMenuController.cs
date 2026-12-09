@@ -117,7 +117,17 @@ namespace Dangal.UI
                 SceneManager.LoadScene("CommanderSelection");
             });
 
-            AddMenuButton(btnBox.transform, "TUTORIAL & RULES", UITheme.PanelDark, () => SceneManager.LoadScene("Tutorial"));
+            AddMenuButton(btnBox.transform, "TUTORIAL (GUIDED CAMPAIGN)", new Color(0.18f, 0.46f, 0.28f), () =>
+            {
+                GameSessionConfig.Mode = GameMode.SinglePlayerAI;
+                GameSessionConfig.Player1Commander = CommanderType.AngSupremo;
+                GameSessionConfig.Player2Commander = CommanderType.AngHeneral;
+                GameSessionConfig.ShowTutorialGuide = true;
+                GameSessionConfig.StoryTutorialMode = true;
+                SceneManager.LoadScene("Battlefield");
+            });
+
+            AddMenuButton(btnBox.transform, "FIELD MANUAL & RULES", UITheme.PanelDark, () => SceneManager.LoadScene("Tutorial"));
             AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () => _settingsPanel.SetActive(!_settingsPanel.activeSelf));
             AddMenuButton(btnBox.transform, "CREDITS", UITheme.PanelDark, () => _creditsPanel.SetActive(!_creditsPanel.activeSelf));
             AddMenuButton(btnBox.transform, "EXIT", UITheme.PanelDark, Application.Quit);

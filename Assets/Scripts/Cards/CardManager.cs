@@ -7,6 +7,7 @@ namespace Dangal.Cards
     public class LockedCardSelection
     {
         public bool IsSignatureCard;
+        public int HandIndex = -1;
         public DiskarteCardDefinition DiskarteCard;
         public CommanderDefinition CommanderSignature;
 

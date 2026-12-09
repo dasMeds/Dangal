@@ -480,16 +480,16 @@ namespace Dangal.UI
             bool sigAvailable = !Match.Cards.IsSignatureUsed(f);
 
             _cardHand?.Refresh(hand, cmd, sigAvailable, plan.SelectedCard,
-                card =>
+                (card, handIdx) =>
                 {
-                    if (_inspectedCard != null && !_inspectedCard.IsSignatureCard && _inspectedCard.DiskarteCard == card)
+                    if (_inspectedCard != null && !_inspectedCard.IsSignatureCard && _inspectedCard.HandIndex == handIdx)
                     {
                         _inspectedCard = null;
-                        Match.SelectCardForLockIn(f, new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, DiskarteCard = card });
+                        Match.SelectCardForLockIn(f, new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, HandIndex = handIdx, DiskarteCard = card });
                     }
                     else
                     {
-                        _inspectedCard = new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, DiskarteCard = card };
+                        _inspectedCard = new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, HandIndex = handIdx, DiskarteCard = card };
                         InspectCardSelection(_inspectedCard, f);
                     }
                 },
