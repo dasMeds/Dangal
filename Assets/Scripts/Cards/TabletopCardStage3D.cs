@@ -91,7 +91,7 @@ namespace Dangal.Cards
                     cardGo.transform.localScale = new Vector3(1.12f, 1.56f, 0.02f);
                     Vector3 basePos = new Vector3(t * Mathf.Min(3.8f, n * 0.68f), -Mathf.Abs(t) * 0.16f, -i * 0.03f);
                     cardGo.transform.localPosition = basePos;
-                    cardGo.transform.localRotation = Quaternion.Euler(0f, 0f, -t * 9f);
+                    cardGo.transform.localRotation = Quaternion.Euler(0f, 0f, 180f - t * 9f);
 
                     var mat = DangalMaterials.CreateUnlitInstance(Color.white);
                     if (playerHand[i].ArtworkSprite != null)

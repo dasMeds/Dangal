@@ -24,18 +24,18 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform, Action onClearAp, Action onPrimaryAction)
         {
             var panel = PixelUITheme.CreatePixelPanel("CommandPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-288, 76), new Vector2(-8, -52));
+                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-316, 76), new Vector2(-8, -52));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -24), new Vector2(-2, -2));
-            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>COMMAND DIAL</b>", 11.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -26), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>COMMAND DIAL</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
-            // Compartment 1: Dial + Card Preview
+            // Compartment 1: Dial + Full Card Details
             var dialBox = PixelUITheme.CreatePixelPanel("DialBox", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 0.56f), new Vector2(1, 1), new Vector2(8, 4), new Vector2(-8, -28));
+                new Vector2(0, 0.50f), new Vector2(1, 1), new Vector2(8, 4), new Vector2(-8, -30));
 
             var cardFrame = PixelUITheme.CreatePixelPanel("CardThumb", dialBox.transform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, -64), new Vector2(48, -6));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, -102), new Vector2(74, -6));
             var thumbGo = new GameObject("ThumbImg");
             thumbGo.transform.SetParent(cardFrame.transform, false);
             var trt = thumbGo.AddComponent<RectTransform>();
@@ -47,18 +47,18 @@ namespace Dangal.UI
             _selectedCardThumb.preserveAspect = true;
             _selectedCardThumb.color = new Color(1, 1, 1, 0.25f);
 
-            _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 11.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
-            _dialText.rectTransform.offsetMin = new Vector2(54, 6);
+            _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 12.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _dialText.rectTransform.offsetMin = new Vector2(80, 6);
             _dialText.rectTransform.offsetMax = new Vector2(-6, -6);
 
             // Compartment 2: Turn Log
             var logBox = PixelUITheme.CreatePixelPanel("TurnLogBox", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 0.16f), new Vector2(1, 0.56f), new Vector2(8, 4), new Vector2(-8, -4));
-            var logHdr = PixelUITheme.CreatePixelText("LogHdr", logBox.transform, "<b>TURN LOG (Recent)</b>", 10.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+                new Vector2(0, 0.16f), new Vector2(1, 0.50f), new Vector2(8, 4), new Vector2(-8, -4));
+            var logHdr = PixelUITheme.CreatePixelText("LogHdr", logBox.transform, "<b>TURN LOG (Recent)</b>", 11.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             logHdr.rectTransform.offsetMax = new Vector2(-6, -4);
-            _logText = PixelUITheme.CreatePixelText("LogTxt", logBox.transform, "", 10.5f, new Color(0.86f, 0.82f, 0.72f), TextAlignmentOptions.TopLeft);
+            _logText = PixelUITheme.CreatePixelText("LogTxt", logBox.transform, "", 11f, new Color(0.86f, 0.82f, 0.72f), TextAlignmentOptions.TopLeft);
             _logText.rectTransform.offsetMin = new Vector2(6, 4);
-            _logText.rectTransform.offsetMax = new Vector2(-6, -22);
+            _logText.rectTransform.offsetMax = new Vector2(-6, -24);
 
             // Compartment 3: Primary Action & Clear AP
             _clearBtn = PixelUITheme.CreatePixelButton("ClearApBtn", panel.transform, "CLEAR AP", PixelUITheme.PlaqueDark, 11f);
@@ -81,14 +81,24 @@ namespace Dangal.UI
         {
             if (_dialText != null && plan != null)
             {
+                string cardDesc = plan.SelectedCard == null
+                    ? "<color=#B0A898>Pick a Diskarte card from your hand below.</color>"
+                    : (plan.SelectedCard.IsSignatureCard
+                        ? $"<size=11><color=#EFE6D2>[Init {plan.SelectedCard.Initiative}] {plan.SelectedCard.CommanderSignature?.SignatureDescription}</color></size>"
+                        : $"<size=11><color=#EFE6D2>[Init {plan.SelectedCard.Initiative}] {plan.SelectedCard.DiskarteCard?.EffectDescription}</color></size>");
+
                 var lines = new List<string>
                 {
-                    $"<b>{faction} Dial</b>",
-                    $"Card: <color=#F5C451>{plan.SelectedCard?.DisplayName ?? "None"}</color>",
-                    $"AP Planned: <b>{plan.TotalApAllocated}/{maxAp}</b>"
+                    $"<b>{faction} Dial</b>  |  AP: <b>{plan.TotalApAllocated}/{maxAp}</b>",
+                    $"<color=#F5C451><b>{plan.SelectedCard?.DisplayName ?? "No Card Selected"}</b></color>",
+                    cardDesc
                 };
-                foreach (var a in plan.Actions)
-                    lines.Add($"• {a.Description}");
+                if (plan.Actions.Count > 0)
+                {
+                    lines.Add("<b>Queued:</b>");
+                    foreach (var a in plan.Actions)
+                        lines.Add($"• {a.Description}");
+                }
                 _dialText.text = string.Join("\n", lines);
             }
 

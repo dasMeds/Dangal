@@ -31,7 +31,7 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform)
         {
             var bar = PixelUITheme.CreatePixelPanel("CardHandTray", canvasTransform, new Color(0.08f, 0.06f, 0.05f, 0.72f), PixelUITheme.GoldTrim,
-                new Vector2(0.16f, 0), new Vector2(0.80f, 0), new Vector2(0, 76), new Vector2(0, 232));
+                new Vector2(0.16f, 0), new Vector2(0.79f, 0), new Vector2(0, 10), new Vector2(0, 198));
             _container = bar.GetComponent<RectTransform>();
             bar.SetActive(false);
         }
@@ -79,14 +79,14 @@ namespace Dangal.UI
         private void CreateCardButton(int idx, int total, string title, int initiative, Sprite artwork, string desc, bool selected, Action onClick)
         {
             float t = total == 1 ? 0f : (idx / (float)(total - 1)) * 2f - 1f;
-            float spacing = Mathf.Min(108f, 520f / Mathf.Max(1, total));
+            float spacing = Mathf.Min(126f, 620f / Mathf.Max(1, total));
             Vector2 basePos = new Vector2(t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 10f - 4f);
-            float baseAngle = -t * 6.5f;
+            float baseAngle = -t * 5.5f;
 
             var cardGo = PixelUITheme.CreatePixelPanel($"HandCard_{idx}", _container, PixelUITheme.PlaqueDark,
                 selected ? PixelUITheme.GoldSoft : PixelUITheme.GoldTrim,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                basePos - new Vector2(54, 74), basePos + new Vector2(54, 74));
+                basePos - new Vector2(62, 84), basePos + new Vector2(62, 84));
 
             var rt = cardGo.GetComponent<RectTransform>();
             rt.anchoredPosition = basePos;

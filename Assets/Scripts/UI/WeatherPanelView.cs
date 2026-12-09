@@ -19,14 +19,14 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform, Action onRedraw)
         {
             var panel = PixelUITheme.CreatePixelPanel("WeatherPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -172), new Vector2(288, -52));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -186), new Vector2(324, -52));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -24), new Vector2(-2, -2));
-            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>WEATHER</b>", 11.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -26), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>WEATHER</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
             var iconFrame = PixelUITheme.CreatePixelPanel("IconFrame", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -88), new Vector2(68, -28));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -104), new Vector2(78, -30));
             var iconGo = new GameObject("WeatherImg");
             iconGo.transform.SetParent(iconFrame.transform, false);
             var irt = iconGo.AddComponent<RectTransform>();
@@ -37,19 +37,19 @@ namespace Dangal.UI
             _weatherIcon = iconGo.AddComponent<Image>();
             _weatherIcon.preserveAspect = true;
 
-            _titleText = PixelUITheme.CreatePixelText("WeatherTitle", panel.transform, "Maaliwalas", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+            _titleText = PixelUITheme.CreatePixelText("WeatherTitle", panel.transform, "Maaliwalas", 15.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleText.rectTransform.anchorMin = new Vector2(0, 1);
             _titleText.rectTransform.anchorMax = new Vector2(1, 1);
-            _titleText.rectTransform.offsetMin = new Vector2(74, -58);
+            _titleText.rectTransform.offsetMin = new Vector2(84, -62);
             _titleText.rectTransform.offsetMax = new Vector2(-8, -28);
 
-            _rulesText = PixelUITheme.CreatePixelText("WeatherRules", panel.transform, "", 10.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _rulesText = PixelUITheme.CreatePixelText("WeatherRules", panel.transform, "", 13f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _rulesText.rectTransform.anchorMin = new Vector2(0, 0);
             _rulesText.rectTransform.anchorMax = new Vector2(1, 1);
-            _rulesText.rectTransform.offsetMin = new Vector2(74, 28);
-            _rulesText.rectTransform.offsetMax = new Vector2(-8, -52);
+            _rulesText.rectTransform.offsetMin = new Vector2(84, 30);
+            _rulesText.rectTransform.offsetMax = new Vector2(-8, -56);
 
-            _redrawBtn = PixelUITheme.CreatePixelButton("RedrawWeatherBtn", panel.transform, "REDRAW WEATHER", PixelUITheme.CobaltBtn, 10.5f);
+            _redrawBtn = PixelUITheme.CreatePixelButton("RedrawWeatherBtn", panel.transform, "REDRAW WEATHER", PixelUITheme.CobaltBtn, 11.5f);
             var rwrt = _redrawBtn.GetComponent<RectTransform>();
             rwrt.anchorMin = new Vector2(0.05f, 0.04f);
             rwrt.anchorMax = new Vector2(0.95f, 0.22f);
