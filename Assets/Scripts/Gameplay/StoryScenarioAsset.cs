@@ -63,15 +63,15 @@ namespace Dangal.Gameplay
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_1_opening",
-                    Title = "I. ANG HULING PULONG",
+                    Title = "I. ANG HULING PULONG — DAWN IN THE VALLEY",
                     TriggerOnMatchStart = true,
                     TriggerRound = 1,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "Before the first shot, listen. This valley is all we have left between the hills and the sea.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "Our scouts counted banners at the pier. How many?", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Enough to test our resolve. Deploy around the Kampamento — every hex you claim feeds the line.", PortraitCommander = CommanderType.AngSupremo },
-                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "Remember: recruit your opening force first, then finish deployment to begin Round 1.", PortraitCommander = CommanderType.AngTagapamayapa }
+                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "Dawn breaks over our valley. Across the river, the enemy has raised their banners at the harbor.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "They outnumber our garrison! How can a handful of townsfolk hold the crossings?", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "With courage and Diskarte. Gather our fighters around the Kampamento — every village we hold feeds the resistance.", PortraitCommander = CommanderType.AngSupremo },
+                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "Listen closely, Commander. I will walk you through the war table step by step so we claim this valley!", PortraitCommander = CommanderType.AngTagapamayapa }
                     }
                 },
                 // 2. First Contact (Round 2)

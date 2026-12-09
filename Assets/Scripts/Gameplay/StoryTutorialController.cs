@@ -112,48 +112,48 @@ namespace Dangal.Gameplay
                 case 0: // Top HUD Bar
                     _spotlightView.Show(
                         "1 / 6 — TOP BAR (ROUND, CP & AP)",
-                        "This bar tracks the current Round, Phase, your CP (gold used to recruit troops), and AP (Action Points used to move & attack each round).",
+                        "This bar tracks the Round, Phase, your CP (gold to recruit troops), and AP (Action Points to move & attack each round).",
                         SpotlightArrowDir.Up,
                         new Vector2(0, 1), new Vector2(1, 1), new Vector2(6, -50), new Vector2(-6, -2),
-                        new Vector2(0.5f, 0.72f), showNextButton: true, blockBackgroundClicks: true,
+                        new Vector2(0.50f, 0.72f), showNextButton: true, blockBackgroundClicks: true,
                         onNext: () => ShowCoachStep(1));
                     break;
 
                 case 1: // Weather Panel
                     _spotlightView.Show(
                         "2 / 6 — WEATHER PANEL",
-                        "Weather affects movement, range, and gunpowder! Weather changes only rarely (at least 8 rounds apart), so plan ahead.",
+                        "Weather affects movement, range, and gunpowder! Weather changes rarely (every 8+ rounds), so plan around it.",
                         SpotlightArrowDir.Left,
                         new Vector2(0, 1), new Vector2(0, 1), new Vector2(4, -208), new Vector2(360, -48),
-                        new Vector2(0.46f, 0.72f), showNextButton: true, blockBackgroundClicks: true,
+                        new Vector2(0.56f, 0.80f), showNextButton: true, blockBackgroundClicks: true,
                         onNext: () => ShowCoachStep(2));
                     break;
 
                 case 2: // Troop Recruitment Bar (Interactive!)
                     _spotlightView.Show(
                         "3 / 6 — RECRUIT & DEPLOY AT MAIN CAMP",
-                        "Click any troop below to inspect its stats & ability on the left, then click a GREEN hex next to your Kampamento (main camp) to deploy it!",
+                        "Click any troop below to view its stats & ability on the left, then click a GREEN hex next to your Kampamento (main camp) to deploy!",
                         SpotlightArrowDir.Down,
                         new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 2), new Vector2(0, 112),
-                        new Vector2(0.50f, 0.34f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.52f, 0.34f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
                 case 3: // Command Dial & Finish Deployment (Interactive!)
                     _spotlightView.Show(
                         "4 / 6 — COMMAND DIAL & LOCK-IN",
-                        "Great! The Command Dial (right) shows your AP, locked cards, and queued actions. Click FINISH DEPLOYMENT (or PROCEED TO LOCK-IN) to continue!",
+                        "The Command Dial (right) shows your AP, locked cards, and queued actions. Click FINISH DEPLOYMENT (then PROCEED TO LOCK-IN) to continue!",
                         SpotlightArrowDir.Right,
                         new Vector2(1, 0), new Vector2(1, 1), new Vector2(-360, 110), new Vector2(-4, -48),
-                        new Vector2(0.56f, 0.52f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.46f, 0.52f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
                 case 4: // Diskarte Card Hand (Interactive!)
                     _spotlightView.Show(
                         "5 / 6 — DISKARTE CARDS (INSPECT FIRST)",
-                        "Click any card below to view its effect & Initiative (higher number acts first). Then click USE THIS CARD in the left panel to lock it in!",
+                        "Click any card below to inspect its effect & Initiative (higher acts first), then click USE THIS CARD on the left to lock it in!",
                         SpotlightArrowDir.Down,
-                        new Vector2(0.14f, 0), new Vector2(1f, 0), new Vector2(0, 4), new Vector2(-362, 216),
-                        new Vector2(0.45f, 0.40f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0, 0), new Vector2(1f, 0), new Vector2(234, 4), new Vector2(-362, 216),
+                        new Vector2(0.46f, 0.44f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
                 case 5: // Move & Attack on Board (Interactive!)

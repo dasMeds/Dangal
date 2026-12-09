@@ -55,7 +55,7 @@ namespace Dangal.Grid
             }
 
             var env = GetComponent<BattlefieldEnvironmentBuilder>() ?? gameObject.AddComponent<BattlefieldEnvironmentBuilder>();
-            env.BuildEnvironment(MapRadius, HexOuterRadius);
+            env.BuildEnvironment(MapRadius, HexOuterRadius, _tiles);
         }
 
         public void GenerateFromV11Map(GeneratedMap genMap)
@@ -85,7 +85,7 @@ namespace Dangal.Grid
             }
 
             var env = GetComponent<BattlefieldEnvironmentBuilder>() ?? gameObject.AddComponent<BattlefieldEnvironmentBuilder>();
-            env.BuildEnvironment(MapRadius, HexOuterRadius);
+            env.BuildEnvironment(MapRadius, HexOuterRadius, _tiles);
         }
 
         public void SyncFromBoardState(BoardState state)
