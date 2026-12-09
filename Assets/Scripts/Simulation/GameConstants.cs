@@ -16,7 +16,19 @@ namespace Dangal.Simulation
         public const int SpecialApCost = 1;
 
         // Army & Economy
+        public const int BaseTroopCap = 4;
         public const int MaxArmySize = 8; // Includes Heneral
+        public const int LantakaMaxPowder = 2;
+
+        public static int GetTroopCapForRound(int round)
+        {
+            int bonus = 0;
+            if (round >= 3) bonus++;
+            if (round >= 5) bonus++;
+            if (round >= 7) bonus++;
+            if (round >= 9) bonus++;
+            return System.Math.Min(MaxArmySize, BaseTroopCap + bonus);
+        }
         public const int KampamentoMaxHp = 10;
         public const int StartingCp = 4;
         public const int BaryoIncomePerRound = 1;

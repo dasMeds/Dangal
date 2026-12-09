@@ -105,29 +105,25 @@ namespace Dangal.UI
                 var artGo = new GameObject("Art");
                 artGo.transform.SetParent(cardGo.transform, false);
                 var artRt = artGo.AddComponent<RectTransform>();
-                artRt.anchorMin = new Vector2(0.06f, 0.20f);
-                artRt.anchorMax = new Vector2(0.94f, 0.94f);
+                artRt.anchorMin = new Vector2(0.05f, 0.34f);
+                artRt.anchorMax = new Vector2(0.95f, 0.95f);
                 artRt.offsetMin = artRt.offsetMax = Vector2.zero;
                 var img = artGo.AddComponent<Image>();
                 img.sprite = artwork;
                 img.preserveAspect = true;
             }
-            else
-            {
-                var body = PixelUITheme.CreatePixelText("Desc", cardGo.transform, $"<b>{title}</b>\n<size=9>{desc}</size>", 10f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
-                body.rectTransform.anchorMin = new Vector2(0.05f, 0.18f);
-                body.rectTransform.anchorMax = new Vector2(0.95f, 0.85f);
-            }
+
+            // Dynamic in-game description box (for no-text card assets)
+            var descBg = PixelUITheme.CreatePixelPanel("DescBg", cardGo.transform, new Color(0.07f, 0.05f, 0.04f, 0.92f), PixelUITheme.GoldTrim,
+                new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.36f), Vector2.zero, Vector2.zero);
+            var bodyTxt = PixelUITheme.CreatePixelText("DescTxt", descBg.transform,
+                $"<color=#F5C451><b>{title}</b></color>\n<size=8>{desc}</size>", 8.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            bodyTxt.rectTransform.offsetMin = new Vector2(4, 2);
+            bodyTxt.rectTransform.offsetMax = new Vector2(-4, -2);
 
             var initBadge = PixelUITheme.CreatePixelPanel("InitBadge", cardGo.transform, PixelUITheme.CrimsonBtn, PixelUITheme.GoldTrim,
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(3, -24), new Vector2(30, -3));
             PixelUITheme.CreatePixelText("Init", initBadge.transform, $"<b>{initiative}</b>", 11f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
-
-            var nameTxt = PixelUITheme.CreatePixelText("Name", cardGo.transform, $"<b>{title}</b>", 9.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
-            nameTxt.rectTransform.anchorMin = new Vector2(0, 0);
-            nameTxt.rectTransform.anchorMax = new Vector2(1, 0.22f);
-            nameTxt.rectTransform.offsetMin = new Vector2(3, 2);
-            nameTxt.rectTransform.offsetMax = new Vector2(-3, 0);
 
             var btn = cardGo.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick?.Invoke());

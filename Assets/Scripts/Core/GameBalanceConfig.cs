@@ -63,6 +63,9 @@ namespace Dangal.Core
         public static bool CapBaryoIncome = false;
         public static bool MirroredMap = false;
         public static bool ShowTutorialGuide = false;
+        public static bool StoryTutorialMode = false;
+        public static bool ReduceMotion = false;
+        public static int AmbientQualityLevel = 2; // 0=Off, 1=Low (640x360), 2=High (480x270)
         public static bool LoadSavedMatch = false;
         public static int MapSeed = 0;
     }

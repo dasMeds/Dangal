@@ -59,19 +59,25 @@ namespace Dangal.Units
             _frameRenderer.color = GetFactionColor(unit.Owner);
             _frameRenderer.sortingOrder = 5;
 
-            // 2D Token artwork sprite (normalized to consistent tabletop token size regardless of source PPU/resolution)
+            // 2D Token artwork sprite (team-colored Red/Blue manifest sprite, normalized to consistent size)
+            var teamSprite = DangalDataRegistry.GetTeamUnitSprite(unit.Definition.Type, unit.Owner) ?? tokenSprite;
             var artGo = new GameObject("TokenArt");
             artGo.transform.SetParent(discRoot.transform, false);
             float normScale = 0.85f;
-            if (tokenSprite != null && tokenSprite.bounds.size.x > 0.01f)
+            if (teamSprite != null && teamSprite.bounds.size.x > 0.01f)
             {
-                float maxDim = Mathf.Max(tokenSprite.bounds.size.x, tokenSprite.bounds.size.y);
-                normScale = (unit.IsStructure ? 0.95f : 0.86f) / maxDim;
+                float maxDim = Mathf.Max(teamSprite.bounds.size.x, teamSprite.bounds.size.y);
+                normScale = (unit.IsStructure ? 0.95f : 0.98f) / maxDim;
             }
             artGo.transform.localScale = Vector3.one * normScale;
             _tokenRenderer = artGo.AddComponent<SpriteRenderer>();
-            _tokenRenderer.sprite = tokenSprite;
+            _tokenRenderer.sprite = teamSprite;
             _tokenRenderer.sortingOrder = 6;
+
+            // Colorblind team shape marker (Chevron '^' for Red P1, Diamond '<>' for Blue P2)
+            var cbText = CreateWorldLabel("ColorblindMarker", discRoot.transform, new Vector3(-0.36f, -0.36f, -0.02f), 2.2f,
+                unit.Owner == Faction.Player1 ? new Color(1f, 0.86f, 0.35f) : new Color(0.55f, 0.90f, 1f));
+            cbText.text = unit.Owner == Faction.Player1 ? "▲" : "◆";
 
             // Short Unit Code / Name badge
             _labelText = CreateWorldLabel("UnitBadge", discRoot.transform, new Vector3(0f, -0.44f, -0.02f), 2.1f, Color.white);

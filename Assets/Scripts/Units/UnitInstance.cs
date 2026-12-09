@@ -17,6 +17,7 @@ namespace Dangal.Units
         public int CurrentHp;
         public int AttritionTokens;
         public bool IsLantakaSetUp;
+        public int PowderShotsRemaining = 2;
         public bool HasMovedThisRound;
         public bool HasAttackedThisRound;
         public int ApSpentThisRound;
@@ -46,6 +47,7 @@ namespace Dangal.Units
             Coord = coord;
             PreviousCoord = coord;
             CurrentHp = def.MaxHp;
+            PowderShotsRemaining = def.Type == UnitType.Lantaka ? 2 : 0;
         }
 
         public void ResetRoundState()

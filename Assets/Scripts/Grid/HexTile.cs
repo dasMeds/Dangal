@@ -14,6 +14,15 @@ namespace Dangal.Grid
         Hover
     }
 
+    public enum BaryoVariant
+    {
+        BarrioTier1,
+        PuebloTier2,
+        PoblacionTier3,
+        Waterside,
+        Puerto
+    }
+
     /// <summary>
     /// Represents a single 3D hexagonal battlefield tile, its terrain, tactical features, and visual state.
     /// </summary>
@@ -24,6 +33,8 @@ namespace Dangal.Grid
         public TerrainType OriginalTerrain { get; private set; }
         public Faction OwnerFaction { get; private set; } = Faction.Neutral;
         public Faction RoundStartOwner { get; private set; } = Faction.Neutral;
+        public BaryoVariant BaryoStyle { get; private set; } = BaryoVariant.BarrioTier1;
+        private GameObject _kampamentoObj;
 
         // Tactical overlays
         public bool HasTrench { get; private set; }
@@ -326,30 +337,7 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Baryo:
-                    // Traditional Nipa Hut (Bahay Kubo) on side + Ownership Flag
-                    var hut = new GameObject("BahayKubo");
-                    hut.transform.SetParent(_propsRoot.transform, false);
-                    hut.transform.localPosition = new Vector3(-0.34f, SurfaceHeight, 0.28f);
-
-                    var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.20f, 0.24f),
-                        new Color(0.62f, 0.48f, 0.30f), shader, hut.transform);
-                    walls.transform.localPosition = new Vector3(0, 0.10f, 0);
-
-                    var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.14f, 0.30f),
-                        new Color(0.45f, 0.30f, 0.16f), shader, hut.transform);
-                    roof.transform.localPosition = new Vector3(0, 0.26f, 0);
-                    roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
-
-                    // Flag pole
-                    var pole = CreatePropCube("FlagPole", new Vector3(0.03f, 0.55f, 0.03f),
-                        new Color(0.28f, 0.22f, 0.16f), shader);
-                    pole.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.27f, -0.25f);
-
-                    _baryoFlagObj = CreatePropCube("BaryoFlag", new Vector3(0.24f, 0.15f, 0.03f),
-                        new Color(0.8f, 0.8f, 0.8f), shader);
-                    _baryoFlagObj.transform.localPosition = new Vector3(0.54f, SurfaceHeight + 0.48f, -0.25f);
-                    _baryoFlagRenderer = _baryoFlagObj.GetComponent<MeshRenderer>();
-                    UpdateBaryoFlagVisual();
+                    BuildTieredBaryoProps(shader, rng);
                     break;
 
                 case TerrainType.Wasteland:
@@ -382,6 +370,147 @@ namespace Dangal.Grid
                 new Color(0.85f, 0.25f, 0.15f), shader);
             _trapObj.transform.localPosition = new Vector3(0.35f, SurfaceHeight + 0.04f, 0.35f);
             _trapObj.SetActive(false);
+        }
+
+        public void SetBaryoVariant(BaryoVariant variant)
+        {
+            BaryoStyle = variant;
+            if (Terrain == TerrainType.Baryo && _propsRoot != null)
+                BuildTerrainProps(DangalMaterials.GetLitTemplate().shader);
+        }
+
+        private void BuildTieredBaryoProps(Shader shader, System.Random rng)
+        {
+            // Deterministic default tier if not explicitly set to Waterside/Puerto
+            if (BaryoStyle == BaryoVariant.BarrioTier1)
+            {
+                int roll = rng.Next(100);
+                if (roll < 50) BaryoStyle = BaryoVariant.BarrioTier1;
+                else if (roll < 82) BaryoStyle = BaryoVariant.PuebloTier2;
+                else BaryoStyle = BaryoVariant.PoblacionTier3;
+            }
+
+            switch (BaryoStyle)
+            {
+                case BaryoVariant.PuebloTier2:
+                    BuildBahayKubo(shader, new Vector3(-0.34f, SurfaceHeight, 0.28f), 1.0f);
+                    BuildBahayKubo(shader, new Vector3(0.26f, SurfaceHeight, 0.34f), 0.85f);
+                    var plaza = CreatePropCube("StonePlaza", new Vector3(0.55f, 0.04f, 0.40f),
+                        new Color(0.58f, 0.55f, 0.48f), shader);
+                    plaza.transform.localPosition = new Vector3(-0.04f, SurfaceHeight + 0.02f, -0.05f);
+                    break;
+
+                case BaryoVariant.PoblacionTier3:
+                    // Colonial stucco church / municipio
+                    var church = CreatePropCube("MunicipioBody", new Vector3(0.36f, 0.28f, 0.44f),
+                        new Color(0.82f, 0.78f, 0.68f), shader);
+                    church.transform.localPosition = new Vector3(-0.28f, SurfaceHeight + 0.14f, 0.20f);
+                    var churchRoof = CreatePropCube("MunicipioRoof", new Vector3(0.40f, 0.08f, 0.48f),
+                        new Color(0.62f, 0.26f, 0.18f), shader);
+                    churchRoof.transform.localPosition = new Vector3(-0.28f, SurfaceHeight + 0.30f, 0.20f);
+                    var bellTower = CreatePropCube("BellTower", new Vector3(0.16f, 0.46f, 0.16f),
+                        new Color(0.86f, 0.82f, 0.72f), shader);
+                    bellTower.transform.localPosition = new Vector3(-0.12f, SurfaceHeight + 0.23f, 0.36f);
+                    BuildBahayKubo(shader, new Vector3(0.28f, SurfaceHeight, 0.25f), 0.8f);
+                    break;
+
+                case BaryoVariant.Waterside:
+                    BuildBahayKubo(shader, new Vector3(-0.28f, SurfaceHeight + 0.08f, 0.24f), 0.95f);
+                    var dock = CreatePropCube("TimberDock", new Vector3(0.42f, 0.05f, 0.22f),
+                        new Color(0.42f, 0.28f, 0.16f), shader);
+                    dock.transform.localPosition = new Vector3(0.18f, SurfaceHeight + 0.03f, -0.22f);
+                    break;
+
+                case BaryoVariant.Puerto:
+                    var pier = CreatePropCube("StonePier", new Vector3(0.64f, 0.09f, 0.32f),
+                        new Color(0.46f, 0.45f, 0.42f), shader);
+                    pier.transform.localPosition = new Vector3(0.05f, SurfaceHeight + 0.045f, -0.18f);
+                    var warehouse = CreatePropCube("PortWarehouse", new Vector3(0.36f, 0.22f, 0.28f),
+                        new Color(0.55f, 0.42f, 0.28f), shader);
+                    warehouse.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.11f, 0.24f);
+                    var wRoof = CreatePropCube("WarehouseRoof", new Vector3(0.40f, 0.07f, 0.32f),
+                        new Color(0.38f, 0.24f, 0.14f), shader);
+                    wRoof.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.24f, 0.24f);
+                    break;
+
+                default: // BarrioTier1
+                    BuildBahayKubo(shader, new Vector3(-0.34f, SurfaceHeight, 0.28f), 1.0f);
+                    break;
+            }
+
+            // Ownership Flag Pole + Banner
+            var pole = CreatePropCube("FlagPole", new Vector3(0.03f, 0.55f, 0.03f),
+                new Color(0.28f, 0.22f, 0.16f), shader);
+            pole.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.27f, -0.25f);
+
+            _baryoFlagObj = CreatePropCube("BaryoFlag", new Vector3(0.24f, 0.15f, 0.03f),
+                new Color(0.8f, 0.8f, 0.8f), shader);
+            _baryoFlagObj.transform.localPosition = new Vector3(0.54f, SurfaceHeight + 0.48f, -0.25f);
+            _baryoFlagRenderer = _baryoFlagObj.GetComponent<MeshRenderer>();
+            UpdateBaryoFlagVisual();
+        }
+
+        private void BuildBahayKubo(Shader shader, Vector3 pos, float scale)
+        {
+            var hut = new GameObject("BahayKubo");
+            hut.transform.SetParent(_propsRoot.transform, false);
+            hut.transform.localPosition = pos;
+            hut.transform.localScale = Vector3.one * scale;
+
+            var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.20f, 0.24f),
+                new Color(0.62f, 0.48f, 0.30f), shader, hut.transform);
+            walls.transform.localPosition = new Vector3(0, 0.10f, 0);
+
+            var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.14f, 0.30f),
+                new Color(0.45f, 0.30f, 0.16f), shader, hut.transform);
+            roof.transform.localPosition = new Vector3(0, 0.26f, 0);
+            roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
+        }
+
+        /// <summary>
+        /// Builds a distinct 3D Kampamento (HQ Fortification) model on this hex so HQs read as fortified strongholds.
+        /// </summary>
+        public void BuildKampamento3DModel(Faction owner, Shader shader = null)
+        {
+            if (_kampamentoObj != null) DestroyImmediate(_kampamentoObj);
+            if (shader == null) shader = DangalMaterials.GetLitTemplate().shader;
+
+            _kampamentoObj = new GameObject("Kampamento3D");
+            _kampamentoObj.transform.SetParent(transform, false);
+            _kampamentoObj.transform.localPosition = new Vector3(0, SurfaceHeight, 0);
+
+            Color factionColor = owner == Faction.Player1
+                ? new Color(0.78f, 0.16f, 0.16f)
+                : new Color(0.16f, 0.38f, 0.68f);
+
+            // Palisade / sandbag perimeter
+            Color timber = new Color(0.36f, 0.25f, 0.15f);
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = i * 90f;
+                var wall = CreatePropCube($"Palisade_{i}", new Vector3(0.78f, 0.14f, 0.08f), timber, shader, _kampamentoObj.transform);
+                wall.transform.localRotation = Quaternion.Euler(0, angle, 0);
+                wall.transform.localPosition = Quaternion.Euler(0, angle, 0) * new Vector3(0, 0.07f, 0.42f);
+            }
+
+            // Central Command Pavilion
+            var tent = CreatePropCube("CommandPavilion", new Vector3(0.46f, 0.28f, 0.38f),
+                new Color(0.72f, 0.66f, 0.54f), shader, _kampamentoObj.transform);
+            tent.transform.localPosition = new Vector3(-0.08f, 0.14f, 0.05f);
+
+            var tentRoof = CreatePropCube("PavilionRoof", new Vector3(0.52f, 0.12f, 0.44f),
+                factionColor, shader, _kampamentoObj.transform);
+            tentRoof.transform.localPosition = new Vector3(-0.08f, 0.32f, 0.05f);
+
+            // Watchtower & HQ Banner
+            var tower = CreatePropCube("Watchtower", new Vector3(0.18f, 0.48f, 0.18f), timber, shader, _kampamentoObj.transform);
+            tower.transform.localPosition = new Vector3(0.32f, 0.24f, -0.22f);
+
+            var pole = CreatePropCube("HQPole", new Vector3(0.03f, 0.65f, 0.03f), new Color(0.22f, 0.18f, 0.14f), shader, _kampamentoObj.transform);
+            pole.transform.localPosition = new Vector3(0.32f, 0.58f, -0.22f);
+
+            var banner = CreatePropCube("HQBanner", new Vector3(0.28f, 0.18f, 0.03f), factionColor, shader, _kampamentoObj.transform);
+            banner.transform.localPosition = new Vector3(0.46f, 0.80f, -0.22f);
         }
 
         private void UpdateBaryoFlagVisual()

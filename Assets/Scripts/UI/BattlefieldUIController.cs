@@ -32,6 +32,9 @@ namespace Dangal.UI
         private RecruitmentBarView _recruitBar;
         private DeckDiscardView _deckDiscard;
         private RoundTransitionAnimator _roundTransition;
+        private PixelMinimapView _minimap;
+        private bool _minimapVisible = true;
+        private bool _panelsCollapsed;
 
         private GameObject _revealOverlay;
         private Image _p1RevealImg;
@@ -347,7 +350,11 @@ namespace Dangal.UI
             int p2Baryos = Match.Grid.CountControlledBaryos(Faction.Player2);
             int availAp = f == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
 
-            _topHud?.Refresh(Match.CurrentRound, Match.CurrentPhase, p1Cp, p1Baryos, p2Cp, p2Baryos, availAp);
+            int troops = Match.GetAliveTroopCount(f);
+            int troopCap = Match.GetCurrentTroopCap();
+            _topHud?.Refresh(Match.CurrentRound, Match.CurrentPhase, p1Cp, p1Baryos, p2Cp, p2Baryos, availAp, troops, troopCap);
+            _topHud?.SetTideState(Match.StoryTutorial != null && Match.StoryTutorial.IsTideActive, Match.StoryTutorial != null ? Match.StoryTutorial.TidePercent : 0);
+            _minimap?.Refresh(Match.Grid, Match.Units);
 
             var w = Match.Weather.CurrentWeather;
             bool canRedraw = Match.CurrentPhase == MatchPhase.CommandAndWeather &&
@@ -442,6 +449,8 @@ namespace Dangal.UI
 
             Faction f = Match.ActivePlanningFaction;
             int cp = Match.Economy.GetCP(f);
+            int troops = Match.GetAliveTroopCount(f);
+            int troopCap = Match.GetCurrentTroopCap();
             _recruitBar?.Refresh(DangalDataRegistry.RecruitableUnits, cp, _pendingRecruitDef, captured =>
             {
                 if (_pendingRecruitDef == captured)
@@ -459,7 +468,7 @@ namespace Dangal.UI
                 }
                 RefreshRecruitmentBar();
                 RefreshDeckPanel();
-            });
+            }, f, troops, troopCap);
         }
 
         private void RefreshCardHand()
@@ -498,8 +507,13 @@ namespace Dangal.UI
                 if (canPlan && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                 {
                     Faction f = Match.ActivePlanningFaction;
-                    if (_selectedUnit.Definition.Type == UnitType.Lantaka && !_selectedUnit.IsLantakaSetUp)
-                        AddUtilityBtn("Setup Lantaka (1 AP)", ActionType.LantakaSetup, _selectedUnit.Coord, f);
+                    if (_selectedUnit.Definition.Type == UnitType.Lantaka)
+                    {
+                        if (!_selectedUnit.IsLantakaSetUp)
+                            AddUtilityBtn($"Deploy Lantaka (1 AP) [{_selectedUnit.PowderShotsRemaining}/2 Powder]", ActionType.LantakaSetup, _selectedUnit.Coord, f);
+                        else
+                            AddUtilityBtn($"Limber Lantaka (1 AP) [{_selectedUnit.PowderShotsRemaining}/2 Powder]", ActionType.LantakaLimber, _selectedUnit.Coord, f);
+                    }
 
                     var uTile = Match.Grid.GetTile(_selectedUnit.Coord);
                     if (uTile != null && uTile.Terrain == TerrainType.Baryo && uTile.OwnerFaction == f && _selectedUnit.AttritionTokens > 0)
@@ -583,7 +597,19 @@ namespace Dangal.UI
             _topHud = gameObject.AddComponent<TopHudView>();
             _topHud.Build(_canvas.transform,
                 onToggleGuide: () => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); },
+                onToggleMinimap: () => { _minimapVisible = !_minimapVisible; _minimap?.SetVisible(_minimapVisible); },
+                onTogglePanels: () =>
+                {
+                    _panelsCollapsed = !_panelsCollapsed;
+                    if (_weatherPanel != null) _weatherPanel.gameObject.SetActive(!_panelsCollapsed);
+                    if (_terrainInspector != null) _terrainInspector.gameObject.SetActive(!_panelsCollapsed);
+                    if (_commandPanel != null) _commandPanel.gameObject.SetActive(!_panelsCollapsed);
+                },
                 onMenu: () => SceneManager.LoadScene("MainMenu"));
+
+            _minimap = gameObject.AddComponent<PixelMinimapView>();
+            _minimap.Build(_canvas.transform);
+            _minimap.SetVisible(_minimapVisible);
 
             _weatherPanel = gameObject.AddComponent<WeatherPanelView>();
             _weatherPanel.Build(_canvas.transform, () => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));

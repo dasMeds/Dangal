@@ -39,6 +39,11 @@ namespace Dangal.Core
         }
 
         public static UnitDefinition GetUnit(UnitType type) => Units.Find(u => u.Type == type);
+        public static Sprite GetTeamUnitSprite(UnitType type, Faction owner)
+        {
+            string team = owner == Faction.Player2 ? "Blue" : "Red";
+            return Resources.Load<Sprite>($"Art/Units/{team}/{type}") ?? GetUnit(type)?.TokenSprite;
+        }
         public static CommanderDefinition GetCommander(CommanderType type) => Commanders.Find(c => c.Type == type);
         public static DiskarteCardDefinition GetDiskarte(DiskarteType type) => DiskarteCards.Find(d => d.Type == type);
         public static WeatherCardDefinition GetWeather(WeatherType type) => WeatherCards.Find(w => w.Type == type);

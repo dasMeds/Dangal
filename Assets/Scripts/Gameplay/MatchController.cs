@@ -35,6 +35,8 @@ namespace Dangal.Gameplay
         public CombatVFXController Vfx;
         public CardPlayVfx CardVfx;
         public TabletopCardStage3D CardStage3D;
+        public LivingWorldController LivingWorld;
+        public StoryTutorialController StoryTutorial;
 
         public GameBalanceConfig Config => DangalDataRegistry.BalanceConfig;
 
@@ -111,7 +113,18 @@ namespace Dangal.Gameplay
             {
                 CameraCtrl.ConfigureBounds(Grid.GetMapBounds());
                 CameraCtrl.ResetCameraImmediate();
+                if (CameraCtrl.TargetCamera != null && CameraCtrl.TargetCamera.GetComponent<PixelRenderPass>() == null)
+                    CameraCtrl.TargetCamera.gameObject.AddComponent<PixelRenderPass>();
             }
+            else if (Camera.main != null && Camera.main.GetComponent<PixelRenderPass>() == null)
+            {
+                Camera.main.gameObject.AddComponent<PixelRenderPass>();
+            }
+
+            if (LivingWorld == null)
+                LivingWorld = gameObject.GetComponent<LivingWorldController>() ?? gameObject.AddComponent<LivingWorldController>();
+            LivingWorld.Initialize(FindAnyObjectByType<Light>());
+            LivingWorld.ApplyRoundTimeOfDay(1);
 
             Units.ClearAllUnits();
             Economy.Initialize(GameConstants.StartingCp);
@@ -132,26 +145,42 @@ namespace Dangal.Gameplay
             }
             CardStage3D.Initialize(CameraCtrl != null && CameraCtrl.TargetCamera != null ? CameraCtrl.TargetCamera.transform : null, Grid.MapRadius, Grid.HexOuterRadius);
 
-            // Spawn Kampamentos
+            // Spawn Kampamentos + Heneral (Manual Starting Deployment before Round 1!)
             var hqDef = DangalDataRegistry.GetUnit(UnitType.Kampamento);
             Units.SpawnUnit(hqDef, Faction.Player1, Grid.Player1KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
             Units.SpawnUnit(hqDef, Faction.Player2, Grid.Player2KampamentoCoord, Grid, hqDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            Grid.GetTile(Grid.Player1KampamentoCoord)?.BuildKampamento3DModel(Faction.Player1);
+            Grid.GetTile(Grid.Player2KampamentoCoord)?.BuildKampamento3DModel(Faction.Player2);
 
-            // Spawn V1.1 Starting Army (Heneral, Sandatahan, Tiradores) from SimState
-            foreach (var su in SimState.Units)
-            {
-                var uDef = DangalDataRegistry.GetUnit(su.Type);
-                var coord = HexCoord.FromOffsetCoord(su.Coord);
-                Units.SpawnUnit(uDef, su.Owner, coord, Grid, uDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
-            }
+            var cmdDef = DangalDataRegistry.GetUnit(UnitType.CommandUnit);
+            var p1CmdHex = FindFirstOpenNeighbor(Grid.Player1KampamentoCoord);
+            var p2CmdHex = FindFirstOpenNeighbor(Grid.Player2KampamentoCoord);
+            Units.SpawnUnit(cmdDef, Faction.Player1, p1CmdHex, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+            Units.SpawnUnit(cmdDef, Faction.Player2, p2CmdHex, Grid, cmdDef.TokenSprite, DangalDataRegistry.CircleTokenSprite);
 
             CurrentRound = 1;
-            CurrentPhase = MatchPhase.CommandAndWeather;
+            CurrentPhase = MatchPhase.InitialDeployment;
             ActivePlanningFaction = Faction.Player1;
 
-            Log($"V1.1 Match started (14x13 = 182 hexes, seed {seed}). Starting Army placed. Plan AP & Diskarte!");
+            Log($"Match started (seed {seed}). Deploy your starting forces around Kampamento ({Economy.GetCP(Faction.Player1)} CP, Troop Cap {GameConstants.GetTroopCapForRound(1)}/8)!");
+            if (GameSessionConfig.StoryTutorialMode)
+            {
+                if (StoryTutorial == null)
+                    StoryTutorial = gameObject.GetComponent<StoryTutorialController>() ?? gameObject.AddComponent<StoryTutorialController>();
+                StoryTutorial.Initialize(this);
+            }
             OnStateChanged?.Invoke();
         }
+
+        public int GetAliveTroopCount(Faction faction)
+        {
+            int count = 0;
+            foreach (var u in Units.GetUnitsForFaction(faction))
+                if (!u.IsStructure) count++;
+            return count;
+        }
+
+        public int GetCurrentTroopCap() => GameConstants.GetTroopCapForRound(CurrentRound);
 
         public void ResetPlanningPreview()
         {
@@ -184,6 +213,12 @@ namespace Dangal.Gameplay
                 return false;
 
             bool isInitial = CurrentPhase == MatchPhase.InitialDeployment;
+            int cap = GetCurrentTroopCap();
+            if (GetAliveTroopCount(faction) >= cap)
+            {
+                Log($"Cannot deploy {def.DisplayName}: Troop cap {cap}/{GameConstants.MaxArmySize} reached!");
+                return false;
+            }
             var valid = Units.GetValidDeploymentHexes(def, faction, Grid, isInitial);
             if (!valid.Contains(coord)) return false;
             if (!Economy.SpendCP(faction, def.CpCost)) return false;
@@ -276,6 +311,8 @@ namespace Dangal.Gameplay
                 OnRoundTransition?.Invoke(CurrentRound, incMsg);
             }
 
+            LivingWorld?.ApplyRoundTimeOfDay(CurrentRound);
+            StoryTutorial?.OnRoundStarted(CurrentRound);
             SaveCurrentState();
             OnStateChanged?.Invoke();
         }
@@ -781,6 +818,21 @@ namespace Dangal.Gameplay
                     var target = Units.GetUnitAt(action.TargetCoord);
                     if (target == null) return;
 
+                    if (unit.Definition.Type == UnitType.Lantaka)
+                    {
+                        if (Weather.CurrentWeatherType == WeatherType.Bagyo)
+                        {
+                            Log($"Lantaka cannot fire: Wet Powder in Bagyo!");
+                            return;
+                        }
+                        if (unit.PowderShotsRemaining <= 0)
+                        {
+                            Log($"Lantaka cannot fire: Out of powder (0/2)! Resupply adjacent to Kampamento or Baryo.");
+                            return;
+                        }
+                        unit.PowderShotsRemaining--;
+                    }
+
                     bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
                     Vector3 attackerPos = unit.View != null ? unit.View.transform.position : Vector3.zero;
                     Vector3 targetPos = target.View != null ? target.View.transform.position : Vector3.zero;
@@ -857,7 +909,12 @@ namespace Dangal.Gameplay
 
                 case ActionType.LantakaSetup:
                     unit.IsLantakaSetUp = true;
-                    Log($"{unit.Definition.DisplayName} completed 1 AP Setup.");
+                    Log($"{unit.Definition.DisplayName} deployed & ready to fire ({unit.PowderShotsRemaining}/2 powder).");
+                    break;
+
+                case ActionType.LantakaLimber:
+                    unit.IsLantakaSetUp = false;
+                    Log($"{unit.Definition.DisplayName} limbered for movement.");
                     break;
 
                 case ActionType.InhinyeroBuildTrench:
@@ -1155,6 +1212,14 @@ namespace Dangal.Gameplay
             {
                 u.CannotMoveNextRound = false;
                 u.CannotReceiveApNextRound = false;
+                if (u.Definition.Type == UnitType.Lantaka && u.IsAlive && u.PowderShotsRemaining < GameConstants.LantakaMaxPowder)
+                {
+                    if (IsAdjacentToFriendlySupply(u))
+                    {
+                        u.PowderShotsRemaining = GameConstants.LantakaMaxPowder;
+                        Log($"{u.Owner} Lantaka resupplied powder ({GameConstants.LantakaMaxPowder}/{GameConstants.LantakaMaxPowder})!");
+                    }
+                }
             }
             Units.ResetAllRoundStates();
 
@@ -1181,6 +1246,24 @@ namespace Dangal.Gameplay
                 return true;
             }
             return false;
+        }
+
+        private bool IsAdjacentToFriendlySupply(UnitInstance unit)
+        {
+            foreach (var tile in Grid.GetNeighbors(unit.Coord))
+            {
+                if (tile != null && tile.Terrain == TerrainType.Baryo && tile.OwnerFaction == unit.Owner)
+                    return true;
+                var occ = tile != null ? Units.GetUnitAt(tile.Coord) : null;
+                if (occ != null && occ.Owner == unit.Owner && occ.Definition.Type == UnitType.Kampamento)
+                    return true;
+            }
+            return false;
+        }
+
+        public void TriggerStoryEnd(Faction winner, VictoryType reason)
+        {
+            EndMatch(winner, reason);
         }
 
         private void EndMatch(Faction winner, VictoryType reason)
@@ -1238,7 +1321,7 @@ namespace Dangal.Gameplay
             return null;
         }
 
-        private void Log(string msg)
+        public void Log(string msg)
         {
             _combatLog.Add($"[R{CurrentRound}] {msg}");
             if (_combatLog.Count > 40) _combatLog.RemoveAt(0);

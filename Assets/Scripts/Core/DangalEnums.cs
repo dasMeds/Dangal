@@ -131,6 +131,7 @@ namespace Dangal.Core
         Move,
         Attack,
         LantakaSetup,
+        LantakaLimber,
         InhinyeroBuildTrench,
         InhinyeroDestroyTrench,
         InhinyeroBuildBridge,
