@@ -113,12 +113,6 @@ namespace Dangal.Gameplay
             {
                 CameraCtrl.ConfigureBounds(Grid.GetMapBounds());
                 CameraCtrl.ResetCameraImmediate();
-                if (CameraCtrl.TargetCamera != null && CameraCtrl.TargetCamera.GetComponent<PixelRenderPass>() == null)
-                    CameraCtrl.TargetCamera.gameObject.AddComponent<PixelRenderPass>();
-            }
-            else if (Camera.main != null && Camera.main.GetComponent<PixelRenderPass>() == null)
-            {
-                Camera.main.gameObject.AddComponent<PixelRenderPass>();
             }
 
             if (LivingWorld == null)
