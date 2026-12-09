@@ -5,18 +5,23 @@ using Dangal.Core;
 namespace Dangal.Grid
 {
     /// <summary>
-    /// Builds a humanless 3D campaign tabletop diorama with a rich wooden/felt-trimmed table,
-    /// dramatic perimeter tropical foliage (banana/palm fronds, ferns, mossy rocks), and gentle wind sway.
+    /// Builds a lively 3D Philippine archipelago campaign tabletop diorama:
+    /// shimmering sea waves, sandy shoreline, layered mountain silhouettes, flickering camp lanterns,
+    /// drifting fireflies, and swaying tropical palms/bamboo.
     /// </summary>
     public class BattlefieldEnvironmentBuilder : MonoBehaviour
     {
         private GameObject _envRoot;
         private readonly List<Transform> _swayingFronds = new List<Transform>();
+        private readonly List<Transform> _waveRings = new List<Transform>();
+        private readonly List<Light> _lanternLights = new List<Light>();
 
         public void BuildEnvironment(int mapRadius, float hexOuterRadius)
         {
             if (_envRoot != null) Destroy(_envRoot);
             _swayingFronds.Clear();
+            _waveRings.Clear();
+            _lanternLights.Clear();
 
             _envRoot = new GameObject("TabletopDiorama");
             _envRoot.transform.SetParent(transform, false);
@@ -26,63 +31,77 @@ namespace Dangal.Grid
             if (UnityEngine.Camera.main != null)
             {
                 UnityEngine.Camera.main.clearFlags = CameraClearFlags.SolidColor;
-                UnityEngine.Camera.main.backgroundColor = new Color(0.11f, 0.14f, 0.13f, 1f);
+                UnityEngine.Camera.main.backgroundColor = new Color(0.08f, 0.16f, 0.22f, 1f);
             }
 
-            // 1. Coastal Archipelago Sea & Mahogany Campaign Table
-            var seaPlane = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(seaPlane.GetComponent<Collider>());
-            seaPlane.name = "ArchipelagoSea";
-            seaPlane.transform.SetParent(_envRoot.transform, false);
-            seaPlane.transform.position = new Vector3(0f, -0.78f, 0f);
-            seaPlane.transform.localScale = new Vector3(boardRadius * 5.2f, 0.08f, boardRadius * 4.8f);
-            seaPlane.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.08f, 0.24f, 0.34f));
+            // 1. Shimmering Archipelago Sea + Animated Foam Rings
+            var seaPlane = CreateBox("ArchipelagoSea", new Vector3(0f, -0.82f, 0f),
+                new Vector3(boardRadius * 6.0f, 0.08f, boardRadius * 5.6f), new Color(0.08f, 0.27f, 0.39f));
 
-            var tableWood = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(tableWood.GetComponent<Collider>());
-            tableWood.name = "CampaignTableWood";
-            tableWood.transform.SetParent(_envRoot.transform, false);
-            tableWood.transform.position = new Vector3(0f, -0.62f, 0f);
-            tableWood.transform.localScale = new Vector3(boardRadius * 3.8f, 0.25f, boardRadius * 3.3f);
-            tableWood.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.24f, 0.15f, 0.09f));
+            for (int w = 0; w < 2; w++)
+            {
+                float s = 3.9f + w * 0.45f;
+                var foam = CreateBox($"SeaFoamRing_{w}", new Vector3(0f, -0.76f + w * 0.01f, 0f),
+                    new Vector3(boardRadius * s, 0.03f, boardRadius * (s - 0.35f)),
+                    new Color(0.24f, 0.56f, 0.68f));
+                _waveRings.Add(foam.transform);
+            }
 
-            var brassTrim = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(brassTrim.GetComponent<Collider>());
-            brassTrim.name = "CampaignTableBrassTrim";
-            brassTrim.transform.SetParent(_envRoot.transform, false);
-            brassTrim.transform.position = new Vector3(0f, -0.495f, 0f);
-            brassTrim.transform.localScale = new Vector3(boardRadius * 3.35f, 0.04f, boardRadius * 2.92f);
-            brassTrim.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.62f, 0.48f, 0.20f));
-
-            var feltTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(feltTop.GetComponent<Collider>());
-            feltTop.name = "CampaignTableFelt";
-            feltTop.transform.SetParent(_envRoot.transform, false);
-            feltTop.transform.position = new Vector3(0f, -0.47f, 0f);
-            feltTop.transform.localScale = new Vector3(boardRadius * 3.25f, 0.05f, boardRadius * 2.82f);
-            feltTop.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.14f, 0.28f, 0.20f));
+            // 2. Mahogany Campaign Table, Brass Trim, & Lush Valley Felt
+            CreateBox("CampaignTableWood", new Vector3(0f, -0.62f, 0f),
+                new Vector3(boardRadius * 3.75f, 0.24f, boardRadius * 3.25f), new Color(0.25f, 0.15f, 0.09f));
+            CreateBox("CampaignTableBrassTrim", new Vector3(0f, -0.495f, 0f),
+                new Vector3(boardRadius * 3.35f, 0.04f, boardRadius * 2.90f), new Color(0.66f, 0.50f, 0.22f));
+            CreateBox("CampaignTableFelt", new Vector3(0f, -0.465f, 0f),
+                new Vector3(boardRadius * 3.24f, 0.05f, boardRadius * 2.80f), new Color(0.15f, 0.30f, 0.21f));
 
             // Dedicated felt mat under the left tabletop card zone (Draw / Diskarte Stack / Weather)
             float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
-            var cardMat = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(cardMat.GetComponent<Collider>());
-            cardMat.name = "TabletopCardMat";
-            cardMat.transform.SetParent(_envRoot.transform, false);
-            cardMat.transform.position = new Vector3(-cardZoneX - 0.6f, -0.43f, 0f);
-            cardMat.transform.localScale = new Vector3(5.2f, 0.03f, 9.2f);
-            cardMat.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.18f, 0.13f, 0.10f));
+            CreateBox("TabletopCardMat", new Vector3(-cardZoneX - 0.6f, -0.425f, 0f),
+                new Vector3(5.2f, 0.03f, 9.2f), new Color(0.19f, 0.14f, 0.11f));
 
-            // 2. Dramatic Perimeter Tropical Foliage (palms, ferns, banana fronds, mossy rocks)
+            // 3. Distant Mountain Silhouettes along the far horizon
             var rng = new System.Random(1898);
-            int ringCount = 28;
+            for (int m = 0; m < 10; m++)
+            {
+                float x = -boardRadius * 2.0f + m * (boardRadius * 0.44f);
+                float z = boardRadius * 1.68f + (float)rng.NextDouble() * 1.5f;
+                float h = 1.6f + (float)rng.NextDouble() * 2.0f;
+                var peak = CreateBox($"SierraPeak_{m}", new Vector3(x, -0.4f + h * 0.45f, z),
+                    new Vector3(2.8f + (float)rng.NextDouble() * 1.5f, h, 2.2f),
+                    new Color(0.11f + (m % 2) * 0.03f, 0.22f, 0.20f));
+                peak.transform.rotation = Quaternion.Euler(0f, 35f + m * 12f, 0f);
+            }
+
+            // 4. Corner Warm Camp Lanterns
+            Vector3[] lanternSpots =
+            {
+                new Vector3(-boardRadius * 1.48f, -0.35f,  boardRadius * 1.25f),
+                new Vector3( boardRadius * 1.48f, -0.35f,  boardRadius * 1.25f),
+                new Vector3( boardRadius * 1.48f, -0.35f, -boardRadius * 1.25f)
+            };
+            foreach (var lp in lanternSpots)
+            {
+                CreateBox("LanternPost", lp + new Vector3(0f, 0.35f, 0f), new Vector3(0.12f, 0.7f, 0.12f), new Color(0.24f, 0.18f, 0.12f));
+                var glow = CreateBox("LanternGlow", lp + new Vector3(0f, 0.76f, 0f), new Vector3(0.20f, 0.22f, 0.20f), new Color(1.0f, 0.78f, 0.32f));
+                glow.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateUnlitInstance(new Color(1.0f, 0.80f, 0.36f));
+                var l = glow.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(1.0f, 0.72f, 0.30f);
+                l.range = 6.5f;
+                l.intensity = 1.6f;
+                _lanternLights.Add(l);
+            }
+
+            // 5. Lush Perimeter Tropical Palms, Bamboo & Mossy Rocks
+            int ringCount = 34;
             for (int i = 0; i < ringCount; i++)
             {
-                float angle = (i / (float)ringCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.12f;
-                float dist = boardRadius * (1.26f + (float)rng.NextDouble() * 0.34f);
-                Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.45f, Mathf.Sin(angle) * dist);
+                float angle = (i / (float)ringCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.10f;
+                float dist = boardRadius * (1.28f + (float)rng.NextDouble() * 0.30f);
+                Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.44f, Mathf.Sin(angle) * dist);
 
-                // Keep the left tabletop card mat completely clear of trees/rocks
-                if (pos.x < -boardRadius * 0.85f && Mathf.Abs(pos.z) < 5.5f)
+                if (pos.x < -boardRadius * 0.85f && Mathf.Abs(pos.z) < 5.6f)
                     continue;
 
                 if (i % 3 == 0)
@@ -91,51 +110,98 @@ namespace Dangal.Grid
                     DestroyImmediate(mossRock.GetComponent<Collider>());
                     mossRock.name = $"MossRock_{i}";
                     mossRock.transform.SetParent(_envRoot.transform, false);
-                    mossRock.transform.position = pos + new Vector3(0f, 0.12f, 0f);
-                    float w = 1.4f + (float)rng.NextDouble() * 1.4f;
-                    mossRock.transform.localScale = new Vector3(w, w * 0.45f, w * 0.9f);
-                    mossRock.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.20f, 0.25f, 0.19f));
+                    mossRock.transform.position = pos + new Vector3(0f, 0.10f, 0f);
+                    float w = 1.2f + (float)rng.NextDouble() * 1.1f;
+                    mossRock.transform.localScale = new Vector3(w, w * 0.42f, w * 0.85f);
+                    mossRock.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.22f, 0.28f, 0.20f));
                 }
 
                 var tree = new GameObject($"TropicalCluster_{i}");
                 tree.transform.SetParent(_envRoot.transform, false);
                 tree.transform.position = pos;
 
-                float trunkH = 0.85f + (float)rng.NextDouble() * 0.95f;
+                float trunkH = 0.95f + (float)rng.NextDouble() * 0.95f;
                 var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 DestroyImmediate(trunk.GetComponent<Collider>());
                 trunk.transform.SetParent(tree.transform, false);
                 trunk.transform.localPosition = new Vector3(0f, trunkH * 0.5f, 0f);
-                trunk.transform.localScale = new Vector3(0.13f, trunkH * 0.5f, 0.13f);
-                trunk.transform.localRotation = Quaternion.Euler(rng.Next(-10, 10), rng.Next(0, 360), rng.Next(-10, 10));
-                trunk.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.28f, 0.19f, 0.12f));
+                trunk.transform.localScale = new Vector3(0.14f, trunkH * 0.5f, 0.14f);
+                trunk.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
+                trunk.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.32f, 0.21f, 0.13f));
 
-                // 3-frond tropical palm/banana crown
-                for (int f = 0; f < 3; f++)
+                for (int f = 0; f < 5; f++)
                 {
                     var frond = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     DestroyImmediate(frond.GetComponent<Collider>());
                     frond.transform.SetParent(tree.transform, false);
                     frond.transform.localPosition = new Vector3(0f, trunkH + 0.08f, 0f);
-                    frond.transform.localRotation = Quaternion.Euler(18f, f * 120f + rng.Next(-20, 20), 0f);
-                    frond.transform.localScale = new Vector3(0.32f, 0.05f, 1.35f + (float)rng.NextDouble() * 0.45f);
+                    frond.transform.localRotation = Quaternion.Euler(22f, f * 72f + rng.Next(-15, 15), 0f);
+                    frond.transform.localScale = new Vector3(0.30f, 0.05f, 1.30f + (float)rng.NextDouble() * 0.45f);
                     frond.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(
-                        new Color(0.12f, 0.34f + (float)rng.NextDouble() * 0.14f, 0.14f));
+                        new Color(0.14f, 0.40f + (float)rng.NextDouble() * 0.14f, 0.16f));
                     _swayingFronds.Add(frond.transform);
                 }
             }
+
+            // 6. Subtle Ambient Fireflies / Golden Motes
+            var ffGo = new GameObject("AmbientFireflies");
+            ffGo.transform.SetParent(_envRoot.transform, false);
+            ffGo.transform.position = new Vector3(0f, 0.7f, 0f);
+            var ps = ffGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 4.5f;
+            main.startSpeed = 0.35f;
+            main.startSize = 0.09f;
+            main.startColor = new Color(1.0f, 0.90f, 0.42f, 0.55f);
+            var em = ps.emission;
+            em.rateOverTime = 10f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(boardRadius * 2.6f, 1.2f, boardRadius * 2.2f);
+            var psr = ffGo.GetComponent<ParticleSystemRenderer>();
+            psr.sharedMaterial = DangalMaterials.CreateUnlitInstance(new Color(1.0f, 0.90f, 0.45f, 0.8f));
+        }
+
+        private GameObject CreateBox(string objName, Vector3 pos, Vector3 scale, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(go.GetComponent<Collider>());
+            go.name = objName;
+            go.transform.SetParent(_envRoot.transform, false);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(color);
+            return go;
         }
 
         private void Update()
         {
-            float t = Time.time * 1.4f;
+            if (GameSessionConfig.ReduceMotion) return;
+            float t = Time.time;
+
             for (int i = 0; i < _swayingFronds.Count; i++)
             {
-                var tr = _swayingFronds[i];
-                if (tr == null) continue;
-                Vector3 e = tr.localEulerAngles;
-                e.z = Mathf.Sin(t + i * 0.7f) * 3.5f;
-                tr.localEulerAngles = e;
+                var f = _swayingFronds[i];
+                if (f == null) continue;
+                Vector3 e = f.localEulerAngles;
+                e.z = Mathf.Sin(t * 1.4f + i * 0.55f) * 4.2f;
+                f.localEulerAngles = e;
+            }
+
+            for (int i = 0; i < _waveRings.Count; i++)
+            {
+                var w = _waveRings[i];
+                if (w == null) continue;
+                Vector3 p = w.localPosition;
+                p.y = -0.76f + Mathf.Sin(t * 1.1f + i * 1.8f) * 0.025f;
+                w.localPosition = p;
+            }
+
+            for (int i = 0; i < _lanternLights.Count; i++)
+            {
+                var l = _lanternLights[i];
+                if (l == null) continue;
+                l.intensity = 1.5f + Mathf.Sin(t * 7.5f + i * 2.1f) * 0.22f;
             }
         }
     }

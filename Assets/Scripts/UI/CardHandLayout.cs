@@ -30,8 +30,8 @@ namespace Dangal.UI
 
         public void Build(Transform canvasTransform)
         {
-            var bar = PixelUITheme.CreatePixelPanel("CardHandTray", canvasTransform, new Color(0.08f, 0.06f, 0.05f, 0.78f), PixelUITheme.GoldTrim,
-                new Vector2(0.15f, 0), new Vector2(0.80f, 0), new Vector2(0, 6), new Vector2(0, 214));
+            var bar = PixelUITheme.CreatePixelPanel("CardHandTray", canvasTransform, new Color(0.08f, 0.06f, 0.05f, 0.80f), PixelUITheme.GoldTrim,
+                new Vector2(0.14f, 0), new Vector2(1f, 0), new Vector2(0, 6), new Vector2(-364, 214));
             _container = bar.GetComponent<RectTransform>();
             bar.SetActive(false);
         }
@@ -86,14 +86,14 @@ namespace Dangal.UI
         private void CreateCardButton(int idx, int total, string title, int initiative, Sprite artwork, string desc, bool selected, Action onClick)
         {
             float t = total == 1 ? 0f : (idx / (float)(total - 1)) * 2f - 1f;
-            float spacing = total <= 1 ? 0f : Mathf.Min(122f, 760f / (total - 1));
-            Vector2 basePos = new Vector2(t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 6f - 2f);
-            float baseAngle = -t * 3.5f;
+            float spacing = total <= 1 ? 0f : Mathf.Min(112f, 650f / (total - 1));
+            Vector2 basePos = new Vector2(t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 5f - 2f);
+            float baseAngle = -t * 3.0f;
 
             var cardGo = PixelUITheme.CreatePixelPanel($"HandCard_{idx}", _container, PixelUITheme.PlaqueDark,
                 selected ? PixelUITheme.GoldSoft : PixelUITheme.GoldTrim,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                basePos - new Vector2(68, 93), basePos + new Vector2(68, 93));
+                basePos - new Vector2(64, 88), basePos + new Vector2(64, 88));
 
             var rt = cardGo.GetComponent<RectTransform>();
             rt.anchoredPosition = basePos;
@@ -124,8 +124,11 @@ namespace Dangal.UI
             }
 
             var initBadge = PixelUITheme.CreatePixelPanel("InitBadge", cardGo.transform, PixelUITheme.CrimsonBtn, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(3, -24), new Vector2(30, -3));
-            PixelUITheme.CreatePixelText("Init", initBadge.transform, $"<b>{initiative}</b>", 11f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(3, -27), new Vector2(38, -3));
+            var initTxt = PixelUITheme.CreatePixelText("Init", initBadge.transform, $"<b>{initiative}</b>", 12f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+            initTxt.rectTransform.offsetMin = new Vector2(2, 1);
+            initTxt.rectTransform.offsetMax = new Vector2(-2, -1);
+            initTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
             var nameTxt = PixelUITheme.CreatePixelText("Name", cardGo.transform, $"<b>{title}</b>", 9.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
             nameTxt.rectTransform.anchorMin = new Vector2(0, 0);

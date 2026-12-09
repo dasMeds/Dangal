@@ -36,7 +36,7 @@ namespace Dangal.Tests.EditMode
             var scenario = StoryScenarioAsset.CreateDefaultRuntime();
             Assert.AreEqual("Ang Huling Pulong", scenario.ScenarioTitle);
             Assert.AreEqual(8, scenario.TideStartRound);
-            Assert.AreEqual("Defeat — but not for nothing", scenario.EpilogueOutcomeTitle);
+            Assert.AreEqual("Victory — The Valley Holds!", scenario.EpilogueOutcomeTitle);
             Assert.AreEqual(7, scenario.Cutscenes.Count);
 
             foreach (var beat in scenario.Cutscenes)

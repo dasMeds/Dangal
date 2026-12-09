@@ -40,7 +40,7 @@ namespace Dangal.Gameplay
         public string ScenarioTitle = "Ang Huling Pulong";
         public int TideStartRound = 8;
         public int TideStepPerRound = 25;
-        public string EpilogueOutcomeTitle = "Defeat — but not for nothing";
+        public string EpilogueOutcomeTitle = "Victory — The Valley Holds!";
 
         public List<StoryCutsceneBeat> Cutscenes = new List<StoryCutsceneBeat>();
         public List<StoryHintBeat> Hints = new List<StoryHintBeat>();
@@ -55,7 +55,7 @@ namespace Dangal.Gameplay
             asset.ScenarioTitle = "Ang Huling Pulong";
             asset.TideStartRound = 8;
             asset.TideStepPerRound = 25;
-            asset.EpilogueOutcomeTitle = "Defeat — but not for nothing";
+            asset.EpilogueOutcomeTitle = "Victory — The Valley Holds!";
 
             asset.Cutscenes = new List<StoryCutsceneBeat>
             {
@@ -137,18 +137,18 @@ namespace Dangal.Gameplay
                         new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Stand fast. Spend your last powder with pride.", PortraitCommander = CommanderType.AngSupremo }
                     }
                 },
-                // 7. Epilogue (Tide 100%)
+                // 7. Victory Epilogue
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_7_epilogue",
-                    Title = "VII. DEFEAT — BUT NOT FOR NOTHING",
+                    Title = "VII. VICTORY — THE VALLEY HOLDS!",
                     TriggerOnTideFull = true,
                     TriggerRound = 12,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Newcomer Colonel", Text = "The valley is ours — yet the hills are empty. They slipped past the cordon before dawn.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "Remember this meeting, child. We lost the shore, yes — defeat, but not for nothing.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "The spark lives on in the mountains. Ang laban ay nagpapatuloy.", PortraitCommander = CommanderType.AngSupremo }
+                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Their flagship is turning back! The enemy lines at the pier have broken!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "You listened, planned, and held the valley together. The people are safe.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Well fought, Commander! Mabuhay ang Kalayaan!", PortraitCommander = CommanderType.AngSupremo }
                     }
                 }
             };

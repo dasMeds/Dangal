@@ -108,7 +108,7 @@ namespace Dangal.UI
             nrt.offsetMin = nrt.offsetMax = Vector2.zero;
             _nextBtn.onClick.AddListener(() => { _pageIndex = Mathf.Min(_pages.Length - 1, _pageIndex + 1); RefreshPage(); });
 
-            var practiceBtn = UITheme.CreateStyledButton("PracticeBtn", canvas.transform, "START PRACTICE MATCH (WITH GUIDE)", new Color(0.18f, 0.52f, 0.28f), 17);
+            var practiceBtn = UITheme.CreateStyledButton("PracticeBtn", canvas.transform, "START GUIDED TUTORIAL MATCH", new Color(0.18f, 0.52f, 0.28f), 17);
             var pracRt = practiceBtn.GetComponent<RectTransform>();
             pracRt.anchorMin = new Vector2(0.14f, 0.04f);
             pracRt.anchorMax = new Vector2(0.54f, 0.12f);
@@ -116,7 +116,10 @@ namespace Dangal.UI
             practiceBtn.onClick.AddListener(() =>
             {
                 GameSessionConfig.Mode = GameMode.SinglePlayerAI;
+                GameSessionConfig.Player1Commander = CommanderType.AngSupremo;
+                GameSessionConfig.Player2Commander = CommanderType.AngHeneral;
                 GameSessionConfig.ShowTutorialGuide = true;
+                GameSessionConfig.StoryTutorialMode = true;
                 SceneManager.LoadScene("Battlefield");
             });
 

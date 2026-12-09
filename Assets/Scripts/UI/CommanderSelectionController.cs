@@ -133,7 +133,7 @@ namespace Dangal.UI
             lrt.anchorMin = new Vector2(0.82f, 0.06f);
             lrt.anchorMax = new Vector2(0.95f, 0.21f);
             lrt.offsetMin = lrt.offsetMax = Vector2.zero;
-            launchBtn.onClick.AddListener(() => SceneManager.LoadScene("Battlefield"));
+            launchBtn.onClick.AddListener(() => { GameSessionConfig.StoryTutorialMode = false; SceneManager.LoadScene("Battlefield"); });
 
             RefreshSummary();
         }
