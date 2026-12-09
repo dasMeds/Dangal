@@ -29,6 +29,8 @@ namespace Dangal.Cards
         private readonly Dictionary<Faction, List<DiskarteCardDefinition>> _hands = new Dictionary<Faction, List<DiskarteCardDefinition>>();
         private readonly Dictionary<Faction, bool> _signatureUsed = new Dictionary<Faction, bool>();
 
+        public IReadOnlyList<DiskarteCardDefinition> DiscardPile => _discard;
+
         public void InitializeDecks(List<DiskarteCardDefinition> allCards, int startingHandSize)
         {
             _deck.Clear();

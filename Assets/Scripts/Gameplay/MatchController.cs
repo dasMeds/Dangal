@@ -1333,7 +1333,8 @@ namespace Dangal.Gameplay
                 Cards.DeckCount,
                 Cards.TopDiscard,
                 Weather.CurrentWeather,
-                showLocks);
+                showLocks,
+                Cards.DiscardPile);
         }
     }
 }

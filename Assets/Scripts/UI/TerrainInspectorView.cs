@@ -106,7 +106,7 @@ namespace Dangal.UI
                 if (_headerText != null) _headerText.text = "<b>UNIT & TERRAIN INFO</b>";
                 if (_iconImage != null)
                 {
-                    _iconImage.sprite = d.TokenSprite;
+                    _iconImage.sprite = DangalDataRegistry.GetTeamUnitSprite(d.Type, unit.Owner) ?? d.TokenSprite;
                     _iconImage.color = Color.white;
                 }
                 if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=13>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
@@ -166,6 +166,70 @@ namespace Dangal.UI
         {
             if (_titleText != null) _titleText.text = $"<b>{header}</b>";
             if (_statsText != null) _statsText.text = $"<color=#FFE070>{forecastFormula}</color>";
+        }
+
+        public void ShowRecruitDetails(UnitDefinition def, Faction owner)
+        {
+            if (def == null) return;
+            if (_headerText != null) _headerText.text = "<b>TROOP DETAILS</b>";
+            if (_iconImage != null)
+            {
+                _iconImage.sprite = DangalDataRegistry.GetTeamUnitSprite(def.Type, owner) ?? def.TokenSprite;
+                _iconImage.color = Color.white;
+            }
+            if (_titleText != null)
+                _titleText.text = $"<b>{def.DisplayName}</b>\n<size=12.5>{def.CpCost} CP | {def.Class}</size>";
+
+            if (_barsRoot != null) _barsRoot.SetActive(true);
+            _hpBar?.SetValue(def.MaxHp, def.MaxHp, new Color(0.24f, 0.78f, 0.30f));
+            _attrBar?.SetValue(0, 2, new Color(0.90f, 0.30f, 0.18f));
+            _moveBar?.SetValue(def.Move, 4, new Color(0.22f, 0.62f, 0.94f), def.Move.ToString());
+            _rngBar?.SetValue(def.Range, 4, new Color(0.94f, 0.74f, 0.20f), def.Range.ToString());
+            _dmgBar?.SetValue(def.BaseDamage, 4, new Color(0.84f, 0.22f, 0.28f), def.BaseDamage.ToString());
+
+            if (_statsText != null)
+            {
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -218);
+                _statsText.text = $"<size=12.5>{def.SpecialAbilityDescription}</size>\n<color=#55EE77>Click a GREEN hex to deploy (right-click to cancel).</color>";
+            }
+        }
+
+        public void ShowDiskarteDetails(Dangal.Cards.DiskarteCardDefinition card)
+        {
+            if (card == null) return;
+            if (_headerText != null) _headerText.text = "<b>DISKARTE CARD DETAILS</b>";
+            if (_iconImage != null)
+            {
+                _iconImage.sprite = card.ArtworkSprite;
+                _iconImage.color = Color.white;
+            }
+            if (_titleText != null)
+                _titleText.text = $"<b>{card.CardName}</b>\n<size=12.5>Init {card.Initiative} | {card.Category}</size>";
+            if (_barsRoot != null) _barsRoot.SetActive(false);
+            if (_statsText != null)
+            {
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                _statsText.text = $"{card.EffectDescription}\n\n<color=#F5C451>Click USE THIS CARD below (or click the card again) to lock it in.</color>";
+            }
+        }
+
+        public void ShowSignatureDetails(Dangal.Cards.CommanderDefinition cmd)
+        {
+            if (cmd == null) return;
+            if (_headerText != null) _headerText.text = "<b>SIGNATURE CARD DETAILS</b>";
+            if (_iconImage != null)
+            {
+                _iconImage.sprite = cmd.ArtworkSprite;
+                _iconImage.color = Color.white;
+            }
+            if (_titleText != null)
+                _titleText.text = $"<b>{cmd.SignatureCardName}</b>\n<size=12.5>Init {cmd.SignatureInitiative} | {cmd.CommanderName}</size>";
+            if (_barsRoot != null) _barsRoot.SetActive(false);
+            if (_statsText != null)
+            {
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                _statsText.text = $"{cmd.SignatureDescription}\n\n<color=#F5C451>Click USE THIS CARD below (or click the card again) to lock it in.</color>";
+            }
         }
 
         private static Color GetTerrainSwatch(TerrainType t) => t switch

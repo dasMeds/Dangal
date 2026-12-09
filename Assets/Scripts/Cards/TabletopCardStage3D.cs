@@ -15,6 +15,7 @@ namespace Dangal.Cards
         private Transform _handFanRoot;
         private Transform _opponentFanRoot;
         private Transform _drawDeckObj;
+        private Transform _discardBase;
         private MeshRenderer _discardTopRenderer;
         private MeshRenderer _weatherCardRenderer;
         private Transform _p1LockSlot;
@@ -23,6 +24,7 @@ namespace Dangal.Cards
         private readonly List<GameObject> _playerFanCards = new List<GameObject>();
         private readonly List<Vector3> _playerFanBasePos = new List<Vector3>();
         private readonly List<GameObject> _opponentFanCards = new List<GameObject>();
+        private readonly List<GameObject> _discardStackCards = new List<GameObject>();
         private Material _cardBackMat;
 
         public void Initialize(Transform cameraTransform, int mapRadius, float hexOuterRadius)
@@ -40,21 +42,21 @@ namespace Dangal.Cards
                 _handFanRoot.localRotation = Quaternion.Euler(-12f, 0f, 0f);
             }
 
-            float tableX = (mapRadius + 1.9f) * hexOuterRadius * 1.55f;
+            float tableX = Mathf.Max(11.8f, (mapRadius + 2.2f) * hexOuterRadius * 1.65f);
 
-            // 2. Physical 3D Draw Deck & Discard Pile on the right side of the tabletop
-            _drawDeckObj = Create3DCardStack("TableDrawDeck", new Vector3(-tableX, -0.32f, -1.2f), new Color(0.32f, 0.12f, 0.11f));
-            var discardStack = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.34f, 1.2f), new Color(0.22f, 0.20f, 0.18f));
-            _discardTopRenderer = CreateCardFaceQuad("DiscardFace", discardStack, null);
+            // 2. Physical 3D Draw Deck, 3D-Stacked Diskarte Pile, & Active Weather Card on the open tabletop mat
+            _drawDeckObj = Create3DCardStack("TableDrawDeck", new Vector3(-tableX, -0.32f, -2.0f), new Color(0.32f, 0.12f, 0.11f));
+            _discardBase = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.38f, 0.0f), new Color(0.22f, 0.20f, 0.18f));
+            _discardTopRenderer = CreateCardFaceQuad("DiscardFace", _discardBase, null);
 
-            // 3. Active Weather Card on the left side of the tabletop
-            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(tableX, -0.34f, 0f), new Color(0.20f, 0.22f, 0.24f));
+            // 3. Active Weather Card placed alongside the Diskarte stack on the open tabletop mat
+            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.32f, 2.0f), new Color(0.20f, 0.22f, 0.24f));
             weatherBase.localScale = new Vector3(1.15f, 0.08f, 1.55f);
             _weatherCardRenderer = CreateCardFaceQuad("WeatherFace", weatherBase, null);
 
-            // 4. Simultaneous Lock-In & Reveal 3D Card Slots
-            _p1LockSlot = Create3DCardStack("P1LockInSlot3D", new Vector3(-tableX * 0.65f, -0.35f, -2.8f), new Color(0.35f, 0.14f, 0.14f));
-            _p2LockSlot = Create3DCardStack("P2LockInSlot3D", new Vector3(tableX * 0.65f, -0.35f, 2.8f), new Color(0.14f, 0.24f, 0.42f));
+            // 4. Simultaneous Lock-In & Reveal 3D Card Slots beside the tabletop mat
+            _p1LockSlot = Create3DCardStack("P1LockInSlot3D", new Vector3(-tableX - 1.55f, -0.32f, -1.0f), new Color(0.35f, 0.14f, 0.14f));
+            _p2LockSlot = Create3DCardStack("P2LockInSlot3D", new Vector3(-tableX - 1.55f, -0.32f, 1.0f), new Color(0.14f, 0.24f, 0.42f));
             _p1LockSlot.gameObject.SetActive(false);
             _p2LockSlot.gameObject.SetActive(false);
 
@@ -71,7 +73,8 @@ namespace Dangal.Cards
             int deckCount,
             DiskarteCardDefinition topDiscard,
             WeatherCardDefinition activeWeather,
-            bool showLockSlots)
+            bool showLockSlots,
+            IReadOnlyList<DiskarteCardDefinition> discardPile = null)
         {
             // Rebuild player 3D fanned hand arc
             foreach (var c in _playerFanCards) if (c != null) Destroy(c);
@@ -131,7 +134,31 @@ namespace Dangal.Cards
                 _drawDeckObj.position = p;
             }
 
-            if (_discardTopRenderer != null)
+            foreach (var c in _discardStackCards) if (c != null) Destroy(c);
+            _discardStackCards.Clear();
+
+            if (_discardBase != null && discardPile != null && discardPile.Count > 0)
+            {
+                if (_discardTopRenderer != null) _discardTopRenderer.gameObject.SetActive(false);
+                Vector3 basePos = _discardBase.position;
+                for (int i = 0; i < discardPile.Count; i++)
+                {
+                    var cardDef = discardPile[i];
+                    var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    DestroyImmediate(slab.GetComponent<Collider>());
+                    slab.name = $"StackedDiskarte_{i}_{cardDef?.CardName}";
+                    slab.transform.SetParent(transform, false);
+                    slab.transform.localScale = new Vector3(1.04f, 0.025f, 1.44f);
+                    float yaw = ((i * 19) % 13) - 6f;
+                    slab.transform.position = new Vector3(basePos.x, -0.28f + i * 0.028f, basePos.z);
+                    slab.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    slab.GetComponent<MeshRenderer>().sharedMaterial = _cardBackMat;
+                    if (cardDef != null && cardDef.ArtworkSprite != null)
+                        CreateCardFaceQuad($"Face_{i}", slab.transform, cardDef.ArtworkSprite.texture);
+                    _discardStackCards.Add(slab);
+                }
+            }
+            else if (_discardTopRenderer != null)
             {
                 _discardTopRenderer.gameObject.SetActive(topDiscard != null);
                 if (topDiscard != null && topDiscard.ArtworkSprite != null)

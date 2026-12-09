@@ -48,6 +48,7 @@ namespace Dangal.UI
         private GameObject _pagEspiyaModal;
 
         private UnitDefinition _pendingRecruitDef;
+        private Dangal.Cards.LockedCardSelection _inspectedCard;
         private UnitInstance _selectedUnit;
         private Dictionary<HexCoord, MoveOption> _reachableMoves = new Dictionary<HexCoord, MoveOption>();
         private HashSet<HexCoord> _validAttackTargets = new HashSet<HexCoord>();
@@ -442,9 +443,13 @@ namespace Dangal.UI
 
             Faction f = Match.ActivePlanningFaction;
             int cp = Match.Economy.GetCP(f);
+            int troops = Match.GetAliveTroopCount(f);
+            int troopCap = Match.GetCurrentTroopCap();
             _recruitBar?.Refresh(DangalDataRegistry.RecruitableUnits, cp, _pendingRecruitDef, captured =>
             {
-                if (_pendingRecruitDef == captured)
+                _terrainInspector?.ShowRecruitDetails(captured, f);
+                bool canAfford = cp >= captured.CpCost && troops < troopCap;
+                if (!canAfford || _pendingRecruitDef == captured)
                 {
                     _pendingRecruitDef = null;
                     Match.Grid.ClearAllHighlights();
@@ -459,7 +464,7 @@ namespace Dangal.UI
                 }
                 RefreshRecruitmentBar();
                 RefreshDeckPanel();
-            });
+            }, f, troops, troopCap);
         }
 
         private void RefreshCardHand()
@@ -475,9 +480,51 @@ namespace Dangal.UI
             bool sigAvailable = !Match.Cards.IsSignatureUsed(f);
 
             _cardHand?.Refresh(hand, cmd, sigAvailable, plan.SelectedCard,
-                card => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = false, DiskarteCard = card }),
-                sigCmd => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd }),
+                card =>
+                {
+                    if (_inspectedCard != null && !_inspectedCard.IsSignatureCard && _inspectedCard.DiskarteCard == card)
+                    {
+                        _inspectedCard = null;
+                        Match.SelectCardForLockIn(f, new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, DiskarteCard = card });
+                    }
+                    else
+                    {
+                        _inspectedCard = new Dangal.Cards.LockedCardSelection { IsSignatureCard = false, DiskarteCard = card };
+                        InspectCardSelection(_inspectedCard, f);
+                    }
+                },
+                sigCmd =>
+                {
+                    if (_inspectedCard != null && _inspectedCard.IsSignatureCard && _inspectedCard.CommanderSignature == sigCmd)
+                    {
+                        _inspectedCard = null;
+                        Match.SelectCardForLockIn(f, new Dangal.Cards.LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd });
+                    }
+                    else
+                    {
+                        _inspectedCard = new Dangal.Cards.LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd };
+                        InspectCardSelection(_inspectedCard, f);
+                    }
+                },
                 plan.StackedCards);
+        }
+
+        private void InspectCardSelection(Dangal.Cards.LockedCardSelection sel, Faction f)
+        {
+            if (_terrainInspector == null || sel == null) return;
+            foreach (Transform c in _terrainInspector.ActionsContainer) Destroy(c.gameObject);
+
+            if (sel.IsSignatureCard)
+                _terrainInspector.ShowSignatureDetails(sel.CommanderSignature);
+            else
+                _terrainInspector.ShowDiskarteDetails(sel.DiskarteCard);
+
+            var useBtn = PixelUITheme.CreatePixelButton("UseCardBtn", _terrainInspector.ActionsContainer, "USE THIS CARD", PixelUITheme.CrimsonBtn, 11.5f);
+            useBtn.onClick.AddListener(() =>
+            {
+                _inspectedCard = null;
+                Match.SelectCardForLockIn(f, sel);
+            });
         }
 
         private void RefreshUnitPanel(HexTile tile)

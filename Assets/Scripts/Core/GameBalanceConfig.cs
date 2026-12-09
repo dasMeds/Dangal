@@ -10,10 +10,10 @@ namespace Dangal.Core
         public int StartingCP = 4;
         public int BaseCPPerRound = 0;
         public int CPPerBaryo = 1;
-        public int StartingHandSize = 4;
-        public int DefaultHandLimit = 4;
-        public int IlustradoHandLimit = 6;
-        public int HandLimit2v2 = 4;
+        public int StartingHandSize = 6;
+        public int DefaultHandLimit = 6;
+        public int IlustradoHandLimit = 8;
+        public int HandLimit2v2 = 6;
 
         [Header("Action Points")]
         public int APPerRound1v1 = 4;

@@ -32,8 +32,8 @@ namespace Dangal.Simulation
         public const int KampamentoMaxHp = 10;
         public const int StartingCp = 4;
         public const int BaryoIncomePerRound = 1;
-        public const int DefaultHandSize = 4;
-        public const int IlustradoHandSize = 6;
+        public const int DefaultHandSize = 6;
+        public const int IlustradoHandSize = 8;
 
         // Dangal Meter & Victory
         public const int DangalMeterMax = 5;

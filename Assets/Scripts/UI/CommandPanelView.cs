@@ -26,7 +26,7 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform, Action onUndoAp, Action onClearAp, Action onPrimaryAction)
         {
             var panel = PixelUITheme.CreatePixelPanel("CommandPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-356, 76), new Vector2(-8, -52));
+                new Vector2(1, 0), new Vector2(1, 1), new Vector2(-356, 114), new Vector2(-8, -52));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));
