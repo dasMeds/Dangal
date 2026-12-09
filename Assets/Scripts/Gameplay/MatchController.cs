@@ -70,7 +70,7 @@ namespace Dangal.Gameplay
         private readonly List<string> _combatLog = new List<string>();
         public IReadOnlyList<string> CombatLog => _combatLog;
         public event Action OnStateChanged;
-        public event Action<int> OnRoundTransition;
+        public event Action<int, string> OnRoundTransition;
         public event Action<string> OnLogAdded;
         public event Action<LockedCardSelection, LockedCardSelection, Faction, string> OnCardsRevealed;
         public event Action<string, List<HexCoord>, Action<HexCoord>> OnCardTargetPrompt;
@@ -271,7 +271,9 @@ namespace Dangal.Gameplay
             {
                 int p1Inc = Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
                 int p2Inc = Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                string incMsg = $"Income: P1 +{p1Inc} CP, P2 +{p2Inc} CP";
                 Log($"Income collected: Player 1 +{p1Inc} CP, Player 2 +{p2Inc} CP.");
+                OnRoundTransition?.Invoke(CurrentRound, incMsg);
             }
 
             SaveCurrentState();
@@ -370,6 +372,27 @@ namespace Dangal.Gameplay
             AudioManager.Instance?.PlaySfx(SfxType.Click);
             OnStateChanged?.Invoke();
             return true;
+        }
+
+        public void UndoLastPlannedAction(Faction faction)
+        {
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            if (plan.Actions.Count == 0) return;
+
+            int lastIdx = plan.Actions.Count - 1;
+            var last = plan.Actions[lastIdx];
+            plan.Actions.RemoveAt(lastIdx);
+            plan.TotalApAllocated = Mathf.Max(0, plan.TotalApAllocated - last.ApCost);
+            if (faction == Faction.Player1) P1AvailableAp += last.ApCost;
+            else P2AvailableAp += last.ApCost;
+
+            if (last.Type == ActionType.Move)
+                MoveArrows?.RemoveMoveArrow(last.UnitInstanceId);
+            else if (last.Type == ActionType.Attack)
+                MoveArrows?.RemoveAttackArrow(last.UnitInstanceId);
+
+            AudioManager.Instance?.PlaySfx(SfxType.Click);
+            OnStateChanged?.Invoke();
         }
 
         public void ClearPlannedActions(Faction faction)
@@ -1140,7 +1163,6 @@ namespace Dangal.Gameplay
             Cards.DrawCard(Faction.Player2, GetHandLimit(Faction.Player2));
 
             CurrentRound++;
-            OnRoundTransition?.Invoke(CurrentRound);
             EnterCommandAndWeatherPhase();
         }
 

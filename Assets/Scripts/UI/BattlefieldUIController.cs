@@ -66,7 +66,7 @@ namespace Dangal.UI
                 Match.OnCardsRevealed += ShowCardRevealOverlay;
                 Match.OnCardTargetPrompt += BeginCardTargetPrompt;
                 Match.OnPagEspiyaPrompt += ShowPagEspiyaPrompt;
-                Match.OnRoundTransition += round => _roundTransition?.PlayRoundBanner(round, Match.Weather?.CurrentWeather?.WeatherName ?? "Maaliwalas");
+                Match.OnRoundTransition += (round, incNote) => _roundTransition?.PlayRoundBanner(round, Match.Weather?.CurrentWeather, incNote);
             }
             RefreshUI();
         }
@@ -593,6 +593,7 @@ namespace Dangal.UI
 
             _commandPanel = gameObject.AddComponent<CommandPanelView>();
             _commandPanel.Build(_canvas.transform,
+                onUndoAp: () => Match.UndoLastPlannedAction(Match.ActivePlanningFaction),
                 onClearAp: () => Match.ClearPlannedActions(Match.ActivePlanningFaction),
                 onPrimaryAction: () =>
                 {

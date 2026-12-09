@@ -24,6 +24,8 @@ namespace Dangal.Weather
         private ParticleSystem _dustParticles;
         private ParticleSystem _heatParticles;
         private ParticleSystem _groundFogParticles;
+        private ParticleSystem _windWispParticles;
+        private ParticleSystem _sunbeamParticles;
         private GridManager _grid;
         private float _lightningTimer;
         private float _baseLightIntensity = 1.35f;
@@ -63,13 +65,18 @@ namespace Dangal.Weather
         {
             if (_sunLight == null) yield break;
             float baseInt = _sunLight.intensity;
-            _sunLight.intensity = 3.2f;
+            Color baseAmb = RenderSettings.ambientLight;
+            _sunLight.intensity = 3.6f;
+            RenderSettings.ambientLight = new Color(0.75f, 0.85f, 1.0f);
             yield return new WaitForSeconds(0.07f);
             _sunLight.intensity = baseInt;
+            RenderSettings.ambientLight = baseAmb;
             yield return new WaitForSeconds(0.06f);
-            _sunLight.intensity = 2.6f;
+            _sunLight.intensity = 2.9f;
+            RenderSettings.ambientLight = new Color(0.65f, 0.75f, 0.92f);
             yield return new WaitForSeconds(0.05f);
             _sunLight.intensity = baseInt;
+            RenderSettings.ambientLight = baseAmb;
         }
 
         public WeatherCardDefinition DrawWeatherForRound(int round)
@@ -114,40 +121,45 @@ namespace Dangal.Weather
             switch (weather.Type)
             {
                 case WeatherType.Maaliwalas:
-                    SetLight(new Color(1.0f, 0.94f, 0.82f), 1.35f);
+                    SetLight(new Color(1.0f, 0.94f, 0.82f), 1.38f);
                     RenderSettings.fogColor = new Color(0.68f, 0.78f, 0.84f);
                     RenderSettings.fogDensity = 0.008f;
-                    SetParticles(rain: false, dust: true, heat: false, fog: false, splash: false, rainRate: 0f, dustRate: 10f, heatRate: 0f, fogRate: 0f);
+                    SetParticles(rain: false, dust: true, heat: false, fog: false, splash: false, wind: false, sunbeam: true,
+                        rainRate: 0f, dustRate: 14f, heatRate: 0f, fogRate: 0f, windRate: 0f, sunRate: 6f);
                     break;
 
                 case WeatherType.Bagyo:
-                    SetLight(new Color(0.52f, 0.60f, 0.72f), 0.78f);
-                    RenderSettings.fogColor = new Color(0.24f, 0.30f, 0.38f);
-                    RenderSettings.fogDensity = 0.022f;
-                    if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(76f, 25f, 18f);
-                    SetParticles(rain: true, dust: false, heat: false, fog: false, splash: true, rainRate: 115f, dustRate: 0f, heatRate: 0f, fogRate: 0f);
+                    SetLight(new Color(0.48f, 0.56f, 0.70f), 0.74f);
+                    RenderSettings.fogColor = new Color(0.22f, 0.28f, 0.36f);
+                    RenderSettings.fogDensity = 0.024f;
+                    if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(74f, 25f, 20f);
+                    SetParticles(rain: true, dust: false, heat: false, fog: false, splash: true, wind: true, sunbeam: false,
+                        rainRate: 165f, dustRate: 0f, heatRate: 0f, fogRate: 0f, windRate: 18f, sunRate: 0f);
                     break;
 
                 case WeatherType.MatindingInit:
-                    SetLight(new Color(1.0f, 0.72f, 0.34f), 1.85f);
-                    RenderSettings.fogColor = new Color(0.94f, 0.68f, 0.34f);
+                    SetLight(new Color(1.0f, 0.70f, 0.30f), 1.92f);
+                    RenderSettings.fogColor = new Color(0.94f, 0.66f, 0.30f);
                     RenderSettings.fogDensity = 0.018f;
-                    SetParticles(rain: false, dust: false, heat: true, fog: false, splash: false, rainRate: 0f, dustRate: 0f, heatRate: 32f, fogRate: 0f);
+                    SetParticles(rain: false, dust: false, heat: true, fog: false, splash: false, wind: false, sunbeam: true,
+                        rainRate: 0f, dustRate: 0f, heatRate: 42f, fogRate: 0f, windRate: 0f, sunRate: 9f);
                     break;
 
                 case WeatherType.MakapalNaHamog:
-                    SetLight(new Color(0.76f, 0.80f, 0.84f), 0.90f);
+                    SetLight(new Color(0.76f, 0.80f, 0.84f), 0.88f);
                     RenderSettings.fogColor = new Color(0.76f, 0.80f, 0.82f);
-                    RenderSettings.fogDensity = 0.036f;
-                    SetParticles(rain: false, dust: false, heat: false, fog: true, splash: false, rainRate: 0f, dustRate: 0f, heatRate: 0f, fogRate: 14f);
+                    RenderSettings.fogDensity = 0.040f;
+                    SetParticles(rain: false, dust: false, heat: false, fog: true, splash: false, wind: true, sunbeam: false,
+                        rainRate: 0f, dustRate: 0f, heatRate: 0f, fogRate: 20f, windRate: 6f, sunRate: 0f);
                     break;
 
                 case WeatherType.Habagat:
-                    SetLight(new Color(0.62f, 0.70f, 0.78f), 0.92f);
+                    SetLight(new Color(0.60f, 0.68f, 0.78f), 0.90f);
                     RenderSettings.fogColor = new Color(0.45f, 0.52f, 0.58f);
                     RenderSettings.fogDensity = 0.018f;
                     if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(84f, -15f, 10f);
-                    SetParticles(rain: true, dust: false, heat: false, fog: true, splash: true, rainRate: 80f, dustRate: 0f, heatRate: 0f, fogRate: 4f);
+                    SetParticles(rain: true, dust: false, heat: false, fog: true, splash: true, wind: true, sunbeam: false,
+                        rainRate: 105f, dustRate: 0f, heatRate: 0f, fogRate: 5f, windRate: 10f, sunRate: 0f);
                     break;
             }
         }
@@ -160,13 +172,16 @@ namespace Dangal.Weather
             _sunLight.intensity = intensity;
         }
 
-        private void SetParticles(bool rain, bool dust, bool heat, bool fog, bool splash, float rainRate, float dustRate, float heatRate, float fogRate)
+        private void SetParticles(bool rain, bool dust, bool heat, bool fog, bool splash, bool wind, bool sunbeam,
+            float rainRate, float dustRate, float heatRate, float fogRate, float windRate, float sunRate)
         {
             ToggleEmitter(_rainParticles, rain, rainRate);
             ToggleEmitter(_rainSplashParticles, splash, rainRate * 0.45f);
             ToggleEmitter(_dustParticles, dust, dustRate);
             ToggleEmitter(_heatParticles, heat, heatRate);
             ToggleEmitter(_groundFogParticles, fog, fogRate);
+            ToggleEmitter(_windWispParticles, wind, windRate);
+            ToggleEmitter(_sunbeamParticles, sunbeam, sunRate);
         }
 
         private static void ToggleEmitter(ParticleSystem ps, bool active, float rate)
@@ -287,6 +302,50 @@ namespace Dangal.Weather
                 fogGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
                 fogGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = softMat;
                 _groundFogParticles.Stop();
+            }
+
+            if (_windWispParticles == null)
+            {
+                var windGo = new GameObject("WeatherWindWispsVFX");
+                windGo.transform.SetParent(transform, false);
+                windGo.transform.position = new Vector3(-8f, 1.4f, 0f);
+                _windWispParticles = windGo.AddComponent<ParticleSystem>();
+                var main = _windWispParticles.main;
+                main.startLifetime = 1.6f;
+                main.startSpeed = 7.5f;
+                main.startSize = 0.16f;
+                main.startColor = new Color(0.78f, 0.86f, 0.94f, 0.24f);
+                var shape = _windWispParticles.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(1f, 2f, 18f);
+                var psr = windGo.GetComponent<ParticleSystemRenderer>();
+                psr.renderMode = ParticleSystemRenderMode.Stretch;
+                psr.lengthScale = 6.5f;
+                psr.sharedMaterial = softMat;
+                windGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                _windWispParticles.Stop();
+            }
+
+            if (_sunbeamParticles == null)
+            {
+                var sunGo = new GameObject("WeatherSunbeamsVFX");
+                sunGo.transform.SetParent(transform, false);
+                sunGo.transform.position = new Vector3(0f, 5.5f, 0f);
+                _sunbeamParticles = sunGo.AddComponent<ParticleSystem>();
+                var main = _sunbeamParticles.main;
+                main.startLifetime = 4.5f;
+                main.startSpeed = 0.25f;
+                main.startSize = new ParticleSystem.MinMaxCurve(1.8f, 3.0f);
+                main.startColor = new Color(1.0f, 0.88f, 0.48f, 0.08f);
+                var shape = _sunbeamParticles.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(16f, 0.5f, 16f);
+                var psr = sunGo.GetComponent<ParticleSystemRenderer>();
+                psr.renderMode = ParticleSystemRenderMode.Stretch;
+                psr.lengthScale = 4.0f;
+                psr.sharedMaterial = softMat;
+                sunGo.transform.rotation = Quaternion.Euler(65f, 20f, 0f);
+                _sunbeamParticles.Stop();
             }
         }
 

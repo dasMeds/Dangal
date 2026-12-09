@@ -18,11 +18,12 @@ namespace Dangal.UI
         private PixelUITheme.PixelStatBar _apBar;
         private Image _selectedCardThumb;
         private TextMeshProUGUI _logText;
+        private Button _undoBtn;
         private Button _clearBtn;
         private Button _primaryBtn;
         private TextMeshProUGUI _primaryLabel;
 
-        public void Build(Transform canvasTransform, Action onClearAp, Action onPrimaryAction)
+        public void Build(Transform canvasTransform, Action onUndoAp, Action onClearAp, Action onPrimaryAction)
         {
             var panel = PixelUITheme.CreatePixelPanel("CommandPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
                 new Vector2(1, 0), new Vector2(1, 1), new Vector2(-356, 76), new Vector2(-8, -52));
@@ -68,19 +69,26 @@ namespace Dangal.UI
             _logText.rectTransform.offsetMin = new Vector2(8, 6);
             _logText.rectTransform.offsetMax = new Vector2(-8, -26);
 
-            // Compartment 3: Primary Action & Clear AP
-            _clearBtn = PixelUITheme.CreatePixelButton("ClearApBtn", panel.transform, "CLEAR AP", PixelUITheme.PlaqueDark, 11f);
+            // Compartment 3: Undo, Clear AP, and Primary Action
+            _undoBtn = PixelUITheme.CreatePixelButton("UndoApBtn", panel.transform, "UNDO", PixelUITheme.CobaltBtn, 11f);
+            var urt = _undoBtn.GetComponent<RectTransform>();
+            urt.anchorMin = new Vector2(0.03f, 0.02f);
+            urt.anchorMax = new Vector2(0.24f, 0.13f);
+            urt.offsetMin = urt.offsetMax = Vector2.zero;
+            _undoBtn.onClick.AddListener(() => onUndoAp?.Invoke());
+
+            _clearBtn = PixelUITheme.CreatePixelButton("ClearApBtn", panel.transform, "CLEAR", PixelUITheme.PlaqueDark, 11f);
             var crt = _clearBtn.GetComponent<RectTransform>();
-            crt.anchorMin = new Vector2(0.04f, 0.02f);
-            crt.anchorMax = new Vector2(0.38f, 0.13f);
+            crt.anchorMin = new Vector2(0.26f, 0.02f);
+            crt.anchorMax = new Vector2(0.49f, 0.13f);
             crt.offsetMin = crt.offsetMax = Vector2.zero;
             _clearBtn.onClick.AddListener(() => onClearAp?.Invoke());
 
-            _primaryBtn = PixelUITheme.CreatePixelButton("PrimaryActionBtn", panel.transform, "PROCEED TO LOCK-IN", PixelUITheme.CrimsonBtn, 12.5f);
+            _primaryBtn = PixelUITheme.CreatePixelButton("PrimaryActionBtn", panel.transform, "PROCEED TO LOCK-IN", PixelUITheme.CrimsonBtn, 12f);
             _primaryLabel = _primaryBtn.GetComponentInChildren<TextMeshProUGUI>();
             var prt = _primaryBtn.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0.41f, 0.02f);
-            prt.anchorMax = new Vector2(0.96f, 0.13f);
+            prt.anchorMin = new Vector2(0.51f, 0.02f);
+            prt.anchorMax = new Vector2(0.97f, 0.13f);
             prt.offsetMin = prt.offsetMax = Vector2.zero;
             _primaryBtn.onClick.AddListener(() => onPrimaryAction?.Invoke());
         }
