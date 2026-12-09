@@ -15,6 +15,7 @@ namespace Dangal.UI
     public class CommandPanelView : MonoBehaviour
     {
         private TextMeshProUGUI _dialText;
+        private PixelUITheme.PixelStatBar _apBar;
         private Image _selectedCardThumb;
         private TextMeshProUGUI _logText;
         private Button _clearBtn;
@@ -47,9 +48,16 @@ namespace Dangal.UI
             _selectedCardThumb.preserveAspect = true;
             _selectedCardThumb.color = new Color(1, 1, 1, 0.25f);
 
+            _apBar = PixelUITheme.CreatePixelStatBar("ApBar", dialBox.transform, "AP", new Color(0.22f, 0.62f, 0.94f));
+            var apRt = _apBar.Root.GetComponent<RectTransform>();
+            apRt.anchorMin = new Vector2(0, 1);
+            apRt.anchorMax = new Vector2(1, 1);
+            apRt.offsetMin = new Vector2(126, -32);
+            apRt.offsetMax = new Vector2(-8, -8);
+
             _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _dialText.rectTransform.offsetMin = new Vector2(126, 8);
-            _dialText.rectTransform.offsetMax = new Vector2(-8, -8);
+            _dialText.rectTransform.offsetMax = new Vector2(-8, -36);
 
             // Compartment 2: Turn Log
             var logBox = PixelUITheme.CreatePixelPanel("TurnLogBox", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
@@ -79,11 +87,14 @@ namespace Dangal.UI
 
         public void RefreshDial(Faction faction, PlayerLockInPlan plan, int maxAp, MatchPhase phase, List<string> activeEffects = null)
         {
+            if (_apBar != null && plan != null)
+                _apBar.SetValue(plan.TotalApAllocated, maxAp, new Color(0.22f, 0.62f, 0.94f));
+
             if (_dialText != null && plan != null)
             {
                 var lines = new List<string>
                 {
-                    $"<b>{faction} Dial</b>  |  AP: <b>{plan.TotalApAllocated}/{maxAp}</b>"
+                    $"<b>{faction} Dial</b>"
                 };
 
                 if (plan.StackedCards != null && plan.StackedCards.Count > 0)

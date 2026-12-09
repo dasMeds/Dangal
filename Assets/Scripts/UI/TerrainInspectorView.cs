@@ -8,28 +8,34 @@ using Dangal.Units;
 namespace Dangal.UI
 {
     /// <summary>
-    /// Mid-left pixel-art Terrain & Selected Unit Inspector matching reference_ui_mockup.png.
-    /// Shows hex coordinates, terrain type, owner, defense/cover, fortifications, and selected unit stats/actions.
+    /// Mid-left pixel-art Terrain & Selected Unit Inspector with colored pixel-art stat bars
+    /// (HP, Attrition, Move, Range, Damage) inspired by Simple Pixel GUI #1.
     /// </summary>
     public class TerrainInspectorView : MonoBehaviour
     {
         private TextMeshProUGUI _headerText;
         private Image _iconImage;
         private TextMeshProUGUI _titleText;
+        private GameObject _barsRoot;
+        private PixelUITheme.PixelStatBar _hpBar;
+        private PixelUITheme.PixelStatBar _attrBar;
+        private PixelUITheme.PixelStatBar _moveBar;
+        private PixelUITheme.PixelStatBar _rngBar;
+        private PixelUITheme.PixelStatBar _dmgBar;
         private TextMeshProUGUI _statsText;
         public Transform ActionsContainer { get; private set; }
 
         public void Build(Transform canvasTransform)
         {
             var panel = PixelUITheme.CreatePixelPanel("TerrainInspectorView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -490), new Vector2(356, -210));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -552), new Vector2(356, -210));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));
             _headerText = PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>TERRAIN INFO</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
             var iconFrame = PixelUITheme.CreatePixelPanel("IconFrame", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -116), new Vector2(92, -32));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -112), new Vector2(90, -32));
             var iconGo = new GameObject("InspectImg");
             iconGo.transform.SetParent(iconFrame.transform, false);
             var irt = iconGo.AddComponent<RectTransform>();
@@ -40,26 +46,53 @@ namespace Dangal.UI
             _iconImage = iconGo.AddComponent<Image>();
             _iconImage.preserveAspect = true;
 
-            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 16.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 16f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleText.rectTransform.anchorMin = new Vector2(0, 1);
             _titleText.rectTransform.anchorMax = new Vector2(1, 1);
-            _titleText.rectTransform.offsetMin = new Vector2(98, -108);
+            _titleText.rectTransform.offsetMin = new Vector2(96, -106);
             _titleText.rectTransform.offsetMax = new Vector2(-8, -32);
 
+            // Colored Pixel Stat Bars Container
+            _barsRoot = new GameObject("StatBars");
+            _barsRoot.transform.SetParent(panel.transform, false);
+            var brt = _barsRoot.AddComponent<RectTransform>();
+            brt.anchorMin = new Vector2(0, 1);
+            brt.anchorMax = new Vector2(1, 1);
+            brt.offsetMin = new Vector2(10, -214);
+            brt.offsetMax = new Vector2(-10, -114);
+            var barVlg = _barsRoot.AddComponent<VerticalLayoutGroup>();
+            barVlg.spacing = 3;
+            barVlg.childControlWidth = true;
+            barVlg.childControlHeight = true;
+            barVlg.childForceExpandWidth = true;
+            barVlg.childForceExpandHeight = true;
+
+            _hpBar = PixelUITheme.CreatePixelStatBar("HpBar", _barsRoot.transform, "HP", new Color(0.24f, 0.78f, 0.30f));
+            _attrBar = PixelUITheme.CreatePixelStatBar("AttrBar", _barsRoot.transform, "ATTR", new Color(0.90f, 0.30f, 0.18f));
+            _moveBar = PixelUITheme.CreatePixelStatBar("MoveBar", _barsRoot.transform, "MOV", new Color(0.22f, 0.62f, 0.94f));
+            _rngBar = PixelUITheme.CreatePixelStatBar("RngBar", _barsRoot.transform, "RNG", new Color(0.94f, 0.74f, 0.20f));
+            _dmgBar = PixelUITheme.CreatePixelStatBar("DmgBar", _barsRoot.transform, "DMG", new Color(0.84f, 0.22f, 0.28f));
+            _barsRoot.SetActive(false);
+
             _statsText = PixelUITheme.CreatePixelText("InspectStats", panel.transform,
-                "Click any hex or unit token.\nWASD/Right-Drag: Pan | Scroll: Zoom", 14.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+                "Click any hex or unit token.\nWASD/Right-Drag: Pan | Scroll: Zoom", 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _statsText.rectTransform.anchorMin = new Vector2(0, 0);
             _statsText.rectTransform.anchorMax = new Vector2(1, 1);
-            _statsText.rectTransform.offsetMin = new Vector2(10, 62);
-            _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+            _statsText.rectTransform.offsetMin = new Vector2(10, 56);
+            _statsText.rectTransform.offsetMax = new Vector2(-10, -218);
 
             var actGo = new GameObject("UnitActions");
-            actGo.transform.SetParent(panel.transform, false);
+            actContainerSetup(actGo, panel.transform);
+        }
+
+        private void actContainerSetup(GameObject actGo, Transform parent)
+        {
+            actGo.transform.SetParent(parent, false);
             var acrt = actGo.AddComponent<RectTransform>();
             acrt.anchorMin = new Vector2(0, 0);
             acrt.anchorMax = new Vector2(1, 0);
             acrt.offsetMin = new Vector2(8, 6);
-            acrt.offsetMax = new Vector2(-8, 58);
+            acrt.offsetMax = new Vector2(-8, 54);
             var vlg = actGo.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = 3;
             ActionsContainer = actGo.transform;
@@ -78,15 +111,23 @@ namespace Dangal.UI
                 }
                 if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=13>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
 
+                if (_barsRoot != null) _barsRoot.SetActive(true);
+                float hpRatio = unit.EffectiveMaxHp > 0 ? unit.CurrentHp / (float)unit.EffectiveMaxHp : 0f;
+                Color hpCol = hpRatio > 0.5f ? new Color(0.24f, 0.78f, 0.30f) : (hpRatio > 0.25f ? new Color(0.92f, 0.68f, 0.18f) : new Color(0.88f, 0.22f, 0.18f));
+                _hpBar?.SetValue(unit.CurrentHp, unit.EffectiveMaxHp, hpCol);
+                _attrBar?.SetValue(unit.AttritionTokens, 2, new Color(0.90f, 0.30f, 0.18f));
+                _moveBar?.SetValue(d.Move, 4, new Color(0.22f, 0.62f, 0.94f), d.Move.ToString());
+                _rngBar?.SetValue(d.Range, 4, new Color(0.94f, 0.74f, 0.20f), d.Range.ToString());
+                _dmgBar?.SetValue(d.BaseDamage, 4, new Color(0.84f, 0.22f, 0.28f), d.BaseDamage.ToString());
+
                 bool hasCover = tile != null && (tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Baryo || tile.HasTrench);
                 string coverTxt = hasCover ? "-1 Ranged Cover" : "No Cover";
                 if (_statsText != null)
                 {
+                    _statsText.rectTransform.offsetMax = new Vector2(-10, -218);
                     _statsText.text =
-                        $"• HP: <b>{unit.CurrentHp}/{unit.EffectiveMaxHp}</b>  Attr: <b>{unit.AttritionTokens}</b>\n" +
-                        $"• Move: <b>{d.Move}</b>  Rng: <b>{d.Range}</b>  DMG: <b>{d.BaseDamage}</b>\n" +
                         $"• Hex: <b>{tile?.Terrain}</b> ({coverTxt})\n" +
-                        $"<size=13>{d.SpecialAbilityDescription}</size>{extraHint}";
+                        $"<size=12.5>{d.SpecialAbilityDescription}</size>{extraHint}";
                 }
             }
             else if (tile != null)
@@ -97,14 +138,26 @@ namespace Dangal.UI
                     _iconImage.sprite = DangalDataRegistry.CircleTokenSprite;
                     _iconImage.color = GetTerrainSwatch(tile.Terrain);
                 }
-                if (_titleText != null) _titleText.text = $"<b>{tile.Terrain}</b>\n<size=10>Hex {tile.Coord}</size>";
+                if (_titleText != null) _titleText.text = $"<b>{tile.Terrain}</b>\n<size=12>Hex {tile.Coord}</size>";
+                if (_barsRoot != null) _barsRoot.SetActive(false);
+
                 bool hasCover = tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Baryo || tile.HasTrench;
                 if (_statsText != null)
                 {
+                    _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
                     _statsText.text =
                         $"• Owner: <b>{tile.OwnerFaction}</b>\n" +
                         $"• Cover: <b>{(hasCover ? "-1 Ranged/Art" : "None")}</b>\n" +
                         $"• Trench: {tile.HasTrench}  |  Bridge: {tile.HasBridge}";
+                }
+            }
+            else
+            {
+                if (_barsRoot != null) _barsRoot.SetActive(false);
+                if (_statsText != null)
+                {
+                    _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                    _statsText.text = "Click any hex or unit token to inspect.\nWASD/Right-Drag: Pan | Scroll: Zoom";
                 }
             }
         }

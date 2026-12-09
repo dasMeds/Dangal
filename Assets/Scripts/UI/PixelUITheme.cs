@@ -124,5 +124,71 @@ namespace Dangal.UI
             tmp.textWrappingMode = TextWrappingModes.Normal;
             return tmp;
         }
+
+        public sealed class PixelStatBar
+        {
+            public GameObject Root;
+            public RectTransform FillRt;
+            public Image FillImg;
+            public TextMeshProUGUI ValueText;
+
+            public void SetValue(int current, int max, Color barColor, string suffix = "")
+            {
+                float ratio = max > 0 ? Mathf.Clamp01(current / (float)max) : 0f;
+                if (FillRt != null) FillRt.anchorMax = new Vector2(ratio, 1f);
+                if (FillImg != null) FillImg.color = barColor;
+                if (ValueText != null) ValueText.text = string.IsNullOrEmpty(suffix) ? $"{current}/{max}" : suffix;
+            }
+        }
+
+        public static PixelStatBar CreatePixelStatBar(string name, Transform parent, string label, Color initialColor)
+        {
+            var row = new GameObject(name);
+            row.transform.SetParent(parent, false);
+            row.AddComponent<RectTransform>();
+
+            var lbl = CreatePixelText("Lbl", row.transform, $"<b>{label}</b>", 11.5f, GoldSoft, TextAlignmentOptions.Left);
+            lbl.rectTransform.anchorMin = new Vector2(0, 0);
+            lbl.rectTransform.anchorMax = new Vector2(0.22f, 1);
+            lbl.rectTransform.offsetMin = new Vector2(2, 0);
+            lbl.rectTransform.offsetMax = new Vector2(-2, 0);
+
+            var track = CreatePixelPanel("Track", row.transform, new Color(0.08f, 0.07f, 0.06f, 1f), GoldTrim,
+                new Vector2(0.22f, 0.12f), new Vector2(0.78f, 0.88f), Vector2.zero, Vector2.zero);
+
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(track.transform, false);
+            var fillRt = fillGo.AddComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = new Vector2(3, 3);
+            fillRt.offsetMax = new Vector2(-3, -3);
+            var fillImg = fillGo.AddComponent<Image>();
+            fillImg.color = initialColor;
+
+            // Gloss highlight strip on top pixel row of bar
+            var glossGo = new GameObject("Gloss");
+            glossGo.transform.SetParent(fillGo.transform, false);
+            var grt = glossGo.AddComponent<RectTransform>();
+            grt.anchorMin = new Vector2(0, 0.68f);
+            grt.anchorMax = new Vector2(1, 0.92f);
+            grt.offsetMin = grt.offsetMax = Vector2.zero;
+            var gImg = glossGo.AddComponent<Image>();
+            gImg.color = new Color(1f, 1f, 1f, 0.28f);
+
+            var valTxt = CreatePixelText("Val", row.transform, "0/0", 11.5f, TextLight, TextAlignmentOptions.Right);
+            valTxt.rectTransform.anchorMin = new Vector2(0.79f, 0);
+            valTxt.rectTransform.anchorMax = new Vector2(1f, 1);
+            valTxt.rectTransform.offsetMin = new Vector2(2, 0);
+            valTxt.rectTransform.offsetMax = new Vector2(-2, 0);
+
+            return new PixelStatBar
+            {
+                Root = row,
+                FillRt = fillRt,
+                FillImg = fillImg,
+                ValueText = valTxt
+            };
+        }
     }
 }
