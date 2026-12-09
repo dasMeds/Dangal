@@ -1,0 +1,71 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Dangal.Cards;
+
+namespace Dangal.UI
+{
+    /// <summary>
+    /// Top-left pixel-art Weather panel with artwork thumbnail, concise bullet rules, and Ang Ilustrado Redraw button.
+    /// </summary>
+    public class WeatherPanelView : MonoBehaviour
+    {
+        private Image _weatherIcon;
+        private TextMeshProUGUI _titleText;
+        private TextMeshProUGUI _rulesText;
+        private Button _redrawBtn;
+
+        public void Build(Transform canvasTransform, Action onRedraw)
+        {
+            var panel = PixelUITheme.CreatePixelPanel("WeatherPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -172), new Vector2(288, -52));
+
+            var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -24), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>WEATHER</b>", 11.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            var iconFrame = PixelUITheme.CreatePixelPanel("IconFrame", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -88), new Vector2(68, -28));
+            var iconGo = new GameObject("WeatherImg");
+            iconGo.transform.SetParent(iconFrame.transform, false);
+            var irt = iconGo.AddComponent<RectTransform>();
+            irt.anchorMin = Vector2.zero;
+            irt.anchorMax = Vector2.one;
+            irt.offsetMin = new Vector2(3, 3);
+            irt.offsetMax = new Vector2(-3, -3);
+            _weatherIcon = iconGo.AddComponent<Image>();
+            _weatherIcon.preserveAspect = true;
+
+            _titleText = PixelUITheme.CreatePixelText("WeatherTitle", panel.transform, "Maaliwalas", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+            _titleText.rectTransform.anchorMin = new Vector2(0, 1);
+            _titleText.rectTransform.anchorMax = new Vector2(1, 1);
+            _titleText.rectTransform.offsetMin = new Vector2(74, -58);
+            _titleText.rectTransform.offsetMax = new Vector2(-8, -28);
+
+            _rulesText = PixelUITheme.CreatePixelText("WeatherRules", panel.transform, "", 10.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _rulesText.rectTransform.anchorMin = new Vector2(0, 0);
+            _rulesText.rectTransform.anchorMax = new Vector2(1, 1);
+            _rulesText.rectTransform.offsetMin = new Vector2(74, 28);
+            _rulesText.rectTransform.offsetMax = new Vector2(-8, -52);
+
+            _redrawBtn = PixelUITheme.CreatePixelButton("RedrawWeatherBtn", panel.transform, "REDRAW WEATHER", PixelUITheme.CobaltBtn, 10.5f);
+            var rwrt = _redrawBtn.GetComponent<RectTransform>();
+            rwrt.anchorMin = new Vector2(0.05f, 0.04f);
+            rwrt.anchorMax = new Vector2(0.95f, 0.22f);
+            rwrt.offsetMin = rwrt.offsetMax = Vector2.zero;
+            _redrawBtn.onClick.AddListener(() => onRedraw?.Invoke());
+        }
+
+        public void Refresh(WeatherCardDefinition weather, bool canRedraw)
+        {
+            if (weather != null)
+            {
+                if (_weatherIcon != null) _weatherIcon.sprite = weather.ArtworkSprite;
+                if (_titleText != null) _titleText.text = $"<b>{weather.WeatherName}</b> <size=10>({weather.Subtitle})</size>";
+                if (_rulesText != null) _rulesText.text = $"• {weather.CombatUnitEffectsText}";
+            }
+            if (_redrawBtn != null) _redrawBtn.gameObject.SetActive(canRedraw);
+        }
+    }
+}

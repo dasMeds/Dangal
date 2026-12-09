@@ -24,29 +24,19 @@ namespace Dangal.UI
         public MatchController Match;
 
         private Canvas _canvas;
-        private TextMeshProUGUI _topStatusText;
-        private TextMeshProUGUI _weatherText;
-        private TextMeshProUGUI _unitInfoText;
-        private TextMeshProUGUI _planSummaryText;
-        private TextMeshProUGUI _logText;
-        private Button _primaryActionBtn;
-        private TextMeshProUGUI _primaryActionLabel;
-        private Button _clearPlanBtn;
-        private Button _redrawWeatherBtn;
+        private TopHudView _topHud;
+        private WeatherPanelView _weatherPanel;
+        private TerrainInspectorView _terrainInspector;
+        private CommandPanelView _commandPanel;
+        private CardHandLayout _cardHand;
+        private RecruitmentBarView _recruitBar;
+        private DeckDiscardView _deckDiscard;
+        private RoundTransitionAnimator _roundTransition;
 
-        private Transform _recruitContainer;
-        private Transform _handContainer;
-        private GameObject _recruitBarObj;
-        private GameObject _handBarObj;
-        private Transform _unitActionsContainer;
         private GameObject _revealOverlay;
         private Image _p1RevealImg;
         private Image _p2RevealImg;
         private TextMeshProUGUI _revealInfoText;
-
-        private TextMeshProUGUI _deckCountText;
-        private TextMeshProUGUI _discardCountText;
-        private Image _discardTopImg;
         private TextMeshProUGUI _deployPromptText;
         private Button _autoDeployBtn;
         private GameObject _tutorialGuideBanner;
@@ -76,6 +66,7 @@ namespace Dangal.UI
                 Match.OnCardsRevealed += ShowCardRevealOverlay;
                 Match.OnCardTargetPrompt += BeginCardTargetPrompt;
                 Match.OnPagEspiyaPrompt += ShowPagEspiyaPrompt;
+                Match.OnRoundTransition += round => _roundTransition?.PlayRoundBanner(round, Match.Weather?.CurrentWeather?.WeatherName ?? "Maaliwalas");
             }
             RefreshUI();
         }
@@ -162,6 +153,7 @@ namespace Dangal.UI
 
         private void Update()
         {
+            if (_roundTransition != null && _roundTransition.IsTransitioning) return;
             HandleBoardClick();
             HandleHoverForecast();
             // Right-click cancels pending deployment selection
@@ -177,7 +169,7 @@ namespace Dangal.UI
         private HexCoord _lastHoverCoord = new HexCoord(999, 999);
         private void HandleHoverForecast()
         {
-            if (Match == null || _selectedUnit == null || _unitInfoText == null) return;
+            if (Match == null || _selectedUnit == null || _terrainInspector == null) return;
             var mouse = Mouse.current;
             if (mouse == null) return;
             var cam = UnityEngine.Camera.main;
@@ -191,9 +183,7 @@ namespace Dangal.UI
 
             string forecast = Match.GetDamageForecastText(_selectedUnit, tile.Coord);
             if (!string.IsNullOrEmpty(forecast))
-            {
-                _unitInfoText.text = $"<b>{_selectedUnit.Definition.DisplayName} -> {tile.Coord}</b>\n<color=#FFE070>Forecast: {forecast}</color>";
-            }
+                _terrainInspector.ShowForecast($"{_selectedUnit.Definition.DisplayName} -> {tile.Coord}", $"Forecast: {forecast}");
         }
 
         private void HandleBoardClick()
@@ -353,30 +343,13 @@ namespace Dangal.UI
             int p2Baryos = Match.Grid.CountControlledBaryos(Faction.Player2);
             int availAp = f == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
 
-            _topStatusText.text =
-                $"<b>ROUND {Match.CurrentRound}/{Match.Config.MaxRounds}</b>  |  Phase: <color=#F5C451>{Match.CurrentPhase}</color>  |  " +
-                $"P1 CP: <b>{p1Cp}</b> (Baryos: {p1Baryos})  |  P2 CP: <b>{p2Cp}</b> (Baryos: {p2Baryos})  |  AP Left: <b>{availAp}</b>";
+            _topHud?.Refresh(Match.CurrentRound, Match.CurrentPhase, p1Cp, p1Baryos, p2Cp, p2Baryos, availAp);
 
             var w = Match.Weather.CurrentWeather;
-            _weatherText.text = w != null
-                ? $"<b>WEATHER: {w.WeatherName}</b> ({w.Subtitle})\n{w.TerrainModifiersText} | {w.CombatUnitEffectsText}"
-                : "WEATHER: Maaliwalas";
-
             bool canRedraw = Match.CurrentPhase == MatchPhase.CommandAndWeather &&
                              ((f == Faction.Player1 && Match.P1Commander == CommanderType.AngIlustrado && !Match.P1WeatherRedrawUsed) ||
                               (f == Faction.Player2 && Match.P2Commander == CommanderType.AngIlustrado && !Match.P2WeatherRedrawUsed));
-            _redrawWeatherBtn.gameObject.SetActive(canRedraw);
-
-            _primaryActionLabel.text = Match.CurrentPhase switch
-            {
-                MatchPhase.InitialDeployment => "FINISH DEPLOYMENT",
-                MatchPhase.CommandAndWeather => "PROCEED TO LOCK-IN",
-                MatchPhase.LockInPlayer1 => "LOCK IN COMMANDS (P1)",
-                MatchPhase.LockInPlayer2 => "LOCK IN COMMANDS (P2)",
-                MatchPhase.RevealAndResolve => "RESOLVING...",
-                _ => "CONTINUE"
-            };
-            _primaryActionBtn.interactable = Match.CurrentPhase != MatchPhase.RevealAndResolve;
+            _weatherPanel?.Refresh(w, canRedraw);
 
             RefreshRecruitmentBar();
             RefreshCardHand();
@@ -418,18 +391,7 @@ namespace Dangal.UI
         private void RefreshDeckPanel()
         {
             if (Match == null || Match.Cards == null) return;
-            if (_deckCountText != null)
-                _deckCountText.text = $"<b>DISKARTE DECK</b>\nCards Left: <b>{Match.Cards.DeckCount}</b>\n<size=10><color=#E0A840>(Click to Draw if < Limit)</color></size>";
-
-            if (_discardCountText != null)
-                _discardCountText.text = $"<b>DISCARD</b>\n({Match.Cards.DiscardCount})";
-
-            if (_discardTopImg != null)
-            {
-                var top = Match.Cards.TopDiscard;
-                _discardTopImg.sprite = top != null ? top.ArtworkSprite : null;
-                _discardTopImg.color = top != null && top.ArtworkSprite != null ? Color.white : new Color(0.18f, 0.15f, 0.13f, 0.9f);
-            }
+            _deckDiscard?.Refresh(Match.Cards.DeckCount, Match.Cards.DiscardCount, Match.Cards.TopDiscard);
 
             bool showDeployPrompt = _pendingRecruitDef != null &&
                 (Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather);
@@ -465,151 +427,66 @@ namespace Dangal.UI
                 }
             }
 
-            if (_clearPlanBtn != null)
-            {
-                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-                _clearPlanBtn.gameObject.SetActive(isLockIn);
-            }
+            // Clear AP button visibility is handled inside CommandPanelView
         }
 
         private void RefreshRecruitmentBar()
         {
-            foreach (Transform c in _recruitContainer) Destroy(c.gameObject);
-
             bool canRecruit = Match.CurrentPhase == MatchPhase.InitialDeployment || Match.CurrentPhase == MatchPhase.CommandAndWeather;
-            if (_recruitBarObj != null) _recruitBarObj.SetActive(canRecruit);
+            _recruitBar?.SetVisible(canRecruit);
             if (!canRecruit) return;
 
             Faction f = Match.ActivePlanningFaction;
             int cp = Match.Economy.GetCP(f);
-
-            foreach (var def in DangalDataRegistry.RecruitableUnits)
+            _recruitBar?.Refresh(DangalDataRegistry.RecruitableUnits, cp, _pendingRecruitDef, captured =>
             {
-                var btn = UITheme.CreateStyledButton($"Recruit_{def.Type}", _recruitContainer,
-                    $"<b>{def.DisplayName}</b>\n{def.CpCost} CP | HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}",
-                    _pendingRecruitDef == def ? UITheme.AccentGold : UITheme.PanelDark, 10);
-                var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
-                if (lbl != null)
+                if (_pendingRecruitDef == captured)
                 {
-                    lbl.alignment = TextAlignmentOptions.Left;
-                    lbl.rectTransform.offsetMin = new Vector2(46, 2);
-                    lbl.rectTransform.offsetMax = new Vector2(-4, -2);
+                    _pendingRecruitDef = null;
+                    Match.Grid.ClearAllHighlights();
                 }
-                if (def.TokenSprite != null)
+                else
                 {
-                    var iconGo = new GameObject("Icon");
-                    iconGo.transform.SetParent(btn.transform, false);
-                    var irt = iconGo.AddComponent<RectTransform>();
-                    irt.anchorMin = new Vector2(0, 0.1f);
-                    irt.anchorMax = new Vector2(0, 0.9f);
-                    irt.offsetMin = new Vector2(4, 0);
-                    irt.offsetMax = new Vector2(42, 0);
-                    var img = iconGo.AddComponent<Image>();
-                    img.sprite = def.TokenSprite;
-                    img.preserveAspect = true;
+                    _pendingRecruitDef = captured;
+                    Match.Grid.ClearAllHighlights();
+                    _validDeployHexes = Match.Units.GetValidDeploymentHexes(captured, f, Match.Grid, Match.CurrentPhase == MatchPhase.InitialDeployment);
+                    foreach (var h in _validDeployHexes)
+                        Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
                 }
-                btn.interactable = cp >= def.CpCost;
-                var le = btn.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 162;
-                le.preferredHeight = 54;
-
-                var captured = def;
-                btn.onClick.AddListener(() =>
-                {
-                    if (_pendingRecruitDef == captured)
-                    {
-                        _pendingRecruitDef = null;
-                        Match.Grid.ClearAllHighlights();
-                    }
-                    else
-                    {
-                        _pendingRecruitDef = captured;
-                        Match.Grid.ClearAllHighlights();
-                        _validDeployHexes = Match.Units.GetValidDeploymentHexes(captured, f, Match.Grid, Match.CurrentPhase == MatchPhase.InitialDeployment);
-                        foreach (var h in _validDeployHexes)
-                            Match.Grid.GetTile(h)?.SetHighlight(TileHighlightState.DeployRange);
-                    }
-                    RefreshRecruitmentBar();
-                    RefreshDeckPanel();
-                });
-            }
+                RefreshRecruitmentBar();
+                RefreshDeckPanel();
+            });
         }
 
         private void RefreshCardHand()
         {
-            foreach (Transform c in _handContainer) Destroy(c.gameObject);
-
             bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-            if (_handBarObj != null) _handBarObj.SetActive(isLockIn);
+            _cardHand?.SetVisible(isLockIn);
             if (!isLockIn) return;
 
             Faction f = Match.ActivePlanningFaction;
             var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
             var hand = Match.Cards.GetHand(f);
+            var cmd = DangalDataRegistry.GetCommander(f == Faction.Player1 ? Match.P1Commander : Match.P2Commander);
+            bool sigAvailable = !Match.Cards.IsSignatureUsed(f);
 
-            foreach (var card in hand)
-            {
-                bool selected = plan.SelectedCard != null && !plan.SelectedCard.IsSignatureCard && plan.SelectedCard.DiskarteCard == card;
-                var btn = UITheme.CreateStyledButton($"Card_{card.Type}", _handContainer,
-                    card.ArtworkSprite != null ? "" : $"[{card.Initiative}] {card.CardName}\n<size=10>{card.EffectDescription}</size>",
-                    selected ? UITheme.AccentGold : UITheme.PanelDark, 12);
-                if (card.ArtworkSprite != null)
-                {
-                    var artImg = btn.GetComponent<Image>();
-                    artImg.sprite = card.ArtworkSprite;
-                    artImg.preserveAspect = true;
-                    artImg.color = selected ? new Color(1f, 0.95f, 0.7f, 1f) : Color.white;
-                    var badge = UITheme.CreatePanel("InitBadge", btn.transform, selected ? UITheme.AccentGold : UITheme.AccentCrimson,
-                        new Vector2(0, 0.72f), new Vector2(0.32f, 1f), Vector2.zero, Vector2.zero);
-                    UITheme.CreateText("InitTxt", badge.transform, card.Initiative.ToString(), 13, UITheme.TextLight, TextAlignmentOptions.Center);
-                }
-                    var le = btn.gameObject.AddComponent<LayoutElement>();
-                    le.preferredWidth = 108;
-                    le.preferredHeight = 140;
-
-                var captured = card;
-                btn.onClick.AddListener(() =>
-                {
-                    Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = false, DiskarteCard = captured });
-                });
-            }
-
-            if (!Match.Cards.IsSignatureUsed(f))
-            {
-                var cmd = DangalDataRegistry.GetCommander(f == Faction.Player1 ? Match.P1Commander : Match.P2Commander);
-                if (cmd != null)
-                {
-                    bool selected = plan.SelectedCard != null && plan.SelectedCard.IsSignatureCard;
-                    var sigBtn = UITheme.CreateStyledButton($"Sig_{cmd.Type}", _handContainer,
-                        $"[SIG {cmd.SignatureInitiative}] {cmd.SignatureCardName}\n<size=10>{cmd.SignatureDescription}</size>",
-                        selected ? UITheme.AccentGold : new Color(0.32f, 0.22f, 0.12f, 0.95f), 12);
-                    var le = sigBtn.gameObject.AddComponent<LayoutElement>();
-                    le.preferredWidth = 180;
-                    le.preferredHeight = 96;
-                    sigBtn.onClick.AddListener(() =>
-                    {
-                        Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = cmd });
-                    });
-                }
-            }
+            _cardHand?.Refresh(hand, cmd, sigAvailable, plan.SelectedCard,
+                card => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = false, DiskarteCard = card }),
+                sigCmd => Match.SelectCardForLockIn(f, new LockedCardSelection { IsSignatureCard = true, CommanderSignature = sigCmd }));
         }
 
         private void RefreshUnitPanel(HexTile tile)
         {
-            foreach (Transform c in _unitActionsContainer) Destroy(c.gameObject);
+            if (_terrainInspector == null) return;
+            foreach (Transform c in _terrainInspector.ActionsContainer) Destroy(c.gameObject);
 
             if (_selectedUnit != null)
             {
-                var d = _selectedUnit.Definition;
                 bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
                 string phaseHint = (!isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                     ? "\n<color=#E0A840>Click PROCEED TO LOCK-IN (right) to move or attack!</color>"
                     : "";
-                _unitInfoText.text =
-                    $"<b>{d.DisplayName}</b> ({_selectedUnit.Owner} | {d.Class})\n" +
-                    $"HP: {_selectedUnit.CurrentHp}/{_selectedUnit.EffectiveMaxHp}  Attr: {_selectedUnit.AttritionTokens}  " +
-                    $"Move: {d.Move}  Rng: {CombatResolver.GetEffectiveAttackRange(_selectedUnit, Match.Weather.CurrentWeatherType)}  DMG: {d.BaseDamage}\n" +
-                    $"<size=12>{d.SpecialAbilityDescription}</size>{phaseHint}";
+                _terrainInspector.ShowSelection(tile, _selectedUnit, phaseHint);
 
                 if (isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                 {
@@ -642,21 +519,17 @@ namespace Dangal.UI
                     }
                 }
             }
-            else if (tile != null)
-            {
-                _unitInfoText.text = $"<b>Hex {tile.Coord}</b> — {tile.Terrain}\nOwner: {tile.OwnerFaction} | Trench: {tile.HasTrench} | Bridge: {tile.HasBridge}";
-            }
             else
             {
-                _unitInfoText.text = "Click a hex or unit token to inspect. WASD/Drag to pan, Scroll to zoom, Q/E rotate, R reset.";
+                _terrainInspector.ShowSelection(tile, null);
             }
         }
 
         private void AddUtilityBtn(string label, ActionType type, HexCoord target, Faction f)
         {
-            var btn = UITheme.CreateStyledButton($"Util_{type}", _unitActionsContainer, label, UITheme.AccentCobalt, 11);
+            var btn = PixelUITheme.CreatePixelButton($"Util_{type}", _terrainInspector.ActionsContainer, label, PixelUITheme.CobaltBtn, 10.5f);
             var le = btn.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 28;
+            le.preferredHeight = 24;
             btn.onClick.AddListener(() =>
             {
                 Match.QueuePlannedAction(f, new PlannedAction
@@ -675,20 +548,12 @@ namespace Dangal.UI
         {
             Faction f = Match.ActivePlanningFaction;
             var plan = f == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
-            string cardName = plan.SelectedCard?.DisplayName ?? "None selected";
-            var lines = new List<string> { $"<b>{f} Command Dial</b>", $"Card: <color=#F5C451>{cardName}</color>", $"AP Planned: {plan.TotalApAllocated}/{Match.MaxApPerRound}" };
-            foreach (var a in plan.Actions)
-                lines.Add($"• {a.Description}");
-            _planSummaryText.text = string.Join("\n", lines);
+            _commandPanel?.RefreshDial(f, plan, Match.MaxApPerRound, Match.CurrentPhase);
         }
 
         private void RefreshLog()
         {
-            int count = Match.CombatLog.Count;
-            int start = Mathf.Max(0, count - 6);
-            var recent = new List<string>();
-            for (int i = start; i < count; i++) recent.Add(Match.CombatLog[i]);
-            _logText.text = string.Join("\n", recent);
+            _commandPanel?.RefreshLog(Match.CombatLog);
         }
 
         private void BuildHUD()
@@ -708,110 +573,36 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            // Top Bar (compact 40px)
-            var topBar = UITheme.CreatePanel("TopBar", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -44), new Vector2(-8, -4));
-            _topStatusText = UITheme.CreateText("Status", topBar.transform, "", 14, UITheme.TextLight, TextAlignmentOptions.Left);
+            _topHud = gameObject.AddComponent<TopHudView>();
+            _topHud.Build(_canvas.transform,
+                onToggleGuide: () => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); },
+                onMenu: () => SceneManager.LoadScene("MainMenu"));
 
-            var guideBtn = UITheme.CreateStyledButton("GuideBtn", topBar.transform, "? GUIDE", UITheme.AccentCobalt, 12);
-            var grt = guideBtn.GetComponent<RectTransform>();
-            grt.anchorMin = new Vector2(1, 0.1f);
-            grt.anchorMax = new Vector2(1, 0.9f);
-            grt.offsetMin = new Vector2(-174, 0);
-            grt.offsetMax = new Vector2(-92, 0);
-            guideBtn.onClick.AddListener(() => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); });
+            _weatherPanel = gameObject.AddComponent<WeatherPanelView>();
+            _weatherPanel.Build(_canvas.transform, () => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
 
-            var menuBtn = UITheme.CreateStyledButton("MenuBtn", topBar.transform, "MENU", UITheme.PanelDark, 12);
-            var mrt = menuBtn.GetComponent<RectTransform>();
-            mrt.anchorMin = new Vector2(1, 0.1f);
-            mrt.anchorMax = new Vector2(1, 0.9f);
-            mrt.offsetMin = new Vector2(-86, 0);
-            mrt.offsetMax = new Vector2(-6, 0);
-            menuBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
+            _terrainInspector = gameObject.AddComponent<TerrainInspectorView>();
+            _terrainInspector.Build(_canvas.transform);
 
-            // Live Tutorial Guide Banner (below DeployBanner)
-            _tutorialGuideBanner = UITheme.CreatePanel("TutorialGuideBanner", _canvas.transform, new Color(0.12f, 0.22f, 0.34f, 0.92f),
-                new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -130), new Vector2(0, -90));
-            _tutorialGuideText = UITheme.CreateText("GuideTxt", _tutorialGuideBanner.transform, "", 12, UITheme.TextLight, TextAlignmentOptions.Center);
-            _tutorialGuideBanner.SetActive(_tutorialGuideVisible);
+            _commandPanel = gameObject.AddComponent<CommandPanelView>();
+            _commandPanel.Build(_canvas.transform,
+                onClearAp: () => Match.ClearPlannedActions(Match.ActivePlanningFaction),
+                onPrimaryAction: () =>
+                {
+                    if (Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2)
+                        Match.ConfirmLockIn(Match.ActivePlanningFaction);
+                    else
+                        Match.FinishInitialDeploymentOrCommandPhase();
+                });
 
-            // Weather Panel (Compact Top Left)
-            var weatherPanel = UITheme.CreatePanel("WeatherPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -108), new Vector2(310, -48));
-            _weatherText = UITheme.CreateText("WeatherTxt", weatherPanel.transform, "", 11, UITheme.TextLight);
+            _recruitBar = gameObject.AddComponent<RecruitmentBarView>();
+            _recruitBar.Build(_canvas.transform);
 
-            _redrawWeatherBtn = UITheme.CreateStyledButton("RedrawWeatherBtn", weatherPanel.transform, "REDRAW WEATHER", UITheme.AccentGold, 10);
-            var rwrt = _redrawWeatherBtn.GetComponent<RectTransform>();
-            rwrt.anchorMin = new Vector2(1, 0.1f);
-            rwrt.anchorMax = new Vector2(1, 0.55f);
-            rwrt.offsetMin = new Vector2(-115, 0);
-            rwrt.offsetMax = new Vector2(-5, 0);
-            _redrawWeatherBtn.onClick.AddListener(() => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
+            _cardHand = gameObject.AddComponent<CardHandLayout>();
+            _cardHand.Build(_canvas.transform);
 
-            // Left Unit Info Panel (Compact)
-            var unitPanel = UITheme.CreatePanel("UnitPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, -110), new Vector2(268, 110));
-            _unitInfoText = UITheme.CreateText("UnitTxt", unitPanel.transform, "", 12, UITheme.TextLight);
-            _unitInfoText.rectTransform.offsetMin = new Vector2(8, 78);
-
-            var actContainerGo = new GameObject("UnitActions");
-            actContainerGo.transform.SetParent(unitPanel.transform, false);
-            var acrt = actContainerGo.AddComponent<RectTransform>();
-            acrt.anchorMin = new Vector2(0, 0);
-            acrt.anchorMax = new Vector2(1, 0);
-            acrt.offsetMin = new Vector2(8, 6);
-            acrt.offsetMax = new Vector2(-8, 74);
-            var vlg = actContainerGo.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 4;
-            _unitActionsContainer = actContainerGo.transform;
-
-            // Right Command Dial & Combat Log (Compact 264px wide)
-            var rightPanel = UITheme.CreatePanel("RightPanel", _canvas.transform, UITheme.PanelDark, new Vector2(1, 0.20f), new Vector2(1, 0.90f), new Vector2(-272, 0), new Vector2(-8, 0));
-            _planSummaryText = UITheme.CreateText("PlanTxt", rightPanel.transform, "", 12, UITheme.TextLight);
-            _planSummaryText.rectTransform.anchorMin = new Vector2(0, 0.45f);
-            _planSummaryText.rectTransform.anchorMax = new Vector2(1, 1f);
-
-            _logText = UITheme.CreateText("LogTxt", rightPanel.transform, "", 10, new Color(0.85f, 0.82f, 0.72f));
-            _logText.rectTransform.anchorMin = new Vector2(0, 0.14f);
-            _logText.rectTransform.anchorMax = new Vector2(1, 0.45f);
-
-            _clearPlanBtn = UITheme.CreateStyledButton("ClearPlanBtn", rightPanel.transform, "CLEAR AP", UITheme.PanelDark, 11);
-            var cprt = _clearPlanBtn.GetComponent<RectTransform>();
-            cprt.anchorMin = new Vector2(0.04f, 0.02f);
-            cprt.anchorMax = new Vector2(0.44f, 0.11f);
-            cprt.offsetMin = cprt.offsetMax = Vector2.zero;
-            _clearPlanBtn.onClick.AddListener(() => Match.ClearPlannedActions(Match.ActivePlanningFaction));
-
-            _primaryActionBtn = UITheme.CreateStyledButton("PrimaryActionBtn", rightPanel.transform, "CONTINUE", UITheme.AccentCrimson, 12);
-            _primaryActionLabel = _primaryActionBtn.GetComponentInChildren<TextMeshProUGUI>();
-            var part = _primaryActionBtn.GetComponent<RectTransform>();
-            part.anchorMin = new Vector2(0.47f, 0.02f);
-            part.anchorMax = new Vector2(0.96f, 0.11f);
-            part.offsetMin = part.offsetMax = Vector2.zero;
-            _primaryActionBtn.onClick.AddListener(() => Match.FinishInitialDeploymentOrCommandPhase());
-
-            // Bottom Recruitment Bar (Right of DeckPanel)
-            _recruitBarObj = UITheme.CreatePanel("RecruitBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 6), new Vector2(0, 68));
-            var recHlg = _recruitBarObj.AddComponent<HorizontalLayoutGroup>();
-            recHlg.spacing = 5;
-            recHlg.padding = new RectOffset(6, 6, 5, 5);
-            recHlg.childAlignment = TextAnchor.MiddleCenter;
-            _recruitContainer = _recruitBarObj.transform;
-
-            // Bottom Card Hand Bar (Bigger crisp tray for Lock-In cards)
-            _handBarObj = UITheme.CreatePanel("HandBar", _canvas.transform, UITheme.PanelDark, new Vector2(0.13f, 0), new Vector2(0.82f, 0), new Vector2(0, 6), new Vector2(0, 162));
-            var handHlg = _handBarObj.AddComponent<HorizontalLayoutGroup>();
-            handHlg.spacing = 10;
-            handHlg.padding = new RectOffset(10, 10, 8, 8);
-            handHlg.childAlignment = TextAnchor.MiddleCenter;
-            _handContainer = _handBarObj.transform;
-
-            // Side Card Deck & Discard Pile (Tucked cleanly in Bottom-Left Corner)
-            var deckPanel = UITheme.CreatePanel("DeckPanel", _canvas.transform, UITheme.PanelDark, new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, 6), new Vector2(194, 132));
-            var deckBtn = UITheme.CreateStyledButton("DrawDeckBtn", deckPanel.transform, "", new Color(0.38f, 0.14f, 0.14f, 1f), 11);
-            var dbrt = deckBtn.GetComponent<RectTransform>();
-            dbrt.anchorMin = new Vector2(0.05f, 0.08f);
-            dbrt.anchorMax = new Vector2(0.49f, 0.92f);
-            dbrt.offsetMin = dbrt.offsetMax = Vector2.zero;
-            _deckCountText = deckBtn.GetComponentInChildren<TextMeshProUGUI>();
-            deckBtn.onClick.AddListener(() =>
+            _deckDiscard = gameObject.AddComponent<DeckDiscardView>();
+            _deckDiscard.Build(_canvas.transform, () =>
             {
                 Faction f = Match.ActivePlanningFaction;
                 int limit = Match.GetHandLimit(f);
@@ -823,19 +614,24 @@ namespace Dangal.UI
                 }
             });
 
-            var discardSlot = UITheme.CreatePanel("DiscardSlot", deckPanel.transform, new Color(0.16f, 0.14f, 0.12f, 0.95f), new Vector2(0.53f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
-            _discardTopImg = discardSlot.GetComponent<Image>();
-            _discardTopImg.preserveAspect = true;
-            _discardCountText = UITheme.CreateText("DiscardTxt", discardSlot.transform, "DISCARD (0)", 10, UITheme.TextLight, TextAlignmentOptions.Center);
+            _roundTransition = gameObject.AddComponent<RoundTransitionAnimator>();
+            _roundTransition.Build(_canvas.transform);
+
+            // Live Tutorial Guide Banner
+            _tutorialGuideBanner = PixelUITheme.CreatePixelPanel("TutorialGuideBanner", _canvas.transform, PixelUITheme.CobaltBtn, PixelUITheme.GoldTrim,
+                new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -130), new Vector2(0, -90));
+            _tutorialGuideText = PixelUITheme.CreatePixelText("GuideTxt", _tutorialGuideBanner.transform, "", 11.5f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            _tutorialGuideBanner.SetActive(_tutorialGuideVisible);
 
             // Deployment Prompt Banner (Compact Top Center)
-            var deployBanner = UITheme.CreatePanel("DeployBanner", _canvas.transform, UITheme.PanelDark, new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -88), new Vector2(0, -48));
-            _deployPromptText = UITheme.CreateText("DeployPrompt", deployBanner.transform, "", 13, UITheme.TextLight, TextAlignmentOptions.Left);
-            _deployPromptText.rectTransform.anchorMax = new Vector2(0.74f, 1f);
-            _autoDeployBtn = UITheme.CreateStyledButton("AutoDeployBtn", deployBanner.transform, "AUTO DEPLOY", UITheme.AccentGold, 12);
+            var deployBanner = PixelUITheme.CreatePixelPanel("DeployBanner", _canvas.transform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
+                new Vector2(0.22f, 1), new Vector2(0.78f, 1), new Vector2(0, -88), new Vector2(0, -50));
+            _deployPromptText = PixelUITheme.CreatePixelText("DeployPrompt", deployBanner.transform, "", 12f, PixelUITheme.TextLight, TextAlignmentOptions.Left);
+            _deployPromptText.rectTransform.anchorMax = new Vector2(0.76f, 1f);
+            _autoDeployBtn = PixelUITheme.CreatePixelButton("AutoDeployBtn", deployBanner.transform, "AUTO DEPLOY", PixelUITheme.GoldTrim, 11f);
             var adrt = _autoDeployBtn.GetComponent<RectTransform>();
-            adrt.anchorMin = new Vector2(0.75f, 0.12f);
-            adrt.anchorMax = new Vector2(0.98f, 0.88f);
+            adrt.anchorMin = new Vector2(0.77f, 0.14f);
+            adrt.anchorMax = new Vector2(0.98f, 0.86f);
             adrt.offsetMin = adrt.offsetMax = Vector2.zero;
             _autoDeployBtn.onClick.AddListener(() =>
             {
@@ -863,7 +659,7 @@ namespace Dangal.UI
             deployBanner.SetActive(true);
 
             // Compact Top-Center Card Reveal Strip (non-blocking so battlefield stays visible!)
-            _revealOverlay = UITheme.CreatePanel("RevealOverlay", _canvas.transform, new Color(0.06f, 0.05f, 0.04f, 0.88f),
+            _revealOverlay = PixelUITheme.CreatePixelPanel("RevealOverlay", _canvas.transform, PixelUITheme.PanelSlate, PixelUITheme.GoldSoft,
                 new Vector2(0.28f, 0.68f), new Vector2(0.72f, 0.92f), Vector2.zero, Vector2.zero);
             var p1CardGo = new GameObject("P1RevealCard");
             p1CardGo.transform.SetParent(_revealOverlay.transform, false);
@@ -883,20 +679,10 @@ namespace Dangal.UI
             _p2RevealImg = p2CardGo.AddComponent<Image>();
             _p2RevealImg.preserveAspect = true;
 
-            _revealInfoText = UITheme.CreateText("RevealInfo", _revealOverlay.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Center);
+            _revealInfoText = PixelUITheme.CreatePixelText("RevealInfo", _revealOverlay.transform, "", 14f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
             _revealInfoText.rectTransform.anchorMin = new Vector2(0.05f, 0.02f);
             _revealInfoText.rectTransform.anchorMax = new Vector2(0.95f, 0.22f);
             _revealOverlay.SetActive(false);
-
-            // Wire primary button to also confirm LockIn when in LockIn phases
-            _primaryActionBtn.onClick.RemoveAllListeners();
-            _primaryActionBtn.onClick.AddListener(() =>
-            {
-                if (Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2)
-                    Match.ConfirmLockIn(Match.ActivePlanningFaction);
-                else
-                    Match.FinishInitialDeploymentOrCommandPhase();
-            });
         }
     }
 }

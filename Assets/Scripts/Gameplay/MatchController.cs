@@ -33,6 +33,7 @@ namespace Dangal.Gameplay
         public EconomyManager Economy;
         public IsometricCameraController CameraCtrl;
         public CombatVFXController Vfx;
+        public CardPlayVfx CardVfx;
         public TabletopCardStage3D CardStage3D;
 
         public GameBalanceConfig Config => DangalDataRegistry.BalanceConfig;
@@ -69,6 +70,7 @@ namespace Dangal.Gameplay
         private readonly List<string> _combatLog = new List<string>();
         public IReadOnlyList<string> CombatLog => _combatLog;
         public event Action OnStateChanged;
+        public event Action<int> OnRoundTransition;
         public event Action<string> OnLogAdded;
         public event Action<LockedCardSelection, LockedCardSelection, Faction, string> OnCardsRevealed;
         public event Action<string, List<HexCoord>, Action<HexCoord>> OnCardTargetPrompt;
@@ -120,6 +122,7 @@ namespace Dangal.Gameplay
             var sun = FindAnyObjectByType<Light>();
             Weather.Initialize(DangalDataRegistry.WeatherCards, sun, Grid);
             if (Vfx == null) Vfx = gameObject.AddComponent<CombatVFXController>();
+            if (CardVfx == null) CardVfx = gameObject.AddComponent<CardPlayVfx>();
             if (MoveArrows == null) MoveArrows = gameObject.AddComponent<MoveArrowVisualizer>();
             MoveArrows.ClearAllArrows();
             if (CardStage3D == null)
@@ -249,8 +252,8 @@ namespace Dangal.Gameplay
             ActivePlanningFaction = Faction.Player1;
             Grid.SnapshotRoundStartBaryos();
 
-            // Weather drawn on Rounds 1, 3, 5, 7
-            if (CurrentRound == 1 || CurrentRound == 3 || CurrentRound == 5 || CurrentRound == 7)
+            // Weather drawn on every odd round (1, 3, 5, 7, 9, ...)
+            if (CurrentRound % 2 == 1)
             {
                 var w = Weather.DrawWeatherForRound(CurrentRound);
                 Log($"Round {CurrentRound} Weather: {w.WeatherName} ({w.Subtitle}) — {w.CombatUnitEffectsText}");
@@ -1076,14 +1079,8 @@ namespace Dangal.Gameplay
             Cards.DrawCard(Faction.Player1, GetHandLimit(Faction.Player1));
             Cards.DrawCard(Faction.Player2, GetHandLimit(Faction.Player2));
 
-            if (CurrentRound >= Config.MaxRounds)
-            {
-                var (winner, vType) = VictoryManager.EvaluateRound8End(Grid, Units);
-                EndMatch(winner, vType);
-                return;
-            }
-
             CurrentRound++;
+            OnRoundTransition?.Invoke(CurrentRound);
             EnterCommandAndWeatherPhase();
         }
 

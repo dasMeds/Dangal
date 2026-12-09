@@ -74,8 +74,8 @@ namespace Dangal.Weather
 
         public WeatherCardDefinition DrawWeatherForRound(int round)
         {
-            // Draw weather cards on Rounds 1, 3, 5, and 7
-            if (round != 1 && round != 3 && round != 5 && round != 7)
+            // Draw weather cards on odd rounds (1, 3, 5, 7, 9, ...)
+            if (round % 2 == 0)
                 return CurrentWeather;
 
             if (_deck.Count == 0)
