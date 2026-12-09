@@ -38,8 +38,10 @@ namespace Dangal.UI
 
         private TextMeshProUGUI _titleTxt;
         private TextMeshProUGUI _bodyTxt;
+        private Button _prevBtn;
         private Button _nextBtn;
         private Button _skipAllBtn;
+        private Action _onPrev;
         private Action _onNext;
         private Action _onSkipAll;
 
@@ -97,19 +99,26 @@ namespace Dangal.UI
             _bodyTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.76f);
             _bodyTxt.rectTransform.offsetMin = _bodyTxt.rectTransform.offsetMax = Vector2.zero;
 
-            _nextBtn = PixelUITheme.CreatePixelButton("SpotlightNextBtn", box.transform, "GOT IT / NEXT >>", PixelUITheme.CrimsonBtn, 12f);
-            var nrt = _nextBtn.GetComponent<RectTransform>();
-            nrt.anchorMin = new Vector2(0.48f, 0.05f);
-            nrt.anchorMax = new Vector2(0.96f, 0.22f);
-            nrt.offsetMin = nrt.offsetMax = Vector2.zero;
-            _nextBtn.onClick.AddListener(() => _onNext?.Invoke());
-
-            _skipAllBtn = PixelUITheme.CreatePixelButton("SpotlightSkipBtn", box.transform, "SKIP GUIDE", PixelUITheme.PlaqueDark, 10.5f);
+            _skipAllBtn = PixelUITheme.CreatePixelButton("SpotlightSkipBtn", box.transform, "SKIP", PixelUITheme.PlaqueDark, 11f);
             var srt = _skipAllBtn.GetComponent<RectTransform>();
             srt.anchorMin = new Vector2(0.04f, 0.05f);
-            srt.anchorMax = new Vector2(0.32f, 0.22f);
+            srt.anchorMax = new Vector2(0.24f, 0.21f);
             srt.offsetMin = srt.offsetMax = Vector2.zero;
             _skipAllBtn.onClick.AddListener(() => { Hide(); _onSkipAll?.Invoke(); });
+
+            _prevBtn = PixelUITheme.CreatePixelButton("SpotlightPrevBtn", box.transform, "< PREV", PixelUITheme.CobaltBtn, 11.5f);
+            var prt = _prevBtn.GetComponent<RectTransform>();
+            prt.anchorMin = new Vector2(0.38f, 0.05f);
+            prt.anchorMax = new Vector2(0.64f, 0.21f);
+            prt.offsetMin = prt.offsetMax = Vector2.zero;
+            _prevBtn.onClick.AddListener(() => _onPrev?.Invoke());
+
+            _nextBtn = PixelUITheme.CreatePixelButton("SpotlightNextBtn", box.transform, "NEXT >", PixelUITheme.CrimsonBtn, 12f);
+            var nrt = _nextBtn.GetComponent<RectTransform>();
+            nrt.anchorMin = new Vector2(0.67f, 0.05f);
+            nrt.anchorMax = new Vector2(0.96f, 0.21f);
+            nrt.offsetMin = nrt.offsetMax = Vector2.zero;
+            _nextBtn.onClick.AddListener(() => _onNext?.Invoke());
 
             // Large animated pointer arrow attached to the outside edge of the callout box
             var arrowGo = new GameObject("SpotlightPointerArrow");
@@ -161,17 +170,21 @@ namespace Dangal.UI
             Vector2 calloutCenterAnchor,
             bool showNextButton,
             bool blockBackgroundClicks,
-            Action onNext = null)
+            Action onNext = null,
+            Action onPrev = null)
         {
             if (_root == null) return;
             _onNext = onNext;
+            _onPrev = onPrev;
             _currentDir = arrowDir;
             _root.SetActive(true);
             _root.transform.SetAsLastSibling();
 
             _titleTxt.text = title;
             _bodyTxt.text = body;
-            _nextBtn.gameObject.SetActive(showNextButton);
+            _prevBtn.gameObject.SetActive(true);
+            _prevBtn.interactable = onPrev != null;
+            _nextBtn.gameObject.SetActive(showNextButton || onNext != null);
 
             bool hasTarget = targetAnchorMin != Vector2.zero || targetAnchorMax != Vector2.zero || targetOffsetMin != Vector2.zero || targetOffsetMax != Vector2.zero;
             _highlightObj.SetActive(hasTarget);

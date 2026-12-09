@@ -118,7 +118,8 @@ namespace Dangal.Gameplay
                         SpotlightArrowDir.Up,
                         new Vector2(0, 1), new Vector2(1, 1), new Vector2(6, -50), new Vector2(-6, -2),
                         new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: true,
-                        onNext: () => ShowCoachStep(1));
+                        onNext: () => ShowCoachStep(1),
+                        onPrev: null);
                     break;
 
                 case 1: // Weather Panel
@@ -130,7 +131,8 @@ namespace Dangal.Gameplay
                         SpotlightArrowDir.Left,
                         new Vector2(0, 1), new Vector2(0, 1), new Vector2(4, -208), new Vector2(360, -48),
                         new Vector2(0.58f, 0.78f), showNextButton: true, blockBackgroundClicks: true,
-                        onNext: () => ShowCoachStep(2));
+                        onNext: () => ShowCoachStep(2),
+                        onPrev: () => ShowCoachStep(0));
                     break;
 
                 case 2: // Troop Recruitment Bar (Interactive!)
@@ -141,7 +143,9 @@ namespace Dangal.Gameplay
                         "• <i>Try it now: click a troop, then click a GREEN hex!</i>",
                         SpotlightArrowDir.Down,
                         new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 2), new Vector2(0, 112),
-                        new Vector2(0.52f, 0.36f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.52f, 0.36f), showNextButton: true, blockBackgroundClicks: false,
+                        onNext: () => ShowCoachStep(3),
+                        onPrev: () => ShowCoachStep(1));
                     break;
 
                 case 3: // Command Dial & Finish Deployment (Interactive!)
@@ -152,7 +156,9 @@ namespace Dangal.Gameplay
                         "• <i>Click FINISH DEPLOYMENT (then PROCEED TO LOCK-IN) to start fighting!</i>",
                         SpotlightArrowDir.Right,
                         new Vector2(1, 0), new Vector2(1, 1), new Vector2(-360, 110), new Vector2(-4, -48),
-                        new Vector2(0.45f, 0.52f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.45f, 0.52f), showNextButton: true, blockBackgroundClicks: false,
+                        onNext: () => ShowCoachStep(4),
+                        onPrev: () => ShowCoachStep(2));
                     break;
 
                 case 4: // Diskarte Card Hand & Signature (Interactive!)
@@ -163,7 +169,9 @@ namespace Dangal.Gameplay
                         "• <b>Right Box (SIGNATURE):</b> Your Commander's 1-time power (turns gray when used).",
                         SpotlightArrowDir.Down,
                         new Vector2(0, 0), new Vector2(1f, 0), new Vector2(234, 4), new Vector2(-362, 216),
-                        new Vector2(0.46f, 0.45f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.46f, 0.45f), showNextButton: true, blockBackgroundClicks: false,
+                        onNext: () => ShowCoachStep(5),
+                        onPrev: () => ShowCoachStep(3));
                     break;
 
                 case 5: // Move & Attack on Board
@@ -175,7 +183,8 @@ namespace Dangal.Gameplay
                         SpotlightArrowDir.None,
                         Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero,
                         new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: false,
-                        onNext: () => { _spotlightView.Hide(); _coachStep = 99; });
+                        onNext: () => { _spotlightView.Hide(); _coachStep = 99; },
+                        onPrev: () => ShowCoachStep(4));
                     break;
             }
         }
