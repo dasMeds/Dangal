@@ -243,9 +243,11 @@ namespace Dangal.UI
                 return;
             }
 
-            // 2. Lock-In planning: check if clicking a valid Move or Attack target for selected unit
-            bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-            if (isLockIn && _selectedUnit != null && _selectedUnit.Owner == activeFaction)
+            // 2. Planning / Premove: allow queuing Move or Attack in both CommandAndWeather and LockIn
+            bool canPlan = Match.CurrentPhase == MatchPhase.CommandAndWeather ||
+                           Match.CurrentPhase == MatchPhase.LockInPlayer1 ||
+                           Match.CurrentPhase == MatchPhase.LockInPlayer2;
+            if (canPlan && _selectedUnit != null && _selectedUnit.Owner == activeFaction)
             {
                 if (_reachableMoves.TryGetValue(tile.Coord, out var moveOpt))
                 {
@@ -297,8 +299,10 @@ namespace Dangal.UI
                 unit.View?.SetSelected(true);
                 Match.CameraCtrl?.FocusOnPosition(tile.transform.position);
 
-                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-                if (isLockIn && unit.Owner == Match.ActivePlanningFaction && !unit.IsStructure)
+                bool canPlan = Match.CurrentPhase == MatchPhase.CommandAndWeather ||
+                               Match.CurrentPhase == MatchPhase.LockInPlayer1 ||
+                               Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                if (canPlan && unit.Owner == Match.ActivePlanningFaction && !unit.IsStructure)
                 {
                     int availAp = unit.Owner == Faction.Player1 ? Match.P1AvailableAp : Match.P2AvailableAp;
                     var cmd = unit.Owner == Faction.Player1 ? Match.P1Commander : Match.P2Commander;
@@ -483,13 +487,15 @@ namespace Dangal.UI
 
             if (_selectedUnit != null)
             {
-                bool isLockIn = Match.CurrentPhase == MatchPhase.LockInPlayer1 || Match.CurrentPhase == MatchPhase.LockInPlayer2;
-                string phaseHint = (!isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
+                bool canPlan = Match.CurrentPhase == MatchPhase.CommandAndWeather ||
+                               Match.CurrentPhase == MatchPhase.LockInPlayer1 ||
+                               Match.CurrentPhase == MatchPhase.LockInPlayer2;
+                string phaseHint = (!canPlan && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                     ? "\n<color=#E0A840>Click PROCEED TO LOCK-IN (right) to move or attack!</color>"
                     : "";
                 _terrainInspector.ShowSelection(tile, _selectedUnit, phaseHint);
 
-                if (isLockIn && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
+                if (canPlan && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                 {
                     Faction f = Match.ActivePlanningFaction;
                     if (_selectedUnit.Definition.Type == UnitType.Lantaka && !_selectedUnit.IsLantakaSetUp)

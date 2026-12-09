@@ -101,7 +101,7 @@ namespace Dangal.Gameplay
             P1Commander = GameSessionConfig.Player1Commander;
             P2Commander = GameSessionConfig.Player2Commander;
 
-            int seed = GameSessionConfig.MapSeed != 0 ? GameSessionConfig.MapSeed : Environment.TickCount;
+            int seed = GameSessionConfig.MapSeed != 0 ? GameSessionConfig.MapSeed : Guid.NewGuid().GetHashCode();
             var genMap = MapGenerator.Generate(seed, GameSessionConfig.MirroredMap);
             Grid.GenerateFromV11Map(genMap);
             SimState = MatchSimulator.CreateNewMatch(seed, GameSessionConfig.MirroredMap, P1Commander, P2Commander);
@@ -250,6 +250,10 @@ namespace Dangal.Gameplay
         {
             CurrentPhase = MatchPhase.CommandAndWeather;
             ActivePlanningFaction = Faction.Player1;
+            P1Plan.Clear();
+            P2Plan.Clear();
+            P1AvailableAp = MaxApPerRound;
+            P2AvailableAp = MaxApPerRound;
             Grid.SnapshotRoundStartBaryos();
 
             // Weather drawn on every odd round (1, 3, 5, 7, 9, ...)
@@ -295,17 +299,6 @@ namespace Dangal.Gameplay
         {
             ActivePlanningFaction = faction;
             CurrentPhase = faction == Faction.Player1 ? MatchPhase.LockInPlayer1 : MatchPhase.LockInPlayer2;
-
-            if (faction == Faction.Player1)
-            {
-                P1Plan.Clear();
-                P1AvailableAp = MaxApPerRound;
-            }
-            else
-            {
-                P2Plan.Clear();
-                P2AvailableAp = MaxApPerRound;
-            }
 
             Grid.UpdateTrapVisibility(faction);
             OnStateChanged?.Invoke();
@@ -532,7 +525,7 @@ namespace Dangal.Gameplay
 
             OnCardsRevealed?.Invoke(P1Plan.SelectedCard, P2Plan.SelectedCard, first, tieNote);
             CardStage3D?.Play3DFlipReveal();
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(1.6f);
 
             Faction second = first == Faction.Player1 ? Faction.Player2 : Faction.Player1;
             var firstPlan = first == Faction.Player1 ? P1Plan : P2Plan;
@@ -614,7 +607,7 @@ namespace Dangal.Gameplay
                 apUsedInSlice += action.ApCost;
                 cumulativeAp += action.ApCost;
                 OnStateChanged?.Invoke();
-                yield return new WaitForSeconds(0.95f / Mathf.Max(0.5f, AnimationSpeedMultiplier));
+                yield return new WaitForSeconds(1.65f / Mathf.Max(0.5f, AnimationSpeedMultiplier));
 
                 if (VictoryManager.CheckImmediateVictory(Units, out _, out _))
                     yield break;

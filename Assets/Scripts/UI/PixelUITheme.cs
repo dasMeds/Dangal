@@ -176,6 +176,21 @@ namespace Dangal.UI
             var gImg = glossGo.AddComponent<Image>();
             gImg.color = new Color(1f, 1f, 1f, 0.28f);
 
+            // Segmented pixel tick dividers (3 segments like Simple Pixel GUI #1)
+            for (int seg = 1; seg <= 3; seg++)
+            {
+                var tick = new GameObject($"Tick_{seg}");
+                tick.transform.SetParent(track.transform, false);
+                var trt = tick.AddComponent<RectTransform>();
+                float x = seg * 0.25f;
+                trt.anchorMin = new Vector2(x, 0.12f);
+                trt.anchorMax = new Vector2(x, 0.88f);
+                trt.offsetMin = new Vector2(-1, 0);
+                trt.offsetMax = new Vector2(1, 0);
+                var tImg = tick.AddComponent<Image>();
+                tImg.color = new Color(0.12f, 0.09f, 0.07f, 0.72f);
+            }
+
             var valTxt = CreatePixelText("Val", row.transform, "0/0", 11.5f, TextLight, TextAlignmentOptions.Right);
             valTxt.rectTransform.anchorMin = new Vector2(0.79f, 0);
             valTxt.rectTransform.anchorMax = new Vector2(1f, 1);

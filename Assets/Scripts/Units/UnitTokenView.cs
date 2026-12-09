@@ -142,9 +142,9 @@ namespace Dangal.Units
             _targetWorldPos = destPos;
             Vector3 start = transform.position;
             float dist = Vector3.Distance(start, destPos);
-            float dur = Mathf.Clamp(dist * 0.65f, 0.95f, 2.4f);
+            float dur = Mathf.Clamp(dist * 0.90f, 1.35f, 2.80f);
             float elapsed = 0f;
-            float nextPuffTime = 0.15f;
+            float nextPuffTime = 0.18f;
 
             while (elapsed < dur)
             {
@@ -226,27 +226,27 @@ namespace Dangal.Units
 
             // Wind-up
             float t = 0f;
-            while (t < 0.11f)
+            while (t < 0.20f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(start, windup, t / 0.11f);
+                transform.position = Vector3.Lerp(start, windup, t / 0.20f);
                 yield return null;
             }
             // Strike lunge
             t = 0f;
-            while (t < 0.12f)
+            while (t < 0.22f)
             {
                 t += Time.deltaTime;
-                float u = t / 0.12f;
+                float u = t / 0.22f;
                 transform.position = Vector3.Lerp(windup, strike, u * u);
                 yield return null;
             }
             // Return
             t = 0f;
-            while (t < 0.18f)
+            while (t < 0.28f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(strike, start, t / 0.18f);
+                transform.position = Vector3.Lerp(strike, start, t / 0.28f);
                 yield return null;
             }
             transform.position = start;
@@ -261,17 +261,17 @@ namespace Dangal.Units
             Vector3 kickback = start - dir * 0.22f + Vector3.up * 0.06f;
 
             float t = 0f;
-            while (t < 0.07f)
+            while (t < 0.14f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(start, kickback, t / 0.07f);
+                transform.position = Vector3.Lerp(start, kickback, t / 0.14f);
                 yield return null;
             }
             t = 0f;
-            while (t < 0.18f)
+            while (t < 0.30f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(kickback, start, t / 0.18f);
+                transform.position = Vector3.Lerp(kickback, start, t / 0.30f);
                 yield return null;
             }
             transform.position = start;
@@ -286,17 +286,17 @@ namespace Dangal.Units
             Vector3 heavyKick = start - dir * 0.34f + Vector3.up * 0.10f;
 
             float t = 0f;
-            while (t < 0.10f)
+            while (t < 0.18f)
             {
                 t += Time.deltaTime;
-                transform.position = Vector3.Lerp(start, heavyKick, t / 0.10f);
+                transform.position = Vector3.Lerp(start, heavyKick, t / 0.18f);
                 yield return null;
             }
             t = 0f;
-            while (t < 0.28f)
+            while (t < 0.42f)
             {
                 t += Time.deltaTime;
-                float u = t / 0.28f;
+                float u = t / 0.42f;
                 Vector3 jitter = new Vector3(Mathf.Sin(u * 35f) * 0.03f * (1f - u), 0f, 0f);
                 transform.position = Vector3.Lerp(heavyKick, start, u) + jitter;
                 yield return null;

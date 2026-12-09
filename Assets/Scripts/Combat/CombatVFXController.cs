@@ -99,7 +99,7 @@ namespace Dangal.Combat
                 StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.86f, 0.86f, 0.88f, 0.58f), 3, 0.55f, 1.65f));
                 StartCoroutine(SingleTracerCoroutine(muzzle, hitPoint));
 
-                yield return new WaitForSeconds(Random.Range(0.05f, 0.10f));
+                yield return new WaitForSeconds(Random.Range(0.11f, 0.17f));
             }
         }
 
@@ -115,7 +115,7 @@ namespace Dangal.Combat
             tracer.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
             float t = 0f;
-            float dur = 0.16f;
+            float dur = 0.28f;
             while (t < dur)
             {
                 t += Time.deltaTime;
@@ -138,7 +138,7 @@ namespace Dangal.Combat
             StartCoroutine(SpawnSmokePlumeCoroutine(from, new Color(0.76f, 0.76f, 0.78f, 0.70f), 9, 0.85f, 2.2f));
 
             // Smoking cannonball arc
-            yield return SmokingShellCoroutine(from, target, 0.44f);
+            yield return SmokingShellCoroutine(from, target, 0.72f);
 
             // Multi-stage crater explosion
             StartCoroutine(SpawnSoftBurstCoroutine(target, new Color(1f, 0.92f, 0.65f, 1.0f), 1.4f, 0.16f));

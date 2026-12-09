@@ -149,7 +149,7 @@ namespace Dangal.Simulation
                 UnitType.CommandUnit,
                 new UnitRule(
                     UnitType.CommandUnit, "Heneral", UnitClass.Command,
-                    maxHp: 6, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 0,
+                    maxHp: 6, move: 1, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 0,
                     UnitKeyword.Command | UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Command: Adjacent allies cannot become Broken. Death triggers Decapitation defeat.")
             },
@@ -157,7 +157,7 @@ namespace Dangal.Simulation
                 UnitType.MakabebeScouts,
                 new UnitRule(
                     UnitType.MakabebeScouts, "Macabebe Scouts", UnitClass.Light,
-                    maxHp: 3, move: 3, minRange: 2, maxRange: 2, baseDamage: 1, costCp: 3,
+                    maxHp: 3, move: 2, minRange: 2, maxRange: 2, baseDamage: 1, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder | UnitKeyword.Skirmisher,
                     "Stealth in Kasukalan until attacking (stays Revealed until end of round); ignores Ilog/Kasukalan stops.")
             },
@@ -165,7 +165,7 @@ namespace Dangal.Simulation
                 UnitType.MgaTulisan,
                 new UnitRule(
                     UnitType.MgaTulisan, "Mga Tulisan", UnitClass.Light,
-                    maxHp: 3, move: 3, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 2,
+                    maxHp: 3, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Raid: Steal 1 CP on kill. Vulnerable: Takes +1 damage from Artillery.")
             },
@@ -189,7 +189,7 @@ namespace Dangal.Simulation
                 UnitType.Tiradores,
                 new UnitRule(
                     UnitType.Tiradores, "Tiradores", UnitClass.Medium,
-                    maxHp: 4, move: 2, minRange: 2, maxRange: 2, baseDamage: 2, costCp: 3,
+                    maxHp: 4, move: 1, minRange: 2, maxRange: 2, baseDamage: 2, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder,
                     "High Ground: +1 damage when firing from Burol.")
             },
@@ -197,7 +197,7 @@ namespace Dangal.Simulation
                 UnitType.Sandatahan,
                 new UnitRule(
                     UnitType.Sandatahan, "Sandatahan", UnitClass.Medium,
-                    maxHp: 4, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 2,
+                    maxHp: 4, move: 1, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Jungle Fighter: Ignores Kasukalan stop and deals +1 damage when attacking from Kasukalan.")
             },
@@ -205,7 +205,7 @@ namespace Dangal.Simulation
                 UnitType.Inhinyero,
                 new UnitRule(
                     UnitType.Inhinyero, "Inhinyero", UnitClass.Medium,
-                    maxHp: 4, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
+                    maxHp: 4, move: 1, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Utility (1 AP Special on self/adjacent): Build Trench (Kapatagan), Build Bridge (Ilog), or Clear Trench/Bridge/Wasteland/Balatik.")
             },
@@ -221,7 +221,7 @@ namespace Dangal.Simulation
                 UnitType.Kabalyero,
                 new UnitRule(
                     UnitType.Kabalyero, "Kabalyero", UnitClass.Heavy,
-                    maxHp: 5, move: 3, minRange: 1, maxRange: 1, baseDamage: 3, costCp: 4,
+                    maxHp: 5, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
                     UnitKeyword.Cavalry | UnitKeyword.Melee | UnitKeyword.Heavy,
                     "Charge: +1 damage if moved 2+ hexes this round. Cannot enter Kasukalan.")
             }
