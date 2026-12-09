@@ -43,6 +43,7 @@ namespace Dangal.Gameplay
 
             if (_match != null)
             {
+                SpawnStoryGarrisons();
                 _match.OnStateChanged += OnMatchStateChanged;
                 _initialTroopsAtStart = _match.GetAliveTroopCount(Faction.Player1);
             }
@@ -59,6 +60,37 @@ namespace Dangal.Gameplay
             else
             {
                 ShowCoachStep(0);
+            }
+        }
+
+        private void SpawnStoryGarrisons()
+        {
+            if (_match == null || _match.Grid == null || _match.Units == null) return;
+
+            // Player 1 (Valley Defenders): Sandatahan (bolo vanguard) + Lantaka (bronze cannon by Kampamento)
+            SpawnStoryUnit(UnitType.Sandatahan, Faction.Player1, _match.Grid.Player1KampamentoCoord);
+            SpawnStoryUnit(UnitType.Lantaka, Faction.Player1, _match.Grid.Player1KampamentoCoord);
+
+            // Player 2 (Colonial Garrison): Guwardiya Sibil + Tiradores patrol
+            SpawnStoryUnit(UnitType.GuwardiyaSibil, Faction.Player2, _match.Grid.Player2KampamentoCoord);
+            SpawnStoryUnit(UnitType.Tiradores, Faction.Player2, _match.Grid.Player2KampamentoCoord);
+
+            _match.Log("[STORY] Valley vanguard (Sandatahan & Lantaka) and colonial garrison (Guwardiya Sibil & Tiradores) are in position!");
+        }
+
+        private void SpawnStoryUnit(UnitType type, Faction owner, HexCoord nearKampamento)
+        {
+            var def = DangalDataRegistry.GetUnit(type);
+            if (def == null) return;
+            foreach (var tile in _match.Grid.GetNeighbors(nearKampamento))
+            {
+                if (tile != null && _match.Units.GetUnitAt(tile.Coord) == null &&
+                    (type != UnitType.Kabalyero || tile.Terrain != TerrainType.Kasukalan))
+                {
+                    var sprite = DangalDataRegistry.GetTeamUnitSprite(type, owner) ?? def.TokenSprite;
+                    _match.Units.SpawnUnit(def, owner, tile.Coord, _match.Grid, sprite, DangalDataRegistry.CircleTokenSprite);
+                    return;
+                }
             }
         }
 
@@ -137,10 +169,9 @@ namespace Dangal.Gameplay
 
                 case 2: // Troop Recruitment Bar (Interactive!)
                     _spotlightView.Show(
-                        "3 / 6 — RECRUIT & DEPLOY AT MAIN CAMP",
-                        "• Click any troop below to view its <b>HP, Move, Range, Damage & Skill</b> on the left.\n" +
-                        "• Troops deploy only on <b>GREEN</b> hexes next to your <b>Kampamento</b>.\n" +
-                        "• <i>Try it now: click a troop, then click a GREEN hex!</i>",
+                        "3 / 6 — PRE-DEPLOYED FORCES & RECRUITMENT",
+                        "• Your story vanguard (<b>Sandatahan</b> & <b>Lantaka</b>) is already deployed around your Kampamento!\n" +
+                        "• Click any troop below to inspect its stats, and deploy 1 more on a <b>GREEN</b> hex next to your camp.",
                         SpotlightArrowDir.Down,
                         new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 2), new Vector2(0, 112),
                         new Vector2(0.52f, 0.36f), showNextButton: true, blockBackgroundClicks: false,
