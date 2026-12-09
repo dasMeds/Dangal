@@ -111,58 +111,70 @@ namespace Dangal.Gameplay
             {
                 case 0: // Top HUD Bar
                     _spotlightView.Show(
-                        "1 / 6 — TOP BAR (ROUND, CP & AP)",
-                        "This bar tracks the Round, Phase, your CP (gold to recruit troops), and AP (Action Points to move & attack each round).",
+                        "1 / 6 — TOP BAR (ROUND, CP, AP & TROOP CAP)",
+                        "• <b>Round & Phase:</b> Shows the match turn and current step.\n" +
+                        "• <b>CP (Gold):</b> Used to recruit new troops. Gain +1 CP/round per Baryo you hold.\n" +
+                        "• <b>AP (4 per turn):</b> Spent to move, attack, or setup cannons.",
                         SpotlightArrowDir.Up,
                         new Vector2(0, 1), new Vector2(1, 1), new Vector2(6, -50), new Vector2(-6, -2),
-                        new Vector2(0.50f, 0.72f), showNextButton: true, blockBackgroundClicks: true,
+                        new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: true,
                         onNext: () => ShowCoachStep(1));
                     break;
 
                 case 1: // Weather Panel
                     _spotlightView.Show(
                         "2 / 6 — WEATHER PANEL",
-                        "Weather affects movement, range, and gunpowder! Weather changes rarely (every 8+ rounds), so plan around it.",
+                        "• Shows the active Weather (changes rarely — every 8 to 12 turns).\n" +
+                        "• <b>Storms / Rain:</b> Slow rivers & weaken gunpowder.\n" +
+                        "• <b>Heat / Fog:</b> Limit long moves or shrink attack range.",
                         SpotlightArrowDir.Left,
                         new Vector2(0, 1), new Vector2(0, 1), new Vector2(4, -208), new Vector2(360, -48),
-                        new Vector2(0.56f, 0.80f), showNextButton: true, blockBackgroundClicks: true,
+                        new Vector2(0.58f, 0.78f), showNextButton: true, blockBackgroundClicks: true,
                         onNext: () => ShowCoachStep(2));
                     break;
 
                 case 2: // Troop Recruitment Bar (Interactive!)
                     _spotlightView.Show(
                         "3 / 6 — RECRUIT & DEPLOY AT MAIN CAMP",
-                        "Click any troop below to view its stats & ability on the left, then click a GREEN hex next to your Kampamento (main camp) to deploy!",
+                        "• Click any troop below to view its <b>HP, Move, Range, Damage & Skill</b> on the left.\n" +
+                        "• Troops deploy only on <b>GREEN</b> hexes next to your <b>Kampamento</b>.\n" +
+                        "• <i>Try it now: click a troop, then click a GREEN hex!</i>",
                         SpotlightArrowDir.Down,
                         new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 2), new Vector2(0, 112),
-                        new Vector2(0.52f, 0.34f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.52f, 0.36f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
                 case 3: // Command Dial & Finish Deployment (Interactive!)
                     _spotlightView.Show(
-                        "4 / 6 — COMMAND DIAL & LOCK-IN",
-                        "The Command Dial (right) shows your AP, locked cards, and queued actions. Click FINISH DEPLOYMENT (then PROCEED TO LOCK-IN) to continue!",
+                        "4 / 6 — COMMAND DIAL & TURN LOG",
+                        "• Shows your remaining <b>AP</b>, locked cards, active trap/buff effects, and queued orders.\n" +
+                        "• Use <b>UNDO / CLEAR</b> to fix mistakes anytime.\n" +
+                        "• <i>Click FINISH DEPLOYMENT (then PROCEED TO LOCK-IN) to start fighting!</i>",
                         SpotlightArrowDir.Right,
                         new Vector2(1, 0), new Vector2(1, 1), new Vector2(-360, 110), new Vector2(-4, -48),
-                        new Vector2(0.46f, 0.52f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.45f, 0.52f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
-                case 4: // Diskarte Card Hand (Interactive!)
+                case 4: // Diskarte Card Hand & Signature (Interactive!)
                     _spotlightView.Show(
-                        "5 / 6 — DISKARTE CARDS (INSPECT FIRST)",
-                        "Click any card below to inspect its effect & Initiative (higher acts first), then click USE THIS CARD on the left to lock it in!",
+                        "5 / 6 — DISKARTE CARDS & SIGNATURE SKILL",
+                        "• <b>Initiative (Top-Left #):</b> Higher number acts first this round!\n" +
+                        "• Click a card to read it on the left, then click <b>USE THIS CARD</b>.\n" +
+                        "• <b>Right Box (SIGNATURE):</b> Your Commander's 1-time power (turns gray when used).",
                         SpotlightArrowDir.Down,
                         new Vector2(0, 0), new Vector2(1f, 0), new Vector2(234, 4), new Vector2(-362, 216),
-                        new Vector2(0.46f, 0.44f), showNextButton: false, blockBackgroundClicks: false);
+                        new Vector2(0.46f, 0.45f), showNextButton: false, blockBackgroundClicks: false);
                     break;
 
-                case 5: // Move & Attack on Board (Interactive!)
+                case 5: // Move & Attack on Board
                     _spotlightView.Show(
-                        "6 / 6 — MOVE, ATTACK & WIN!",
-                        "Click your unit on the board: BLUE hexes = Move, RED hexes = Attack! Queue your orders, then click LOCK IN (P1) >>. Capture Baryos or destroy the enemy HQ to WIN!",
-                        SpotlightArrowDir.Up,
+                        "6 / 6 — MOVE, ATTACK & HOW TO WIN",
+                        "• Click your unit: <b>BLUE</b> = Move (1 AP) | <b>RED</b> = Attack (1 AP).\n" +
+                        "• <b>Lantaka (Cannon):</b> Spend 1 AP to Setup, uses 2 powder, refills next to Camp/Baryo.\n" +
+                        "• <b>Win by:</b> Destroying enemy Kampamento, defeating their Heneral, or holding 18 Baryos!",
+                        SpotlightArrowDir.None,
                         Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero,
-                        new Vector2(0.50f, 0.72f), showNextButton: true, blockBackgroundClicks: false,
+                        new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: false,
                         onNext: () => { _spotlightView.Hide(); _coachStep = 99; });
                     break;
             }

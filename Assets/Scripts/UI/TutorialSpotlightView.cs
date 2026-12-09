@@ -77,24 +77,24 @@ namespace Dangal.UI
             _borderEdges[2] = CreateEdge("LeftEdge", new Vector2(0, 0), new Vector2(0, 1), Vector2.zero, new Vector2(5, 0));
             _borderEdges[3] = CreateEdge("RightEdge", new Vector2(1, 0), new Vector2(1, 1), new Vector2(-5, 0), Vector2.zero);
 
-            // Callout Message Box
+            // Callout Message Box (sized for clear, easy-to-read step explanations)
             var box = PixelUITheme.CreatePixelPanel("SpotlightCalloutBox", _root.transform,
                 new Color(0.10f, 0.09f, 0.08f, 0.97f), PixelUITheme.GoldSoft,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-240, -96), new Vector2(240, 96));
+                new Vector2(-265, -120), new Vector2(265, 120));
             _boxRt = box.GetComponent<RectTransform>();
 
             _titleTxt = PixelUITheme.CreatePixelText("CalloutTitle", box.transform, "", 14.5f,
                 PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleTxt.fontStyle = FontStyles.Bold;
-            _titleTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.74f);
+            _titleTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.78f);
             _titleTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.95f);
             _titleTxt.rectTransform.offsetMin = _titleTxt.rectTransform.offsetMax = Vector2.zero;
 
             _bodyTxt = PixelUITheme.CreatePixelText("CalloutBody", box.transform, "", 13f,
                 PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
-            _bodyTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.24f);
-            _bodyTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.72f);
+            _bodyTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.22f);
+            _bodyTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.76f);
             _bodyTxt.rectTransform.offsetMin = _bodyTxt.rectTransform.offsetMax = Vector2.zero;
 
             _nextBtn = PixelUITheme.CreatePixelButton("SpotlightNextBtn", box.transform, "GOT IT / NEXT >>", PixelUITheme.CrimsonBtn, 12f);
@@ -206,19 +206,19 @@ namespace Dangal.UI
             switch (arrowDir)
             {
                 case SpotlightArrowDir.Up:
-                    _arrowBasePos = new Vector2(0, 128);
+                    _arrowBasePos = new Vector2(0, 152);
                     _arrowRt.localRotation = Quaternion.Euler(0, 0, 0);
                     break;
                 case SpotlightArrowDir.Down:
-                    _arrowBasePos = new Vector2(0, -128);
+                    _arrowBasePos = new Vector2(0, -152);
                     _arrowRt.localRotation = Quaternion.Euler(0, 0, 180);
                     break;
                 case SpotlightArrowDir.Left:
-                    _arrowBasePos = new Vector2(-276, 0);
+                    _arrowBasePos = new Vector2(-300, 0);
                     _arrowRt.localRotation = Quaternion.Euler(0, 0, 90);
                     break;
                 case SpotlightArrowDir.Right:
-                    _arrowBasePos = new Vector2(276, 0);
+                    _arrowBasePos = new Vector2(300, 0);
                     _arrowRt.localRotation = Quaternion.Euler(0, 0, -90);
                     break;
             }

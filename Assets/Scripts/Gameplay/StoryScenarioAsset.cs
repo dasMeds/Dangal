@@ -12,7 +12,7 @@ namespace Dangal.Gameplay
         [TextArea(2, 4)]
         public string Text;
         public CommanderType PortraitCommander = CommanderType.AngSupremo;
-        public bool HasPortrait = true;
+        public bool HasPortrait = false;
     }
 
     [Serializable]
@@ -46,8 +46,8 @@ namespace Dangal.Gameplay
         public List<StoryHintBeat> Hints = new List<StoryHintBeat>();
 
         /// <summary>
-        /// Builds the canonical continuous "Ang Huling Pulong" scenario in memory if no asset is assigned.
-        /// Uses role-only speakers (no real person names).
+        /// Builds the historical 1896-1899 Philippine Revolution Tutorial Story ("Ang Huling Pulong").
+        /// Role-only speakers (no real person names) and text-only cutscenes (no portrait images).
         /// </summary>
         public static StoryScenarioAsset CreateDefaultRuntime()
         {
@@ -59,82 +59,81 @@ namespace Dangal.Gameplay
 
             asset.Cutscenes = new List<StoryCutsceneBeat>
             {
-                // 1. Opening — Ang Huling Pulong (Match Start / Manual Deployment)
+                // 1. Opening — Secret Council at Dawn (1896)
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_1_opening",
-                    Title = "I. ANG HULING PULONG — DAWN IN THE VALLEY",
+                    Title = "I. THE LAST COUNCIL BEFORE DAWN",
                     TriggerOnMatchStart = true,
                     TriggerRound = 1,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "Dawn breaks over our valley. Across the river, the enemy has raised their banners at the harbor.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "They outnumber our garrison! How can a handful of townsfolk hold the crossings?", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "With courage and Diskarte. Gather our fighters around the Kampamento — every village we hold feeds the resistance.", PortraitCommander = CommanderType.AngSupremo },
-                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "Listen closely, Commander. I will walk you through the war table step by step so we claim this valley!", PortraitCommander = CommanderType.AngTagapamayapa }
+                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "Before the church bells ring at dawn, our townsfolk signed their names in the secret ledger. Word has already reached the garrison.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "A column of colonial regulars is marching up the river road with field rifles. Can our bolo fighters and farmers stop them?", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "We do not fight on their terms. We know every bamboo thicket, hill ridge, and baryo crossing in this valley.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "Keep our Kampamento standing, claim the surrounding baryos for supplies, and outthink them with Diskarte. Let us walk through the battle table step by step.", HasPortrait = false }
                     }
                 },
-                // 2. First Contact (Round 2)
+                // 2. First Contact at the River Crossings
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_2_contact",
-                    Title = "II. FIRST LIGHT AT THE RIVER",
+                    Title = "II. SKIRMISH AT THE CROSSING",
                     TriggerRound = 2,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Enemy columns are probing the eastern baryos. Their scouts move fast through the brush.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Parish Priest", Text = "The townsfolk have barred the chapel doors. Hold the pueblos and their supplies will keep the line fed.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Gunner", Text = "The Lantaka is limbered. Give the order to set up on high ground and we will answer them.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Garrison patrols are advancing toward the stone bridge! Their officers expect an open-field charge.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Parish Priest", Text = "The families in the poblacion have opened their granaries. Every baryo under our flag sends food and powder to the line.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Gunner", Text = "Our bronze Lantaka is in place beside the Kampamento. Keep powder stocked and we will break their formation.", HasPortrait = false }
                     }
                 },
-                // 3. Diskarte & Momentum (Round 4)
+                // 3. Diskarte & Guerrilla Craft
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_3_diskarte",
-                    Title = "III. DISKARTE AT POLBURA",
+                    Title = "III. DISKARTE IN THE THICKET",
                     TriggerRound = 4,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Ilustrado", Text = "Initiative decides who strikes first. A well-timed Diskarte card turns an ambush into a rout.", PortraitCommander = CommanderType.AngIlustrado },
-                        new StoryDialogueLine { SpeakerRole = "The Engineer", Text = "Bridges over the Ilog and trenches on the Burol will buy us hours when the storm rolls in.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Engineer", Text = "Trenches along the plains and traps in the tall grass will bleed their advance before a single volley is fired.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Remember: a well-timed Diskarte card decides who strikes first. Strike smart, not blindly.", HasPortrait = false }
                     }
                 },
-                // 4. Dusk Gathering (Round 6)
+                // 4. Dusk Over the Poblacion
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_4_dusk",
-                    Title = "IV. DUSK OVER THE PUERTO",
+                    Title = "IV. HOLDING THE POBLACION",
                     TriggerRound = 6,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Crown's Captain", Text = "They cling to the river crossings like stubborn roots. Bring up the reserve companies.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Our troop cap grows as the valley rallies. Do not waste powder on empty ridges.", PortraitCommander = CommanderType.AngSupremo }
+                        new StoryDialogueLine { SpeakerRole = "The Colonial Captain", Text = "These insurgents refuse to break in the hills! Bring up the reserve detachment before nightfall!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "As more townsfolk rally, our troop capacity grows. Rotate tired fighters back to our baryos to recover.", HasPortrait = false }
                     }
                 },
-                // 5. Round 8 — The Typhoon & Rising Tide
+                // 5. Monsoon & Harbor Reinforcements
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_5_tide_begins",
-                    Title = "V. THE RISING TIDE",
+                    Title = "V. THE MONSOON BREAKS",
                     TriggerRound = 8,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Sails on the horizon! Ironclads anchoring outside the puerto — and the Bagyo is breaking!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Newcomer Colonel", Text = "Fresh regiments are disembarking at the pier. Shell the riverbanks and push them into the hills.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "The Tide Gauge is rising. Every round from here brings naval fire and fresh landings. Hold as long as honor demands!", PortraitCommander = CommanderType.AngTagapamayapa }
+                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Dark clouds are rolling off the bay! Their supply wagons are bogging down in the mud.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Garrison Colonel", Text = "Sound the bugles — take the Kampamento before the storm cuts our lines!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Now is the moment! Press the counterattack while their columns are stretched thin!", HasPortrait = false }
                     }
                 },
-                // 6. Escalation (Round 10)
+                // 6. Final Push
                 new StoryCutsceneBeat
                 {
                     BeatId = "beat_6_escalation",
-                    Title = "VI. NO RETREAT FROM THE VALLEY",
+                    Title = "VI. ONE FINAL PUSH",
                     TriggerRound = 10,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "The bells are ringing in the poblacion! Shells are falling near the river!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "Even if the tide takes the shore, every hour we hold lets the families reach the Sierra.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Stand fast. Spend your last powder with pride.", PortraitCommander = CommanderType.AngSupremo }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "The church bells are ringing across the hills! Neighboring towns are marching to join us!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "Hold your nerve, Commander. One decisive strike will free the valley.", HasPortrait = false }
                     }
                 },
                 // 7. Victory Epilogue
@@ -146,19 +145,19 @@ namespace Dangal.Gameplay
                     TriggerRound = 12,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Their flagship is turning back! The enemy lines at the pier have broken!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "Lola", Text = "You listened, planned, and held the valley together. The people are safe.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Well fought, Commander! Mabuhay ang Kalayaan!", PortraitCommander = CommanderType.AngSupremo }
+                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "The garrison's banner has fallen! Their surviving detachment is retreating down the harbor road!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "From this valley, word will spread to every province: a united town cannot be broken.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Well fought, Commander. Today, the valley stands free!", HasPortrait = false }
                     }
                 }
             };
 
             asset.Hints = new List<StoryHintBeat>
             {
-                new StoryHintBeat { HintId = "h1", Round = 1, BannerText = "GUIDE: Recruit starting troops adjacent to your Kampamento, then click FINISH DEPLOYMENT." },
-                new StoryHintBeat { HintId = "h2", Round = 2, BannerText = "GUIDE: Capture neutral Baryos (+1 CP/round). Watch Weather & Terrain cover in the left inspector." },
-                new StoryHintBeat { HintId = "h3", Round = 4, BannerText = "GUIDE: Pick a Diskarte card (higher Initiative moves first) and plan up to 4 AP before LOCK IN." },
-                new StoryHintBeat { HintId = "h4", Round = 8, BannerText = "TIDE RISING: Naval bombardment & port landings intensify each round! Hold the valley!" }
+                new StoryHintBeat { HintId = "h1", Round = 1, BannerText = "GUIDE: Recruit starting troops next to your Kampamento, then click FINISH DEPLOYMENT." },
+                new StoryHintBeat { HintId = "h2", Round = 2, BannerText = "GUIDE: Capture neutral Baryos (+1 CP/round). Watch Weather & Terrain cover in the left panel." },
+                new StoryHintBeat { HintId = "h3", Round = 4, BannerText = "GUIDE: Click a Diskarte card to read it, click USE THIS CARD, and plan up to 4 AP before LOCK IN." },
+                new StoryHintBeat { HintId = "h4", Round = 8, BannerText = "FINAL PUSH: Momentum is turning in your favor — push to victory!" }
             };
 
             return asset;

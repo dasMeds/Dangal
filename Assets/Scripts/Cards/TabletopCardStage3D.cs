@@ -33,26 +33,14 @@ namespace Dangal.Cards
 
             float tableX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
 
-            // Physical 3D Draw Deck, 3D-Stacked Used Diskarte Pile, & Active Weather Card on the open tabletop mat
-            _drawDeckObj = Create3DCardStack("TableDrawDeck", new Vector3(-tableX, -0.32f, -2.9f), new Color(0.32f, 0.12f, 0.11f));
-            _drawDeckObj.localScale = new Vector3(1.55f, 0.16f, 2.15f);
-
-            _discardBase = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.38f, 0.0f), new Color(0.22f, 0.20f, 0.18f));
+            // Only the 3D-Stacked Used Diskarte Pile and Active Weather Card on the tabletop mat
+            _discardBase = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.38f, -1.35f), new Color(0.22f, 0.20f, 0.18f));
             _discardBase.localScale = new Vector3(1.55f, 0.08f, 2.15f);
             _discardTopRenderer = CreateCardFaceQuad("DiscardFace", _discardBase, null);
 
-            // Active Weather Card placed alongside the Diskarte stack on the open tabletop mat
-            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.32f, 2.9f), new Color(0.20f, 0.22f, 0.24f));
+            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.32f, 1.35f), new Color(0.20f, 0.22f, 0.24f));
             weatherBase.localScale = new Vector3(1.55f, 0.10f, 2.15f);
             _weatherCardRenderer = CreateCardFaceQuad("WeatherFace", weatherBase, null);
-
-            // Simultaneous Lock-In & Reveal 3D Card Slots beside the tabletop mat
-            _p1LockSlot = Create3DCardStack("P1LockInSlot3D", new Vector3(-tableX - 2.1f, -0.32f, -1.4f), new Color(0.35f, 0.14f, 0.14f));
-            _p2LockSlot = Create3DCardStack("P2LockInSlot3D", new Vector3(-tableX - 2.1f, -0.32f, 1.4f), new Color(0.14f, 0.24f, 0.42f));
-            _p1LockSlot.localScale = new Vector3(1.55f, 0.10f, 2.15f);
-            _p2LockSlot.localScale = new Vector3(1.55f, 0.10f, 2.15f);
-            _p1LockSlot.gameObject.SetActive(false);
-            _p2LockSlot.gameObject.SetActive(false);
         }
 
         public void RefreshTableState(
