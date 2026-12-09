@@ -128,20 +128,48 @@ namespace Dangal.UI
             });
 
             AddMenuButton(btnBox.transform, "FIELD MANUAL & RULES", UITheme.PanelDark, () => SceneManager.LoadScene("Tutorial"));
-            AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () => _settingsPanel.SetActive(!_settingsPanel.activeSelf));
-            AddMenuButton(btnBox.transform, "CREDITS", UITheme.PanelDark, () => _creditsPanel.SetActive(!_creditsPanel.activeSelf));
+            AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () =>
+            {
+                if (_creditsPanel != null) _creditsPanel.SetActive(false);
+                _settingsPanel.SetActive(!_settingsPanel.activeSelf);
+            });
+            AddMenuButton(btnBox.transform, "CREDITS", UITheme.PanelDark, () =>
+            {
+                if (_settingsPanel != null) _settingsPanel.SetActive(false);
+                _creditsPanel.SetActive(!_creditsPanel.activeSelf);
+            });
             AddMenuButton(btnBox.transform, "EXIT", UITheme.PanelDark, Application.Quit);
+
+            // Visible Version & Studio Credits footer on Main Menu
+            var verTxt = UITheme.CreateText("VersionFooter", panel.transform,
+                $"<color=#C0B090>DANGAL v{Application.version}  •  LIKHA STUDIO (BSIT 3-5)</color>",
+                12, UITheme.TextLight, TextAlignmentOptions.Center);
+            verTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.01f);
+            verTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.055f);
+            verTxt.rectTransform.offsetMin = verTxt.rectTransform.offsetMax = Vector2.zero;
 
             _settingsPanel = UITheme.CreatePanel("SettingsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.3f), new Vector2(0.88f, 0.75f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("SetTxt", _settingsPanel.transform,
-                "<b>SETTINGS</b>\n\n• Controls: WASD / Middle-Drag to Pan | Scroll to Zoom | Q/E to Rotate | R to Reset Camera\n• Resolution & URP Quality: Desktop Optimized\n• Optional Baryo Cap can be toggled in Commander Selection.",
+                "<b>SETTINGS</b>\n\n• Controls: WASD / Right-Drag to Pan | Scroll to Zoom | Q/E to Rotate | R to Reset Camera\n• Resolution & URP Quality: Desktop Optimized\n• Optional Baryo Cap can be toggled in Commander Selection.",
                 18, UITheme.TextLight, TextAlignmentOptions.TopLeft);
+            var closeSet = UITheme.CreateStyledButton("CloseSet", _settingsPanel.transform, "CLOSE", UITheme.AccentCrimson, 14);
+            var csrt = closeSet.GetComponent<RectTransform>();
+            csrt.anchorMin = new Vector2(0.35f, 0.06f);
+            csrt.anchorMax = new Vector2(0.65f, 0.20f);
+            csrt.offsetMin = csrt.offsetMax = Vector2.zero;
+            closeSet.onClick.AddListener(() => _settingsPanel.SetActive(false));
             _settingsPanel.SetActive(false);
 
-            _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.25f), new Vector2(0.88f, 0.8f), Vector2.zero, Vector2.zero);
+            _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("CredTxt", _creditsPanel.transform,
-                "<b>LIKHA STUDIO — BSIT 3-5</b>\n\nDevelopment Team:\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",
+                $"<b>DANGAL: Por Fuego y Diskarte — v{Application.version}</b>\n<color=#E0A840>LIKHA STUDIO — BSIT 3-5</color>\n\n<b>Development Team</b>\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",
                 18, UITheme.TextLight, TextAlignmentOptions.Center);
+            var closeCred = UITheme.CreateStyledButton("CloseCred", _creditsPanel.transform, "CLOSE", UITheme.AccentCrimson, 14);
+            var ccrt = closeCred.GetComponent<RectTransform>();
+            ccrt.anchorMin = new Vector2(0.35f, 0.05f);
+            ccrt.anchorMax = new Vector2(0.65f, 0.16f);
+            ccrt.offsetMin = ccrt.offsetMax = Vector2.zero;
+            closeCred.onClick.AddListener(() => _creditsPanel.SetActive(false));
             _creditsPanel.SetActive(false);
         }
 
