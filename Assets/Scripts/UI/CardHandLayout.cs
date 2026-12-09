@@ -30,15 +30,19 @@ namespace Dangal.UI
 
         public void Build(Transform canvasTransform)
         {
-            var bar = PixelUITheme.CreatePixelPanel("CardHandTray", canvasTransform, new Color(0.08f, 0.06f, 0.05f, 0.72f), PixelUITheme.GoldTrim,
-                new Vector2(0.16f, 0), new Vector2(0.79f, 0), new Vector2(0, 10), new Vector2(0, 198));
+            var bar = PixelUITheme.CreatePixelPanel("CardHandTray", canvasTransform, new Color(0.08f, 0.06f, 0.05f, 0.78f), PixelUITheme.GoldTrim,
+                new Vector2(0.15f, 0), new Vector2(0.80f, 0), new Vector2(0, 6), new Vector2(0, 214));
             _container = bar.GetComponent<RectTransform>();
             bar.SetActive(false);
         }
 
         public void SetVisible(bool visible)
         {
-            if (_container != null) _container.gameObject.SetActive(visible);
+            if (_container != null)
+            {
+                _container.gameObject.SetActive(visible);
+                if (visible) _container.SetAsLastSibling();
+            }
         }
 
         public void Refresh(
@@ -82,14 +86,14 @@ namespace Dangal.UI
         private void CreateCardButton(int idx, int total, string title, int initiative, Sprite artwork, string desc, bool selected, Action onClick)
         {
             float t = total == 1 ? 0f : (idx / (float)(total - 1)) * 2f - 1f;
-            float spacing = Mathf.Min(126f, 620f / Mathf.Max(1, total));
-            Vector2 basePos = new Vector2(t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 10f - 4f);
-            float baseAngle = -t * 5.5f;
+            float spacing = total <= 1 ? 0f : Mathf.Min(122f, 760f / (total - 1));
+            Vector2 basePos = new Vector2(t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 6f - 2f);
+            float baseAngle = -t * 3.5f;
 
             var cardGo = PixelUITheme.CreatePixelPanel($"HandCard_{idx}", _container, PixelUITheme.PlaqueDark,
                 selected ? PixelUITheme.GoldSoft : PixelUITheme.GoldTrim,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                basePos - new Vector2(62, 84), basePos + new Vector2(62, 84));
+                basePos - new Vector2(68, 93), basePos + new Vector2(68, 93));
 
             var rt = cardGo.GetComponent<RectTransform>();
             rt.anchoredPosition = basePos;

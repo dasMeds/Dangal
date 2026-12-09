@@ -140,22 +140,6 @@ namespace Dangal.Units
                 }
             }
 
-            // Baryo Forward Deployment: Light and Medium units may deploy adjacent to any Baryo controlled at the start of the round
-            if (!isInitialSetup && (def.Class == UnitClass.Light || def.Class == UnitClass.Medium))
-            {
-                foreach (var tile in grid.Tiles.Values)
-                {
-                    if (tile.Terrain == TerrainType.Baryo && tile.RoundStartOwner == faction)
-                    {
-                        foreach (var n in tile.Coord.GetNeighbors())
-                        {
-                            if (IsDeployableHex(n, def, grid))
-                                valid.Add(n);
-                        }
-                    }
-                }
-            }
-
             return new List<HexCoord>(valid);
         }
 

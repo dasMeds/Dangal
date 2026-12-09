@@ -29,22 +29,48 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.11f, 0.14f, 0.13f, 1f);
             }
 
-            // 1. Dark Mahogany Campaign Table & Brass/Felt Trim
+            // 1. Coastal Archipelago Sea & Mahogany Campaign Table
+            var seaPlane = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(seaPlane.GetComponent<Collider>());
+            seaPlane.name = "ArchipelagoSea";
+            seaPlane.transform.SetParent(_envRoot.transform, false);
+            seaPlane.transform.position = new Vector3(0f, -0.78f, 0f);
+            seaPlane.transform.localScale = new Vector3(boardRadius * 5.2f, 0.08f, boardRadius * 4.8f);
+            seaPlane.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.08f, 0.24f, 0.34f));
+
             var tableWood = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(tableWood.GetComponent<Collider>());
             tableWood.name = "CampaignTableWood";
             tableWood.transform.SetParent(_envRoot.transform, false);
             tableWood.transform.position = new Vector3(0f, -0.62f, 0f);
-            tableWood.transform.localScale = new Vector3(boardRadius * 3.6f, 0.25f, boardRadius * 3.2f);
-            tableWood.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.17f, 0.11f, 0.08f));
+            tableWood.transform.localScale = new Vector3(boardRadius * 3.8f, 0.25f, boardRadius * 3.3f);
+            tableWood.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.24f, 0.15f, 0.09f));
+
+            var brassTrim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(brassTrim.GetComponent<Collider>());
+            brassTrim.name = "CampaignTableBrassTrim";
+            brassTrim.transform.SetParent(_envRoot.transform, false);
+            brassTrim.transform.position = new Vector3(0f, -0.495f, 0f);
+            brassTrim.transform.localScale = new Vector3(boardRadius * 3.35f, 0.04f, boardRadius * 2.92f);
+            brassTrim.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.62f, 0.48f, 0.20f));
 
             var feltTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(feltTop.GetComponent<Collider>());
             feltTop.name = "CampaignTableFelt";
             feltTop.transform.SetParent(_envRoot.transform, false);
-            feltTop.transform.position = new Vector3(0f, -0.48f, 0f);
-            feltTop.transform.localScale = new Vector3(boardRadius * 3.2f, 0.06f, boardRadius * 2.8f);
-            feltTop.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.15f, 0.24f, 0.17f));
+            feltTop.transform.position = new Vector3(0f, -0.47f, 0f);
+            feltTop.transform.localScale = new Vector3(boardRadius * 3.25f, 0.05f, boardRadius * 2.82f);
+            feltTop.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.14f, 0.28f, 0.20f));
+
+            // Dedicated felt mat under the left tabletop card zone (Draw / Diskarte Stack / Weather)
+            float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
+            var cardMat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(cardMat.GetComponent<Collider>());
+            cardMat.name = "TabletopCardMat";
+            cardMat.transform.SetParent(_envRoot.transform, false);
+            cardMat.transform.position = new Vector3(-cardZoneX - 0.6f, -0.43f, 0f);
+            cardMat.transform.localScale = new Vector3(5.2f, 0.03f, 9.2f);
+            cardMat.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.18f, 0.13f, 0.10f));
 
             // 2. Dramatic Perimeter Tropical Foliage (palms, ferns, banana fronds, mossy rocks)
             var rng = new System.Random(1898);
@@ -52,8 +78,12 @@ namespace Dangal.Grid
             for (int i = 0; i < ringCount; i++)
             {
                 float angle = (i / (float)ringCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.12f;
-                float dist = boardRadius * (1.16f + (float)rng.NextDouble() * 0.34f);
+                float dist = boardRadius * (1.26f + (float)rng.NextDouble() * 0.34f);
                 Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.45f, Mathf.Sin(angle) * dist);
+
+                // Keep the left tabletop card mat completely clear of trees/rocks
+                if (pos.x < -boardRadius * 0.85f && Mathf.Abs(pos.z) < 5.5f)
+                    continue;
 
                 if (i % 3 == 0)
                 {

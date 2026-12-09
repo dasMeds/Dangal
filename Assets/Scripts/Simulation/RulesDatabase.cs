@@ -229,35 +229,35 @@ namespace Dangal.Simulation
 
         private static readonly Dictionary<DiskarteType, DiskarteRule> _diskarte = new Dictionary<DiskarteType, DiskarteRule>
         {
-            { DiskarteType.PagEspiya, new DiskarteRule(DiskarteType.PagEspiya, "Pag-espiya", 12, CardTiming.BeforeReveal, false, "Reveal opponent's locked Diskarte before Step 1; optionally swap this card with another from your hand (uses swapped card's Initiative).") },
-            { DiskarteType.Ambush, new DiskarteRule(DiskarteType.Ambush, "Ambush", 11, CardTiming.Reaction, false, "When an enemy moves adjacent to your unit in Kasukalan this round, deal 2 immediate damage.") },
-            { DiskarteType.PagsalakaySaHatinggabi, new DiskarteRule(DiskarteType.PagsalakaySaHatinggabi, "Pagsalakay sa Hatinggabi", 10, CardTiming.OnResolve, false, "Friendly Melee units gain +1 Move and act first in Attack Step; enemies cannot target them from >1 hex away.") },
-            { DiskarteType.PangUuto, new DiskarteRule(DiskarteType.PangUuto, "Pang-uuto", 9, CardTiming.Reaction, false, "Force 1 chosen enemy unit to move 1 adjacent hex before attacking.") },
-            { DiskarteType.BasangPolbura, new DiskarteRule(DiskarteType.BasangPolbura, "Basang Polbura", 8, CardTiming.OnResolve, false, "Target 1 chosen enemy Ranged or Artillery unit; negate its next attack this round.") },
-            { DiskarteType.AgawArmas, new DiskarteRule(DiskarteType.AgawArmas, "Agaw-Armas", 7, CardTiming.Reaction, false, "When a friendly Melee unit kills an enemy this round, steal 1 CP.") },
-            { DiskarteType.Bayanihan, new DiskarteRule(DiskarteType.Bayanihan, "Bayanihan", 6, CardTiming.OnResolve, false, "Clear 1 Attrition and heal 1 HP on up to 2 adjacent friendly units, OR let 1 Heavy unit cross Ilog without stopping.") },
-            { DiskarteType.TulongNgBaryo, new DiskarteRule(DiskarteType.TulongNgBaryo, "Tulong ng Baryo", 5, CardTiming.OnResolve, false, "Target 1 friendly unit in a controlled Baryo: clear all Attrition and heal 2 HP.") },
-            { DiskarteType.Balatik, new DiskarteRule(DiskarteType.Balatik, "Balatik", 4, CardTiming.Persistent, true, "Place hidden trap on empty hex. Next enemy entering stops, takes 1 damage, and cannot move next round.") },
-            { DiskarteType.KumakalamNaSikmura, new DiskarteRule(DiskarteType.KumakalamNaSikmura, "Kumakalam na Sikmura", 3, CardTiming.OnResolve, true, "Target 1 Unsupplied enemy unit: +1 Attrition and cannot be assigned AP next round.") },
-            { DiskarteType.LasonSaBalon, new DiskarteRule(DiskarteType.LasonSaBalon, "Lason sa Balon", 2, CardTiming.Persistent, false, "Poison 1 Baryo: next enemy entering or starting Phase 4 there takes 1 Attrition.") },
-            { DiskarteType.AlasNgLupa, new DiskarteRule(DiskarteType.AlasNgLupa, "Alas ng Lupa", 1, CardTiming.Reaction, false, "When a friendly unit leaves a Baryo or Kasukalan, flip that hex to Wasteland.") }
+            { DiskarteType.PagEspiya, new DiskarteRule(DiskarteType.PagEspiya, "Pag-espiya", 12, CardTiming.BeforeReveal, false, "Peek at the enemy's locked card before combat. You may swap this card with another card in your hand.") },
+            { DiskarteType.Ambush, new DiskarteRule(DiskarteType.Ambush, "Ambush", 11, CardTiming.Reaction, false, "Trap: If an enemy moves next to your unit inside Forest (Kasukalan), deal 2 damage right away.") },
+            { DiskarteType.PagsalakaySaHatinggabi, new DiskarteRule(DiskarteType.PagsalakaySaHatinggabi, "Pagsalakay sa Hatinggabi", 10, CardTiming.OnResolve, false, "Your Melee units get +1 Move, attack first, and cannot be hit from more than 1 hex away.") },
+            { DiskarteType.PangUuto, new DiskarteRule(DiskarteType.PangUuto, "Pang-uuto", 9, CardTiming.Reaction, false, "Pick 1 enemy unit and force it to move 1 hex before it can attack.") },
+            { DiskarteType.BasangPolbura, new DiskarteRule(DiskarteType.BasangPolbura, "Basang Polbura", 8, CardTiming.OnResolve, false, "Pick 1 enemy Ranged or Cannon unit. Cancel its next attack this round.") },
+            { DiskarteType.AgawArmas, new DiskarteRule(DiskarteType.AgawArmas, "Agaw-Armas", 7, CardTiming.Reaction, false, "Whenever your Melee unit kills an enemy this round, steal 1 CP from the enemy.") },
+            { DiskarteType.Bayanihan, new DiskarteRule(DiskarteType.Bayanihan, "Bayanihan", 6, CardTiming.OnResolve, false, "Heal 1 HP and remove 1 Fatigue from up to 2 nearby allies, OR let 1 Heavy unit cross River without stopping.") },
+            { DiskarteType.TulongNgBaryo, new DiskarteRule(DiskarteType.TulongNgBaryo, "Tulong ng Baryo", 5, CardTiming.OnResolve, false, "Pick 1 ally standing in your Village (Baryo): heal 2 HP and remove all Fatigue.") },
+            { DiskarteType.Balatik, new DiskarteRule(DiskarteType.Balatik, "Balatik", 4, CardTiming.Persistent, true, "Place a hidden trap on an empty hex. The next enemy that steps on it stops, takes 1 damage, and cannot move next round.") },
+            { DiskarteType.KumakalamNaSikmura, new DiskarteRule(DiskarteType.KumakalamNaSikmura, "Kumakalam na Sikmura", 3, CardTiming.OnResolve, true, "Pick 1 enemy far from supply: it gains +1 Fatigue (-1 Max HP) and gets 0 AP next round.") },
+            { DiskarteType.LasonSaBalon, new DiskarteRule(DiskarteType.LasonSaBalon, "Lason sa Balon", 2, CardTiming.Persistent, false, "Poison 1 Village (Baryo). The next enemy that enters or ends the round there gains +1 Fatigue.") },
+            { DiskarteType.AlasNgLupa, new DiskarteRule(DiskarteType.AlasNgLupa, "Alas ng Lupa", 1, CardTiming.Reaction, false, "When your unit leaves a Village or Forest, turn that hex into Wasteland (no cover, no income).") }
         };
 
         private static readonly Dictionary<CommanderType, CommanderRule> _commanders = new Dictionary<CommanderType, CommanderRule>
         {
-            { CommanderType.AngSupremo, new CommanderRule(CommanderType.AngSupremo, "Ang Supremo", "Sigaw ng Pugad Lawin", 10, "Friendly Infantry ignore Kasukalan movement stops.", "+1 Melee damage this round; friendly Melee attackers gain +1 Attrition in Phase 4.") },
-            { CommanderType.AngHeneral, new CommanderRule(CommanderType.AngHeneral, "Ang Heneral", "Fuego!", 10, "Friendly Infantry gain 1 AP Special: build Trench on self/adjacent Kapatagan.", "Friendly Lantaka may attack up to 2 times this round.") },
-            { CommanderType.AngIlustrado, new CommanderRule(CommanderType.AngIlustrado, "Ang Ilustrado", "Putol na Telegrapo", 10, "Hand limit is 6; once per game replace the face-up Forecast Weather.", "Cancel opponent's locked Diskarte card and set their Initiative to 0.") },
-            { CommanderType.AngTagapamayapa, new CommanderRule(CommanderType.AngTagapamayapa, "Ang Tagapamayapa", "Baha", 10, "Friendly units ignore Ilog stops and Bagyo river block; +1 damage vs enemies in Ilog.", "Push enemies in up to 3 connected Ilog hexes 1 hex and deal 2 damage (+1 damage if no legal push hex).") }
+            { CommanderType.AngSupremo, new CommanderRule(CommanderType.AngSupremo, "Ang Supremo", "Sigaw ng Pugad Lawin", 10, "Your Infantry move through Forest (Kasukalan) without stopping.", "All your Melee units deal +1 damage this round, but gain +1 Fatigue at round end.") },
+            { CommanderType.AngHeneral, new CommanderRule(CommanderType.AngHeneral, "Ang Heneral", "Fuego!", 10, "Your Infantry can spend 1 AP to build a Trench on Plains.", "Your Lantaka cannons can fire up to 2 times this round.") },
+            { CommanderType.AngIlustrado, new CommanderRule(CommanderType.AngIlustrado, "Ang Ilustrado", "Putol na Telegrapo", 10, "Hold more cards in hand; once per match you can redraw the Weather.", "Cancel the enemy's played card and set their speed (Initiative) to 0.") },
+            { CommanderType.AngTagapamayapa, new CommanderRule(CommanderType.AngTagapamayapa, "Ang Tagapamayapa", "Baha", 10, "Your units cross Rivers without stopping and deal +1 damage to enemies in Rivers.", "Push enemies in up to 3 connected River hexes by 1 hex and deal 2 damage.") }
         };
 
         private static readonly Dictionary<WeatherType, WeatherRule> _weather = new Dictionary<WeatherType, WeatherRule>
         {
-            { WeatherType.Maaliwalas, new WeatherRule(WeatherType.Maaliwalas, "Maaliwalas", "Clear Skies", "Standard rules apply across all terrain and units.") },
-            { WeatherType.Bagyo, new WeatherRule(WeatherType.Bagyo, "Bagyo", "Typhoon", "Ilog impassable without Bridge; Kapatagan stops movement; Gunpowder units deal -1 damage (min 1).") },
-            { WeatherType.MatindingInit, new WeatherRule(WeatherType.MatindingInit, "Matinding Init", "Scorching Heat", "Moving >1 hex in a round inflicts +1 Attrition unless ending movement in Ilog.") },
-            { WeatherType.MakapalNaHamog, new WeatherRule(WeatherType.MakapalNaHamog, "Makapal na Hamog", "Heavy Fog", "Burol +1 Range disabled; max attack range capped at 1 (Lantaka 2); Skirmishers gain Stealth in Kapatagan.") },
-            { WeatherType.Habagat, new WeatherRule(WeatherType.Habagat, "Habagat", "Southwest Monsoon", "Units ending Phase 4 in Ilog take 1 damage; Ranged and Artillery units deal -1 damage (min 1).") }
+            { WeatherType.Maaliwalas, new WeatherRule(WeatherType.Maaliwalas, "Maaliwalas", "Clear Skies", "Normal weather. No movement or attack penalties.") },
+            { WeatherType.Bagyo, new WeatherRule(WeatherType.Bagyo, "Bagyo", "Typhoon", "Rivers block movement unless bridged. Plains stop movement. Gunpowder units deal -1 damage (min 1).") },
+            { WeatherType.MatindingInit, new WeatherRule(WeatherType.MatindingInit, "Matinding Init", "Scorching Heat", "Moving more than 1 hex gives +1 Fatigue unless the unit ends in a River.") },
+            { WeatherType.MakapalNaHamog, new WeatherRule(WeatherType.MakapalNaHamog, "Makapal na Hamog", "Heavy Fog", "Max attack range is 1 (Lantaka 2). Hills give no range bonus. Scouts stay hidden on Plains.") },
+            { WeatherType.Habagat, new WeatherRule(WeatherType.Habagat, "Habagat", "Southwest Monsoon", "Units ending the round in a River take 1 damage. Ranged & Cannon units deal -1 damage (min 1).") }
         };
 
         public static UnitRule GetUnit(UnitType type) => _units[type];

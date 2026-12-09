@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,7 @@ namespace Dangal.UI
         private PixelUITheme.PixelStatBar _dmgBar;
         private TextMeshProUGUI _statsText;
         public Transform ActionsContainer { get; private set; }
+        private static readonly Dictionary<TerrainType, Sprite> _terrainIcons = new Dictionary<TerrainType, Sprite>();
 
         public void Build(Transform canvasTransform)
         {
@@ -135,8 +137,8 @@ namespace Dangal.UI
                 if (_headerText != null) _headerText.text = "<b>TERRAIN INFO</b>";
                 if (_iconImage != null)
                 {
-                    _iconImage.sprite = DangalDataRegistry.CircleTokenSprite;
-                    _iconImage.color = GetTerrainSwatch(tile.Terrain);
+                    _iconImage.sprite = GetTerrainIconSprite(tile.Terrain);
+                    _iconImage.color = Color.white;
                 }
                 if (_titleText != null) _titleText.text = $"<b>{tile.Terrain}</b>\n<size=12>Hex {tile.Coord}</size>";
                 if (_barsRoot != null) _barsRoot.SetActive(false);
@@ -230,6 +232,76 @@ namespace Dangal.UI
                 _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
                 _statsText.text = $"{cmd.SignatureDescription}\n\n<color=#F5C451>Click USE THIS CARD below (or click the card again) to lock it in.</color>";
             }
+        }
+
+        private static Sprite GetTerrainIconSprite(TerrainType t)
+        {
+            if (_terrainIcons.TryGetValue(t, out var cached) && cached != null)
+                return cached;
+
+            const int sz = 32;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            Color sky = t switch
+            {
+                TerrainType.Burol => new Color(0.54f, 0.72f, 0.88f),
+                TerrainType.Ilog => new Color(0.45f, 0.76f, 0.94f),
+                TerrainType.Kasukalan => new Color(0.28f, 0.46f, 0.34f),
+                TerrainType.Baryo => new Color(0.62f, 0.78f, 0.92f),
+                TerrainType.Wasteland => new Color(0.28f, 0.22f, 0.20f),
+                _ => new Color(0.56f, 0.80f, 0.94f)
+            };
+
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    Color c = sky;
+                    switch (t)
+                    {
+                        case TerrainType.Kapatagan:
+                            if (y < 14) c = ((x + y) % 5 == 0) ? new Color(0.48f, 0.72f, 0.30f) : new Color(0.36f, 0.58f, 0.24f);
+                            else if (x > 22 && y > 22) c = new Color(0.98f, 0.84f, 0.32f);
+                            if (y == 14 && (x % 4 == 0)) c = new Color(0.88f, 0.78f, 0.28f);
+                            break;
+                        case TerrainType.Burol:
+                            int hillH = 12 + (int)(Mathf.Sin(x * 0.22f) * 6f + (x > 16 ? 5 : 0));
+                            if (y <= hillH) c = y > hillH - 3 ? new Color(0.72f, 0.60f, 0.42f) : new Color(0.50f, 0.40f, 0.28f);
+                            if (y < 7) c = new Color(0.38f, 0.30f, 0.22f);
+                            break;
+                        case TerrainType.Ilog:
+                            if (y < 18) c = ((x + y * 2) % 7 == 0) ? new Color(0.65f, 0.88f, 0.98f) : new Color(0.16f, 0.46f, 0.76f);
+                            if (y < 5 || (y == 18 && x % 3 == 0)) c = new Color(0.68f, 0.58f, 0.40f);
+                            break;
+                        case TerrainType.Kasukalan:
+                            if (y < 10) c = new Color(0.16f, 0.34f, 0.16f);
+                            if ((x >= 5 && x <= 13 && y >= 10 && y <= 24) || (x >= 17 && x <= 27 && y >= 8 && y <= 26))
+                                c = ((x + y) % 3 == 0) ? new Color(0.14f, 0.48f, 0.20f) : new Color(0.10f, 0.36f, 0.14f);
+                            if ((x == 9 || x == 22) && y >= 4 && y < 11) c = new Color(0.36f, 0.24f, 0.14f);
+                            break;
+                        case TerrainType.Baryo:
+                            if (y < 10) c = new Color(0.56f, 0.48f, 0.34f);
+                            if (x >= 8 && x <= 23 && y >= 8 && y <= 17) c = new Color(0.66f, 0.50f, 0.32f);
+                            if (y >= 17 && y <= 24 && x >= 15 - (24 - y) && x <= 16 + (24 - y)) c = new Color(0.42f, 0.26f, 0.14f);
+                            if (x == 26 && y >= 10 && y <= 25) c = new Color(0.28f, 0.20f, 0.14f);
+                            if (x >= 27 && x <= 30 && y >= 21 && y <= 25) c = new Color(0.82f, 0.18f, 0.18f);
+                            break;
+                        case TerrainType.Wasteland:
+                            if (y < 14) c = ((x * y) % 11 == 0) ? new Color(0.88f, 0.36f, 0.12f) : new Color(0.26f, 0.22f, 0.20f);
+                            if (x == 10 && y >= 14 && y <= 21) c = new Color(0.16f, 0.14f, 0.12f);
+                            break;
+                    }
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            var sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+            _terrainIcons[t] = sp;
+            return sp;
         }
 
         private static Color GetTerrainSwatch(TerrainType t) => t switch
