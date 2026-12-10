@@ -167,36 +167,8 @@ namespace Dangal.UI
             _changelogView = gameObject.AddComponent<ChangelogPanelView>();
             _changelogView.Build(canvas.transform);
 
-            // Compact always-visible Changelog card on the upper-right of the Main Menu
-            var clCard = PixelUITheme.CreatePixelPanel(
-                "MainMenuChangelogCard", canvas.transform,
-                PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0.73f, 0.44f), new Vector2(0.97f, 0.88f),
-                Vector2.zero, Vector2.zero);
-            var clHeader = PixelUITheme.CreatePixelPanel(
-                "CLHeader", clCard.transform,
-                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
-                new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(8f, -34f), new Vector2(-8f, -6f));
-            PixelUITheme.CreatePixelText("CLTitle", clHeader.transform,
-                $"<b>CHANGELOG — v{Application.version}</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
-
-            var clBody = PixelUITheme.CreatePixelText("CLBody", clCard.transform,
-                "<color=#88D498><b>NEW</b></color> Display Settings (15s revert), ESC Menu, Uncapped Rounds.\n" +
-                "<color=#88D498><b>VISUALS</b></color> Hex rivers, Bahay Kubo villages, walls/fences, wind foliage & full-board weather.\n" +
-                "<color=#88D498><b>BALANCE</b></color> 6 Baryos/side, reworked 9 troops & 24 Diskarte cards.",
-                11.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
-            clBody.rectTransform.anchorMin = new Vector2(0f, 0f);
-            clBody.rectTransform.anchorMax = new Vector2(1f, 1f);
-            clBody.rectTransform.offsetMin = new Vector2(10f, 38f);
-            clBody.rectTransform.offsetMax = new Vector2(-10f, -38f);
-
-            var fullClBtn = PixelUITheme.CreatePixelButton("FullChangelogBtn", clCard.transform, "FULL PATCH HISTORY", PixelUITheme.CobaltBtn, 11.5f);
-            var fclRt = fullClBtn.GetComponent<RectTransform>();
-            fclRt.anchorMin = new Vector2(0.08f, 0.03f);
-            fclRt.anchorMax = new Vector2(0.92f, 0.13f);
-            fclRt.offsetMin = fclRt.offsetMax = Vector2.zero;
-            fullClBtn.onClick.AddListener(() => _changelogView?.Show());
+            // Sleek translucent vertical Release Feed on the right edge (+ major / - minor)
+            BuildReleaseFeed(canvas.transform);
 
             _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("CredTxt", _creditsPanel.transform,
@@ -209,6 +181,67 @@ namespace Dangal.UI
             ccrt.offsetMin = ccrt.offsetMax = Vector2.zero;
             closeCred.onClick.AddListener(() => _creditsPanel.SetActive(false));
             _creditsPanel.SetActive(false);
+        }
+
+        private void BuildReleaseFeed(Transform canvasRoot)
+        {
+            var feedGo = new GameObject("ReleaseFeedPanel");
+            feedGo.transform.SetParent(canvasRoot, false);
+            var fRt = feedGo.AddComponent<RectTransform>();
+            fRt.anchorMin = new Vector2(0.77f, 0.14f);
+            fRt.anchorMax = new Vector2(0.985f, 0.88f);
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            var fImg = feedGo.AddComponent<Image>();
+            fImg.color = new Color(0.03f, 0.03f, 0.04f, 0.58f);
+            var fOut = feedGo.AddComponent<Outline>();
+            fOut.effectColor = new Color(0.86f, 0.67f, 0.28f, 0.28f);
+
+            var vlg = feedGo.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(10, 10, 10, 10);
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandHeight = false;
+
+            var summaries = _changelogView.GetSummaries();
+            foreach (var s in summaries)
+            {
+                int idx = s.Index;
+                var rowGo = new GameObject($"ReleaseRow_{idx}");
+                rowGo.transform.SetParent(feedGo.transform, false);
+                rowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
+                var rowImg = rowGo.AddComponent<Image>();
+                rowImg.color = new Color(1f, 1f, 1f, 0.03f);
+
+                var btn = rowGo.AddComponent<Button>();
+                var cb = btn.colors;
+                cb.normalColor = new Color(1f, 1f, 1f, 1f);
+                cb.highlightedColor = new Color(1.2f, 1.1f, 0.9f, 1f);
+                cb.pressedColor = new Color(0.85f, 0.8f, 0.7f, 1f);
+                btn.colors = cb;
+                btn.onClick.AddListener(() => _changelogView?.ShowVersionByIndex(idx));
+
+                var rowHlg = rowGo.AddComponent<HorizontalLayoutGroup>();
+                rowHlg.padding = new RectOffset(8, 8, 4, 4);
+                rowHlg.spacing = 10f;
+                rowHlg.childControlWidth = true;
+                rowHlg.childControlHeight = true;
+
+                // + for major updates, — for minor patches
+                string glyph = s.IsMajor ? "<b>+</b>" : "<b>—</b>";
+                Color glyphCol = s.IsMajor ? PixelUITheme.GoldSoft : new Color(0.86f, 0.64f, 0.30f, 0.85f);
+                var iconTxt = PixelUITheme.CreatePixelText("Glyph", rowGo.transform, glyph, s.IsMajor ? 22f : 18f, glyphCol, TextAlignmentOptions.Center);
+                var ile = iconTxt.gameObject.AddComponent<LayoutElement>();
+                ile.preferredWidth = 24f;
+                ile.flexibleWidth = 0f;
+
+                string shortTitle = s.Title.Length > 30 ? s.Title.Substring(0, 29) + "…" : s.Title;
+                var labelTxt = PixelUITheme.CreatePixelText("Label", rowGo.transform,
+                    $"<b><color=#F2EFE6>{s.Version}</color></b>\n<size=11><color=#AAA69C>{shortTitle}</color></size>",
+                    12.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+                labelTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            }
         }
 
         private static void AddMenuButton(Transform parent, string label, Color col, UnityEngine.Events.UnityAction onClick)

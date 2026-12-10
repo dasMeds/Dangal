@@ -1,50 +1,75 @@
 {
   "versions": [
     {
-      "version": "v1.2.0",
+      "version": "Release 1.2.1",
       "date": "2026-12-10",
-      "title": "Visual, Display & Philippine Terrain Overhaul",
+      "title": "Minor Patch — Beach, Water & 6-Baryo Polish",
+      "isMajor": false,
       "categories": [
         {
-          "name": "New Features",
+          "name": "Visuals & Environment",
           "items": [
-            "Added PC-grade Display Settings (Fullscreen/Borderless/Windowed, dynamic 16:9/16:10/21:9 resolutions, Monitor selection, V-Sync, FPS Cap, Quality Presets, MSAA, UI Scale, Brightness/Exposure, Screen Shake) with a 15-second Keep Changes revert timer.",
-            "Added unified in-match Game Menu (ESC / MENU) with Resume, Display & Game Settings, Changelog viewer, Guide, Restart, and Exit to Title.",
-            "Added scrollable Changelog Viewer (v1.2.0 / v1.1.0 / v1.0.0) backed by StreamingAssets/changelog.json."
+            "Elevated battlefield island plateau above a lower sandy beach with fine sand ripples & undulating shoreline sea foam.",
+            "Tuned Simple Water Shader for calm, consistent hexagonal rivers and balanced coastal waves.",
+            "Removed background torches and scaled valley foliage to miniature tabletop proportions."
           ]
         },
         {
-          "name": "Visual & Weather Overhaul",
+          "name": "Balance & UI",
           "items": [
-            "Added custom procedural surface textures for all 6 hex terrains, river water ripples, coastal sea & frothy sea foam, diorama wood/brass/meadow, and weather particles.",
-            "Upgraded historical Philippine 3D hex props: terraced palayan rice paddies & pilapil dividers (Kapatagan), kawayan bamboo groves (Kasukalan), stepped highland ridges (Burol), river stones & balsa rafts (Ilog), and Bahay Kubo / Bahay na Bato / banga jars / Trintsera earthworks (Baryo).",
-            "Added WeatherEnvironmentController with URP Volume color grading, directional sunlight mood, low-poly drifting clouds, and Screen Shake scaling."
-          ]
-        },
-        {
-          "name": "UI/UX Improvements",
-          "items": [
-            "Upgraded PixelUITheme 9-slice frames to 32x32 beveled pixel-art borders with corner rivets and woven parchment/slate grain.",
-            "Removed any round-limit display from the HUD and Round Transition Banner (matches run dynamically until Victory).",
-            "Updated Main Menu version footer and credits to v1.2.0."
-          ]
-        },
-        {
-          "name": "Balance & Fixes",
-          "items": [
-            "Reworked all 9 deployable troops: Mga Tulisan (Opportunist +1 Dmg vs wounded), Inhinyero (Field Repair +1 HP), Macabebe Scouts (Ambush +1 Dmg & Pinning Fire -1 Move), Tiradores (Disciplined Volley +1 Dmg when stationary), Mangangaso (3 HP / 2 Dmg, ignores Cover & Ironclad from Burol/Baryo), Guwardiya Sibil (5 HP), Kabalyero (Charge ignores Cover/Trench), and Lantaka (enforced MinRange 2).",
-            "Balanced Sigaw ng Pagkakaisa (+1 AP next round, +1 CP immediately) and all 24 Diskarte cards."
+            "Reduced map Baryos to 6 per side (12 total, 8 for Dominance victory).",
+            "Added sleek translucent Main Menu release feed with + (major) and - (minor) patch entries."
           ]
         }
       ]
     },
     {
-      "version": "v1.1.0",
-      "date": "2026-12-08",
-      "title": "Command Dial, 24 Diskarte Cards & Guided Tutorial",
+      "version": "Release 1.2.0",
+      "date": "2026-12-10",
+      "title": "Philippine Terrain & Display Overhaul",
+      "isMajor": true,
       "categories": [
         {
-          "name": "New Features",
+          "name": "Features",
+          "items": [
+            "PC Display Settings (Fullscreen/Borderless/Windowed, 16:9/16:10/21:9 resolutions, Monitor selector, V-Sync, FPS Cap, MSAA, UI Scale, Exposure, Screen Shake) with 15-second Keep Changes revert timer.",
+            "Unified in-match Game Menu (ESC / ≡ MENU) with Resume, Settings, Changelog, Guide, Restart, and Exit.",
+            "Uncapped match rounds running dynamically until Victory."
+          ]
+        },
+        {
+          "name": "Environment & Weather",
+          "items": [
+            "Pitched Filipino Bahay Kubo huts on stilts, colonial Bahay na Bato / Municipios, perimeter stone walls & bamboo fences.",
+            "Stylized highland Burol rocks, dense tropical forests, full-board weather VFX, and wind-driven foliage physics.",
+            "64x64 painterly terrain thumbnails in Terrain Info."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "Release 1.1.2",
+      "date": "2026-12-10",
+      "title": "Minor Patch — Troop Rebalance & Card Tuning",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Balance",
+          "items": [
+            "Reworked all 9 deployable troops: Mga Tulisan (Opportunist), Inhinyero (Field Repair), Macabebe Scouts (Ambush + Pinning Fire), Tiradores (Disciplined Volley), Mangangaso (3 HP / 2 Dmg), Guwardiya Sibil (5 HP), Kabalyero (Charge ignores Cover/Trench), Lantaka (MinRange 2).",
+            "Balanced Sigaw ng Pagkakaisa (+1 AP next round, +1 CP right away)."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "Release 1.1.0",
+      "date": "2026-12-08",
+      "title": "Command Dial & 24 Diskarte Cards",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "Features",
           "items": [
             "Expanded Diskarte deck to 24 unique tactical cards with inverted Initiative (12 fastest -> 1 slowest) and 2-card Command Dial stacking.",
             "Added 7-beat historical Guided Story Tutorial with spotlight highlights and dialogue cutscenes.",
@@ -54,21 +79,22 @@
         {
           "name": "Balance & Fixes",
           "items": [
-            "Implemented deterministic flat-damage combat, non-stacking Cover, and dynamic Troop Cap (4 -> 8).",
-            "Added persistent Gold/Red Move & Attack arrows."
+            "Deterministic flat-damage combat, non-stacking Cover, and dynamic Troop Cap (4 -> 8).",
+            "Persistent Gold/Red Move & Attack arrows."
           ]
         }
       ]
     },
     {
-      "version": "v1.0.0",
+      "version": "Release 1.0.0",
       "date": "2026-12-01",
-      "title": "Initial Release — Core Tactical Hex Wargame",
+      "title": "Initial Release — Core Tactical Wargame",
+      "isMajor": true,
       "categories": [
         {
-          "name": "New Features",
+          "name": "Features",
           "items": [
-            "37-hex randomized Philippine valley map with 6 terrain types and 5 weather states.",
+            "Randomized Philippine valley hex battlefield with 6 terrain types and 5 weather states.",
             "Simultaneous Command & Resolution phases with 4 historical Commanders.",
             "1v1 Skirmish vs AI, Hotseat, and 2v2 modes."
           ]
