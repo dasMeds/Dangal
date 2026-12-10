@@ -37,39 +37,13 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea using Simple Water Shader + Shoreline Foam/Wave Physics retained via ShoreLine
+            // 1. Coastal Sea using clean URP Lit animated ripple texture (no third-party water shaders)
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
-                new Color(0.10f, 0.36f, 0.54f),
-                DangalTextures.GetWaterRippleTexture(), 0.72f, new Vector2(12f, 11f));
-            if (cat != null && cat.SimpleWaterMat != null)
-            {
-                _seaMat = new Material(cat.SimpleWaterMat);
-                sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
-            }
-            else
-            {
-                _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
-            }
-
-            // Retain ShoreLine wave physics & shoreline foaming right along the island's sandy coast
-            if (cat != null && cat.ShoreLineOceanMat != null)
-            {
-                var shoreMat = new Material(cat.ShoreLineOceanMat);
-                if (shoreMat.HasProperty("_WaveSpeed")) shoreMat.SetFloat("_WaveSpeed", 0.30f);
-                if (shoreMat.HasProperty("_WaveA")) shoreMat.SetVector("_WaveA", new Vector4(1f, 0f, 0.025f, 16f));
-                if (shoreMat.HasProperty("_ShoreWaveSpeed")) shoreMat.SetFloat("_ShoreWaveSpeed", 0.14f);
-                if (shoreMat.HasProperty("_ShoreWaveRange")) shoreMat.SetFloat("_ShoreWaveRange", 0.45f);
-                if (shoreMat.HasProperty("_ShoreWaveWidth")) shoreMat.SetFloat("_ShoreWaveWidth", 0.16f);
-                if (shoreMat.HasProperty("_IntersectionFoamWidth")) shoreMat.SetFloat("_IntersectionFoamWidth", 0.22f);
-                if (shoreMat.HasProperty("_SurfaceFoamAmount")) shoreMat.SetFloat("_SurfaceFoamAmount", 0.02f);
-                if (shoreMat.HasProperty("_NormalSpeed")) shoreMat.SetFloat("_NormalSpeed", 0.03f);
-                var shoreBand = CreateBox("CoastalShorelineFoam", new Vector3(0f, -0.78f, 0f),
-                    new Vector3(boardRadius * 3.82f, 0.03f, boardRadius * 3.38f),
-                    Color.white);
-                shoreBand.GetComponent<MeshRenderer>().sharedMaterial = shoreMat;
-            }
+                new Color(0.10f, 0.38f, 0.56f),
+                DangalTextures.GetWaterRippleTexture(), 0.42f, new Vector2(12f, 11f));
+            _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
 
             // 2. Sandy Shore, Brass Trim, & Lush Valley Ground
             CreateBox("CampaignTableWood", new Vector3(0f, -0.64f, 0f),

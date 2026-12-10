@@ -426,26 +426,18 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Ilog:
-                    // Hexagonal River Water using Simple Water Shader (fills full hex cleanly, no circle corners)
+                    // Hexagonal River Water using clean URP Lit animated ripple texture (no third-party water shaders)
                     _waterPlane = new GameObject("RiverWater");
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.025f, 0);
                     var rFilter = _waterPlane.AddComponent<MeshFilter>();
                     rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 0.99f);
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
-                    Material wMat;
-                    if (cat != null && cat.SimpleWaterMat != null)
-                    {
-                        wMat = new Material(cat.SimpleWaterMat);
-                    }
-                    else
-                    {
-                        wMat = DangalMaterials.CreateLitTextured(
-                            new Color(0.18f, 0.52f, 0.72f),
-                            DangalTextures.GetWaterRippleTexture(),
-                            0.72f,
-                            new Vector2(1.5f, 1.5f));
-                    }
+                    var wMat = DangalMaterials.CreateLitTextured(
+                        new Color(0.18f, 0.50f, 0.70f),
+                        DangalTextures.GetWaterRippleTexture(),
+                        0.42f,
+                        new Vector2(1.5f, 1.5f));
                     rMr.sharedMaterial = wMat;
 
                     for (int s = 0; s < 2; s++)
@@ -576,6 +568,10 @@ namespace Dangal.Grid
                     break;
             }
 
+            // Village perimeter walls & wooden fences along outer hex edges (leaving front entrance open)
+            bool useStoneWalls = BaryoStyle == BaryoVariant.PoblacionTier3 || BaryoStyle == BaryoVariant.PuebloTier2 || BaryoStyle == BaryoVariant.Puerto;
+            BuildBaryoPerimeterWallsAndFences(shader, useStoneWalls);
+
             // Ownership Flag Pole + Banner
             var pole = CreatePropCube("FlagPole", new Vector3(0.03f, 0.55f, 0.03f),
                 new Color(0.28f, 0.22f, 0.16f), shader);
@@ -658,6 +654,59 @@ namespace Dangal.Grid
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = DangalMaterials.CreateLitTextured(color, tex, 0.12f);
             return go;
+        }
+
+        private void BuildBaryoPerimeterWallsAndFences(Shader shader, bool stoneWalls)
+        {
+            // Place walls/fences on 3 outer hex edges (sides 0, 1, 2) leaving the other sides open for entry
+            float edgeDist = OuterRadius * 0.76f;
+            float segLen = OuterRadius * 0.78f;
+
+            for (int side = 0; side < 3; side++)
+            {
+                float angleDeg = side * 60f + 30f;
+                float rad = angleDeg * Mathf.Deg2Rad;
+                Vector3 center = new Vector3(Mathf.Cos(rad) * edgeDist, SurfaceHeight, Mathf.Sin(rad) * edgeDist);
+                Quaternion rot = Quaternion.Euler(0f, -angleDeg + 90f, 0f);
+
+                var segRoot = new GameObject($"BaryoPerimeter_{side}");
+                segRoot.transform.SetParent(_propsRoot.transform, false);
+                segRoot.transform.localPosition = center;
+                segRoot.transform.localRotation = rot;
+
+                if (stoneWalls && side < 2)
+                {
+                    // Low colonial adobe stone wall + corner pillars
+                    var wall = CreatePropCube("AdobeWall", new Vector3(segLen, 0.11f, 0.065f),
+                        new Color(0.68f, 0.64f, 0.56f), shader, segRoot.transform, DangalTextures.GetStoneTexture());
+                    wall.transform.localPosition = new Vector3(0f, 0.055f, 0f);
+
+                    for (int p = -1; p <= 1; p += 2)
+                    {
+                        var pillar = CreatePropCube("WallPillar", new Vector3(0.085f, 0.15f, 0.085f),
+                            new Color(0.60f, 0.56f, 0.48f), shader, segRoot.transform, DangalTextures.GetStoneTexture());
+                        pillar.transform.localPosition = new Vector3(p * (segLen * 0.46f), 0.075f, 0f);
+                    }
+                }
+                else
+                {
+                    // Rustic bamboo / timber post-and-rail fence
+                    for (int p = 0; p < 3; p++)
+                    {
+                        float px = (p - 1) * (segLen * 0.42f);
+                        var post = CreatePropCube($"FencePost_{p}", new Vector3(0.035f, 0.11f, 0.035f),
+                            new Color(0.38f, 0.25f, 0.14f), shader, segRoot.transform, DangalTextures.GetWoodGrainTexture());
+                        post.transform.localPosition = new Vector3(px, 0.055f, 0f);
+                    }
+                    var topRail = CreatePropCube("TopRail", new Vector3(segLen * 0.92f, 0.022f, 0.022f),
+                        new Color(0.48f, 0.34f, 0.19f), shader, segRoot.transform, DangalTextures.GetWoodGrainTexture());
+                    topRail.transform.localPosition = new Vector3(0f, 0.085f, 0f);
+
+                    var botRail = CreatePropCube("BotRail", new Vector3(segLen * 0.92f, 0.022f, 0.022f),
+                        new Color(0.44f, 0.30f, 0.17f), shader, segRoot.transform, DangalTextures.GetWoodGrainTexture());
+                    botRail.transform.localPosition = new Vector3(0f, 0.042f, 0f);
+                }
+            }
         }
 
         /// <summary>

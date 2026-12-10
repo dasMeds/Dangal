@@ -204,11 +204,9 @@ namespace Dangal.Editor
                 AssetDatabase.CreateAsset(cat, catPath);
             }
 
-            cat.ShoreLineOceanMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Tropical.mat")
-                                 ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Default_Medium.mat");
-            cat.ShoreLineRiverMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Lake.mat")
-                                 ?? cat.ShoreLineOceanMat;
-            cat.SimpleWaterMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/UnrealtechnologDev AS Publisher/Simple Water Shader Package/WaterShader/Water.mat");
+            cat.ShoreLineOceanMat = null;
+            cat.ShoreLineRiverMat = null;
+            cat.SimpleWaterMat = null;
 
             cat.Trees.Clear();
             AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_01.prefab");
