@@ -37,55 +37,23 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea using orthographic-safe Dangal/OrthoWater shader (no SceneDepth bug)
+            // 1. Coastal Sea using orthographic-safe Dangal/OrthoWater with integrated turquoise shallows & lacy shoreline seafoam
+            float beachHalfX = boardRadius * 3.62f * 0.5f;
+            float beachHalfZ = boardRadius * 3.18f * 0.5f;
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
                 new Color(0.10f, 0.38f, 0.56f));
             _seaMat = DangalMaterials.CreateOrthoWater(isRiver: false);
+            if (_seaMat.HasProperty("_ShoreHalfExtents"))
+                _seaMat.SetVector("_ShoreHalfExtents", new Vector4(beachHalfX, beachHalfZ, 1f, 0f));
             sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
 
-            // 2. Lower Sandy Beach Terrace + Undulating Shoreline Sea Foam + Elevated Grass Island Plateau
-            float beachHalfX = boardRadius * 3.62f * 0.5f;
-            float beachHalfZ = boardRadius * 3.18f * 0.5f;
+            // 2. Smooth Sandy Beach Terrace + Elevated Grass Island Plateau
             CreateBox("CampaignTableWood", new Vector3(0f, -0.74f, 0f),
                 new Vector3(boardRadius * 3.62f, 0.14f, boardRadius * 3.18f),
-                new Color(0.86f, 0.76f, 0.56f),
-                DangalTextures.GetSmoothSandTexture(), 0.06f, new Vector2(12f, 10f));
-
-            // Soft frothy sea foam hugging all 4 sides of the lower sandy beach
-            var foamMat = DangalMaterials.CreateUnlitTextured(
-                new Color(0.92f, 0.98f, 1.0f, 0.76f),
-                DangalTextures.GetSeaFoamTexture(),
-                transparent: true);
-            for (int side = 0; side < 4; side++)
-            {
-                bool alongX = side < 2;
-                int count = alongX ? 22 : 18;
-                float span = alongX ? beachHalfX * 2.02f : beachHalfZ * 2.02f;
-                for (int f = 0; f < count; f++)
-                {
-                    float u = -0.5f + (f + 0.5f) / count;
-                    Vector3 fPos;
-                    Vector3 dir;
-                    float rotY;
-                    if (side == 0) { fPos = new Vector3(u * span, -0.75f,  beachHalfZ + 0.30f); dir = Vector3.forward; rotY = 0f; }
-                    else if (side == 1) { fPos = new Vector3(u * span, -0.75f, -beachHalfZ - 0.30f); dir = Vector3.back; rotY = 180f; }
-                    else if (side == 2) { fPos = new Vector3( beachHalfX + 0.30f, -0.75f, u * span); dir = Vector3.right; rotY = 90f; }
-                    else { fPos = new Vector3(-beachHalfX - 0.30f, -0.75f, u * span); dir = Vector3.left; rotY = 270f; }
-
-                    var foam = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    DestroyImmediate(foam.GetComponent<Collider>());
-                    foam.name = $"ShoreFoam_{side}_{f}";
-                    foam.transform.SetParent(_envRoot.transform, false);
-                    foam.transform.position = fPos;
-                    float segW = (span / count) * 1.65f;
-                    foam.transform.localScale = new Vector3(segW, 1.15f + (float)rng.NextDouble() * 0.45f, 1f);
-                    foam.transform.rotation = Quaternion.Euler(90f, rotY, 0f);
-                    foam.GetComponent<MeshRenderer>().sharedMaterial = foamMat;
-                    _seaFoamWaves.Add((foam.transform, fPos, dir));
-                }
-            }
+                new Color(0.88f, 0.79f, 0.60f),
+                DangalTextures.GetSmoothSandTexture(), 0.04f, new Vector2(6f, 5f));
 
             // Elevated earth/stone embankment + elevated lush valley plateau (board sits slightly above the beach)
             CreateBox("CampaignTableBrassTrim", new Vector3(0f, -0.56f, 0f),

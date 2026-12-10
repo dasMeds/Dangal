@@ -2,14 +2,15 @@ Shader "Dangal/OrthoWater"
 {
     Properties
     {
-        _ShallowColor ("Shallow Color", Color) = (0.16, 0.56, 0.74, 1)
-        _DeepColor ("Deep Color", Color) = (0.07, 0.34, 0.54, 1)
-        _FoamColor ("Foam Color", Color) = (0.92, 0.98, 1.0, 1)
+        _ShallowColor ("Shallow Color", Color) = (0.18, 0.64, 0.78, 1)
+        _DeepColor ("Deep Color", Color) = (0.06, 0.30, 0.50, 1)
+        _FoamColor ("Foam Color", Color) = (0.94, 0.99, 1.0, 1)
         _WaveSpeed ("Wave Speed", Float) = 1.0
         _WaveAmp ("Wave Amplitude", Float) = 0.015
-        _RippleScale ("Ripple Scale", Float) = 2.2
+        _RippleScale ("Ripple Scale", Float) = 1.6
         _FoamAmount ("Foam Amount", Float) = 0.14
         _FlowDir ("Flow Direction", Vector) = (1.0, 0.5, 0, 0)
+        _ShoreHalfExtents ("Shore Half Extents (X, Z, Enabled)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -51,13 +52,33 @@ Shader "Dangal/OrthoWater"
                 float _RippleScale;
                 float _FoamAmount;
                 float4 _FlowDir;
+                float4 _ShoreHalfExtents;
             CBUFFER_END
 
-            float hash21(float2 p)
+            float2 hash22(float2 p)
             {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
+                p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
+                return frac(sin(p) * 43758.5453);
+            }
+
+            float voronoiCaustics(float2 x, float time)
+            {
+                float2 n = floor(x);
+                float2 f = frac(x);
+                float md = 8.0;
+                for (int j = -1; j <= 1; j++)
+                {
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float2 g = float2((float)i, (float)j);
+                        float2 o = hash22(n + g);
+                        o = 0.5 + 0.45 * sin(time + 6.2831 * o);
+                        float2 r = g + o - f;
+                        float d = dot(r, r);
+                        md = min(md, d);
+                    }
+                }
+                return sqrt(md);
             }
 
             float noise2D(float2 p)
@@ -65,10 +86,10 @@ Shader "Dangal/OrthoWater"
                 float2 i = floor(p);
                 float2 f = frac(p);
                 f = f * f * (3.0 - 2.0 * f);
-                float a = hash21(i);
-                float b = hash21(i + float2(1.0, 0.0));
-                float c = hash21(i + float2(0.0, 1.0));
-                float d = hash21(i + float2(1.0, 1.0));
+                float a = hash22(i).x;
+                float b = hash22(i + float2(1.0, 0.0)).x;
+                float c = hash22(i + float2(0.0, 1.0)).x;
+                float d = hash22(i + float2(1.0, 1.0)).x;
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
@@ -77,8 +98,8 @@ Shader "Dangal/OrthoWater"
                 Varyings OUT;
                 float3 wp = TransformObjectToWorld(IN.positionOS.xyz);
                 float t = _Time.y * _WaveSpeed;
-                float w1 = sin(wp.x * 1.8 + wp.z * 1.2 + t * 2.1);
-                float w2 = cos(wp.x * 1.1 - wp.z * 2.0 + t * 1.7);
+                float w1 = sin(wp.x * 1.4 + wp.z * 1.1 + t * 1.8);
+                float w2 = cos(wp.x * 0.9 - wp.z * 1.6 + t * 1.4);
                 wp.y += (w1 + w2) * 0.5 * _WaveAmp;
 
                 OUT.worldPos = wp;
@@ -90,24 +111,43 @@ Shader "Dangal/OrthoWater"
             half4 frag(Varyings IN) : SV_Target
             {
                 float t = _Time.y * _WaveSpeed;
-                float2 flow = _FlowDir.xy * t * 0.28;
-                float2 uv1 = IN.worldPos.xz * _RippleScale + flow;
-                float2 uv2 = IN.worldPos.xz * (_RippleScale * 1.65) - flow * 0.7;
+                float2 flow = _FlowDir.xy * t * 0.18;
 
-                float n1 = noise2D(uv1);
-                float n2 = noise2D(uv2);
-                float ripple = (n1 + n2) * 0.5;
+                // Stylized Voronoi caustics + gentle ripple FBM
+                float v1 = voronoiCaustics(IN.worldPos.xz * _RippleScale + flow, t * 1.1);
+                float v2 = voronoiCaustics(IN.worldPos.xz * (_RippleScale * 1.35) - flow * 0.6, t * 0.9);
+                float caustic = smoothstep(0.45, 0.92, (v1 + v2) * 0.5);
+                float n = noise2D(IN.worldPos.xz * (_RippleScale * 0.8) + flow * 0.5);
 
-                // Crisp directional lighting + subtle specular shimmer
                 Light mainLight = GetMainLight();
-                float3 normal = normalize(IN.worldNormal + float3((n1 - 0.5) * 0.22, 0.0, (n2 - 0.5) * 0.22));
-                half ndotl = saturate(dot(normal, mainLight.direction)) * 0.45 + 0.55;
+                float3 normal = normalize(IN.worldNormal + float3((v1 - 0.5) * 0.16, 0.0, (v2 - 0.5) * 0.16));
+                half ndotl = saturate(dot(normal, mainLight.direction)) * 0.35 + 0.65;
 
-                half3 waterCol = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(ripple * 1.15)) * ndotl * mainLight.color;
+                // Depth gradient from sandy shoreline (when _ShoreHalfExtents.z > 0.5)
+                float shallowFactor = saturate(n * 0.55 + caustic * 0.45);
+                float shoreFoam = 0.0;
+                if (_ShoreHalfExtents.z > 0.5)
+                {
+                    float2 dBox = abs(IN.worldPos.xz) - _ShoreHalfExtents.xy;
+                    float distToShore = length(max(dBox, 0.0));
+                    float shallowBand = 1.0 - smoothstep(0.0, 4.2, distToShore);
+                    shallowFactor = saturate(shallowFactor * 0.45 + shallowBand * 0.78);
 
-                // Soft animated foam crests
-                float foamMask = smoothstep(1.0 - saturate(_FoamAmount), 1.0, ripple + (n1 * n2) * 0.25);
-                waterCol = lerp(waterCol, _FoamColor.rgb, foamMask * 0.65);
+                    // Animated lacy shoreline foam waves lapping against the beach
+                    float lap = sin(distToShore * 4.5 - t * 2.2 + n * 3.0) * 0.5 + 0.5;
+                    float edgeFoam = (1.0 - smoothstep(0.0, 0.65, distToShore)) * (0.65 + 0.35 * n);
+                    float surfWaves = (1.0 - smoothstep(0.2, 2.4, distToShore)) * smoothstep(0.62, 0.92, lap + n * 0.25);
+                    shoreFoam = saturate(edgeFoam + surfWaves * 0.75);
+                }
+
+                half3 waterCol = lerp(_DeepColor.rgb, _ShallowColor.rgb, shallowFactor) * ndotl * mainLight.color;
+                // Subtle caustic shimmer
+                waterCol += _ShallowColor.rgb * (caustic * 0.16);
+
+                // Combine shoreline lacy foam + subtle open-water crest foam
+                float openFoam = smoothstep(1.0 - saturate(_FoamAmount * 0.55), 1.0, caustic * 0.75 + n * 0.35);
+                float totalFoam = saturate(max(shoreFoam, openFoam * 0.45));
+                waterCol = lerp(waterCol, _FoamColor.rgb, totalFoam * 0.82);
 
                 return half4(waterCol, 1.0);
             }

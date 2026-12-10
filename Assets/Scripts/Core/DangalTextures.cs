@@ -97,13 +97,11 @@ namespace Dangal.Core
                 {
                     float u = x / (float)sz;
                     float v = y / (float)sz;
-                    // Gentle wind-swept beach sand ripples + fine sparkling sand grains
-                    float warp = SeamlessNoise(u, v, 3f, 2.1f) * 0.4f;
-                    float ripple = Mathf.Sin((u * 6f + v * 2f + warp) * Mathf.PI * 2f) * 0.055f;
-                    float patch = SeamlessNoise(u, v, 5f, 6.4f) * 0.08f;
-                    float grain = ((float)rng.NextDouble() - 0.5f) * 0.14f;
-                    float sparkle = rng.Next(45) == 0 ? 0.11f : 0f;
-                    float lum = Mathf.Clamp01(0.84f + ripple + patch + grain + sparkle);
+                    // Smooth organic beach sand (soft FBM dunes + subtle micro-grain, no diagonal stripes)
+                    float dune = SeamlessNoise(u, v, 3f, 2.1f) * 0.06f;
+                    float soft = SeamlessNoise(u, v, 7f, 6.4f) * 0.04f;
+                    float grain = ((float)rng.NextDouble() - 0.5f) * 0.05f;
+                    float lum = Mathf.Clamp01(0.88f + dune + soft + grain);
                     tex.SetPixel(x, y, new Color(lum, lum * 0.93f, lum * 0.78f, 1f));
                 }
             }
