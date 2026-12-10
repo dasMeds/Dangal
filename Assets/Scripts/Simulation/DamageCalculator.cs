@@ -62,6 +62,16 @@ namespace Dangal.Simulation
                 // Mga Tulisan takes +1 damage from Artillery
                 if (atkRule.HasKeyword(UnitKeyword.Artillery) && defender.Type == UnitType.MgaTulisan)
                     bonus += 1;
+
+                // Flanking: +1 damage if 2+ friendly units are adjacent to the target
+                int adjAllies = 0;
+                foreach (var u in state.Units)
+                {
+                    if (u.IsAlive && u.Type != UnitType.Kampamento && u.Owner == attacker.Owner && u.Coord.DistanceTo(defender.Coord) == 1)
+                        adjAllies++;
+                }
+                if (adjAllies >= 2)
+                    bonus += 1;
             }
 
             int weatherPenalty = 0;

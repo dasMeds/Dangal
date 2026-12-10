@@ -119,10 +119,10 @@ namespace Dangal.Tests.EditMode
             p1.Hand.Add(DiskarteType.Bayanihan); // Init 6
 
             p2.Hand.Clear();
-            p2.Hand.Add(DiskarteType.PagsalakaySaHatinggabi); // Init 10
+            p2.Hand.Add(DiskarteType.BasangPolbura); // Init 10
 
             Assert.IsTrue(MatchSimulator.LockInCommand(state, Faction.Player1, DiskarteType.PagEspiya, false));
-            Assert.IsTrue(MatchSimulator.LockInCommand(state, Faction.Player2, DiskarteType.PagsalakaySaHatinggabi, false));
+            Assert.IsTrue(MatchSimulator.LockInCommand(state, Faction.Player2, DiskarteType.BasangPolbura, false));
             Assert.AreEqual(12, p1.EffectiveInitiative);
 
             // Swap Pag-espiya -> Bayanihan (Init 6)

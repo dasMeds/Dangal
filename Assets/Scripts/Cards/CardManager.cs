@@ -41,12 +41,9 @@ namespace Dangal.Cards
             _signatureUsed[Faction.Player1] = false;
             _signatureUsed[Faction.Player2] = false;
 
-            // Populate 24-card deck (2x of each 12 unique Diskarte cards or 12-card shared deck with reshuffle)
-            for (int copy = 0; copy < 2; copy++)
-            {
-                foreach (var c in allCards)
-                    _deck.Add(c);
-            }
+            // Populate 24-card deck with 1 copy of each of the 24 unique Diskarte cards (no duplicate draws!)
+            foreach (var c in allCards)
+                _deck.Add(c);
             Shuffle(_deck);
 
             for (int i = 0; i < startingHandSize; i++)

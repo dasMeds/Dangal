@@ -68,6 +68,20 @@ namespace Dangal.Gameplay
         private bool _p2AgawArmasActive;
         private bool _p1AlasNgLupaActive;
         private bool _p2AlasNgLupaActive;
+        private bool _p1VolleyActive;
+        private bool _p2VolleyActive;
+        private bool _p1BayonetActive;
+        private bool _p2BayonetActive;
+        private bool _p1CrossfireActive;
+        private bool _p2CrossfireActive;
+        private bool _p1BarricadeActive;
+        private bool _p2BarricadeActive;
+        private bool _p1BurnUsedThisRound;
+        private bool _p2BurnUsedThisRound;
+        private int _p1ApModNextRound;
+        private int _p2ApModNextRound;
+        private bool _p1CutSupplyNextRound;
+        private bool _p2CutSupplyNextRound;
 
         private readonly List<string> _combatLog = new List<string>();
         public IReadOnlyList<string> CombatLog => _combatLog;
@@ -281,8 +295,10 @@ namespace Dangal.Gameplay
             ActivePlanningFaction = Faction.Player1;
             P1Plan.Clear();
             P2Plan.Clear();
-            P1AvailableAp = MaxApPerRound;
-            P2AvailableAp = MaxApPerRound;
+            P1AvailableAp = Mathf.Max(1, MaxApPerRound + _p1ApModNextRound);
+            P2AvailableAp = Mathf.Max(1, MaxApPerRound + _p2ApModNextRound);
+            _p1ApModNextRound = _p2ApModNextRound = 0;
+            _p1BurnUsedThisRound = _p2BurnUsedThisRound = false;
             Grid.SnapshotRoundStartBaryos();
 
             // Weather drawn on every odd round (1, 3, 5, 7, 9, ...)
@@ -298,8 +314,9 @@ namespace Dangal.Gameplay
 
             if (CurrentRound > 1)
             {
-                int p1Inc = Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
-                int p2Inc = Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                int p1Inc = _p1CutSupplyNextRound ? 0 : Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
+                int p2Inc = _p2CutSupplyNextRound ? 0 : Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                _p1CutSupplyNextRound = _p2CutSupplyNextRound = false;
                 string incMsg = $"Income: P1 +{p1Inc} CP, P2 +{p2Inc} CP";
                 Log($"Income collected: Player 1 +{p1Inc} CP, Player 2 +{p2Inc} CP.");
                 OnRoundTransition?.Invoke(CurrentRound, incMsg);
@@ -470,6 +487,30 @@ namespace Dangal.Gameplay
 
             AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
             OnStateChanged?.Invoke();
+        }
+
+        public bool BurnCardForAp(Faction faction, LockedCardSelection selection)
+        {
+            if (selection == null || selection.IsSignatureCard || selection.DiskarteCard == null) return false;
+            if (CurrentPhase != MatchPhase.LockInPlayer1 && CurrentPhase != MatchPhase.LockInPlayer2) return false;
+            if (faction == Faction.Player1 && _p1BurnUsedThisRound) return false;
+            if (faction == Faction.Player2 && _p2BurnUsedThisRound) return false;
+
+            var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
+            plan.StackedCards.RemoveAll(c => c != null && !c.IsSignatureCard &&
+                (selection.HandIndex >= 0 ? c.HandIndex == selection.HandIndex : c.DiskarteCard == selection.DiskarteCard));
+            if (plan.SelectedCard != null && !plan.SelectedCard.IsSignatureCard &&
+                (selection.HandIndex >= 0 ? plan.SelectedCard.HandIndex == selection.HandIndex : plan.SelectedCard.DiskarteCard == selection.DiskarteCard))
+                plan.SelectedCard = plan.StackedCards.Count > 0 ? plan.StackedCards[0] : null;
+
+            Cards.DiscardFromHand(faction, selection.DiskarteCard);
+            if (faction == Faction.Player1) { _p1BurnUsedThisRound = true; P1AvailableAp++; }
+            else { _p2BurnUsedThisRound = true; P2AvailableAp++; }
+
+            AudioManager.Instance?.PlaySfx(SfxType.CardFlip);
+            Log($"{faction} burned {selection.DiskarteCard.CardName} for +1 AP!");
+            OnStateChanged?.Invoke();
+            return true;
         }
 
         public List<string> GetActiveStackedEffects(Faction faction)
@@ -830,9 +871,18 @@ namespace Dangal.Gameplay
                     }
 
                     bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
+                    int cardAtkBonus = 0;
+                    if ((faction == Faction.Player1 ? _p1VolleyActive : _p2VolleyActive) && unit.Definition.IsRangedOrArtillery)
+                        cardAtkBonus += 1;
+                    if ((faction == Faction.Player1 ? _p1BayonetActive : _p2BayonetActive) && unit.Definition.IsMelee)
+                        cardAtkBonus += 1;
+                    if (faction == Faction.Player1 ? _p1CrossfireActive : _p2CrossfireActive)
+                        cardAtkBonus += 1;
+                    int cardDefRed = (target.Owner == Faction.Player1 ? _p1BarricadeActive : _p2BarricadeActive) ? 1 : 0;
+
                     Vector3 attackerPos = unit.View != null ? unit.View.transform.position : Vector3.zero;
                     Vector3 targetPos = target.View != null ? target.View.transform.position : Vector3.zero;
-                    var res = CombatResolver.ResolveAttack(unit, target, Grid, Units, Weather.CurrentWeatherType, sigaw);
+                    var res = CombatResolver.ResolveAttack(unit, target, Grid, Units, Weather.CurrentWeatherType, sigaw, cardAtkBonus, cardDefRed);
                     if (res.Executed)
                     {
                         Log(res.Summary);
@@ -1169,6 +1219,89 @@ namespace Dangal.Gameplay
                 case DiskarteType.AlasNgLupa:
                     if (faction == Faction.Player1) _p1AlasNgLupaActive = true; else _p2AlasNgLupaActive = true;
                     break;
+                case DiskarteType.PilitNaMartsa:
+                    foreach (var u in Units.GetUnitsForFaction(faction))
+                        if (!u.IsStructure) u.NightRaidBuffActive = true;
+                    Log($"{faction} activated Pilit na Martsa (+1 Move)!");
+                    break;
+                case DiskarteType.PalitPwesto:
+                    var hqCmd = Units.GetCommandUnit(faction);
+                    if (hqCmd != null)
+                    {
+                        foreach (var nb in Grid.GetNeighbors(hqCmd.Coord))
+                        {
+                            var ally = nb != null ? Units.GetUnitAt(nb.Coord) : null;
+                            if (ally != null && ally.Owner == faction && !ally.IsStructure)
+                            {
+                                var aPos = hqCmd.Coord;
+                                var bPos = ally.Coord;
+                                Units.RemoveUnit(hqCmd);
+                                Units.RemoveUnit(ally);
+                                Units.SpawnUnit(hqCmd.Definition, faction, bPos, Grid, hqCmd.Definition.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+                                Units.SpawnUnit(ally.Definition, faction, aPos, Grid, ally.Definition.TokenSprite, DangalDataRegistry.CircleTokenSprite);
+                                Log($"{faction} used Palit-Pwesto to swap Heneral and {ally.Definition.DisplayName}!");
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case DiskarteType.TawagNgHeneral:
+                    var gen = Units.GetCommandUnit(faction);
+                    if (gen != null)
+                    {
+                        gen.Heal(2);
+                        gen.View?.PlayHealPopup("+2 HP");
+                        foreach (var nb in Grid.GetNeighbors(gen.Coord))
+                        {
+                            var ally = nb != null ? Units.GetUnitAt(nb.Coord) : null;
+                            if (ally != null && ally.Owner == faction && !ally.IsStructure)
+                            {
+                                ally.Heal(1);
+                                ally.View?.PlayHealPopup("+1 HP");
+                            }
+                        }
+                        Log($"{faction} used Tawag ng Heneral (Field Rally)!");
+                    }
+                    break;
+                case DiskarteType.SabayangPutok:
+                    if (faction == Faction.Player1) _p1CrossfireActive = true; else _p2CrossfireActive = true;
+                    Log($"{faction} activated Sabayang Putok (+1 DMG all attacks)!");
+                    break;
+                case DiskarteType.BugsoNgBala:
+                    if (faction == Faction.Player1) _p1VolleyActive = true; else _p2VolleyActive = true;
+                    Log($"{faction} activated Bugso ng Bala (+1 Ranged/Artillery DMG)!");
+                    break;
+                case DiskarteType.SaksakBayoneta:
+                    if (faction == Faction.Player1) _p1BayonetActive = true; else _p2BayonetActive = true;
+                    Log($"{faction} activated Saksak Bayoneta (+1 Melee DMG)!");
+                    break;
+                case DiskarteType.Linlang:
+                    if (opponent == Faction.Player1) _p1ApModNextRound -= 1; else _p2ApModNextRound -= 1;
+                    Log($"{faction} played Linlang (-1 AP to {opponent} next round)!");
+                    break;
+                case DiskarteType.PutolSuplay:
+                    if (opponent == Faction.Player1) _p1CutSupplyNextRound = true; else _p2CutSupplyNextRound = true;
+                    Log($"{faction} played Putol-Suplay (0 Baryo CP to {opponent} next round)!");
+                    break;
+                case DiskarteType.SigawNgPagkakaisa:
+                    if (faction == Faction.Player1) _p1ApModNextRound += 2; else _p2ApModNextRound += 2;
+                    Log($"{faction} played Sigaw ng Pagkakaisa (+2 AP next round)!");
+                    break;
+                case DiskarteType.KutaNgBayan:
+                    if (faction == Faction.Player1) _p1BarricadeActive = true; else _p2BarricadeActive = true;
+                    Log($"{faction} activated Kuta ng Bayan (-1 incoming DMG this round)!");
+                    break;
+                case DiskarteType.LihimNaDaan:
+                    foreach (var u in Units.GetUnitsForFaction(faction))
+                        if (!u.IsStructure) u.HeavyRiverAutoCrossActive = true;
+                    Log($"{faction} activated Lihim na Daan (ignore River & Forest stops)!");
+                    break;
+                case DiskarteType.BawiNgDangal:
+                    var h = Units.GetCommandUnit(faction);
+                    if (h != null) { h.Heal(1); h.View?.PlayHealPopup("+1 HP"); }
+                    Economy.AddCP(faction, 1);
+                    Log($"{faction} played Bawi ng Dangal (+1 HP Heneral, +1 CP)!");
+                    break;
             }
         }
 
@@ -1203,6 +1336,10 @@ namespace Dangal.Gameplay
             _p1AmbushActive = _p2AmbushActive = false;
             _p1AgawArmasActive = _p2AgawArmasActive = false;
             _p1AlasNgLupaActive = _p2AlasNgLupaActive = false;
+            _p1VolleyActive = _p2VolleyActive = false;
+            _p1BayonetActive = _p2BayonetActive = false;
+            _p1CrossfireActive = _p2CrossfireActive = false;
+            _p1BarricadeActive = _p2BarricadeActive = false;
 
             foreach (var u in Units.AllUnits)
             {

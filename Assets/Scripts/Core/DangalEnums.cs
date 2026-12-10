@@ -87,7 +87,19 @@ namespace Dangal.Core
         Balatik,
         KumakalamNaSikmura,
         LasonSaBalon,
-        AlasNgLupa
+        AlasNgLupa,
+        PilitNaMartsa,
+        PalitPwesto,
+        TawagNgHeneral,
+        SabayangPutok,
+        BugsoNgBala,
+        SaksakBayoneta,
+        Linlang,
+        PutolSuplay,
+        SigawNgPagkakaisa,
+        KutaNgBayan,
+        LihimNaDaan,
+        BawiNgDangal
     }
 
     public enum DiskarteCategory

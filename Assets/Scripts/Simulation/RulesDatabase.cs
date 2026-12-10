@@ -149,7 +149,7 @@ namespace Dangal.Simulation
                 UnitType.CommandUnit,
                 new UnitRule(
                     UnitType.CommandUnit, "Heneral", UnitClass.Command,
-                    maxHp: 6, move: 1, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 0,
+                    maxHp: 6, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 0,
                     UnitKeyword.Command | UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Command: Adjacent allies cannot become Broken. Death triggers Decapitation defeat.")
             },
@@ -157,7 +157,7 @@ namespace Dangal.Simulation
                 UnitType.MakabebeScouts,
                 new UnitRule(
                     UnitType.MakabebeScouts, "Macabebe Scouts", UnitClass.Light,
-                    maxHp: 3, move: 2, minRange: 2, maxRange: 2, baseDamage: 1, costCp: 3,
+                    maxHp: 3, move: 3, minRange: 2, maxRange: 2, baseDamage: 1, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder | UnitKeyword.Skirmisher,
                     "Stealth in Kasukalan until attacking (stays Revealed until end of round); ignores Ilog/Kasukalan stops.")
             },
@@ -165,7 +165,7 @@ namespace Dangal.Simulation
                 UnitType.MgaTulisan,
                 new UnitRule(
                     UnitType.MgaTulisan, "Mga Tulisan", UnitClass.Light,
-                    maxHp: 3, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
+                    maxHp: 3, move: 3, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Raid: Steal 1 CP on kill. Vulnerable: Takes +1 damage from Artillery.")
             },
@@ -173,7 +173,7 @@ namespace Dangal.Simulation
                 UnitType.Mangangaso,
                 new UnitRule(
                     UnitType.Mangangaso, "Mangangaso", UnitClass.Light,
-                    maxHp: 2, move: 1, minRange: 3, maxRange: 3, baseDamage: 3, costCp: 3,
+                    maxHp: 2, move: 2, minRange: 3, maxRange: 3, baseDamage: 3, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder,
                     "Sharpshooter: Ignores Cover when firing from Burol or Baryo.")
             },
@@ -189,7 +189,7 @@ namespace Dangal.Simulation
                 UnitType.Tiradores,
                 new UnitRule(
                     UnitType.Tiradores, "Tiradores", UnitClass.Medium,
-                    maxHp: 4, move: 1, minRange: 2, maxRange: 2, baseDamage: 2, costCp: 3,
+                    maxHp: 4, move: 2, minRange: 2, maxRange: 2, baseDamage: 2, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder,
                     "High Ground: +1 damage when firing from Burol.")
             },
@@ -197,7 +197,7 @@ namespace Dangal.Simulation
                 UnitType.Sandatahan,
                 new UnitRule(
                     UnitType.Sandatahan, "Sandatahan", UnitClass.Medium,
-                    maxHp: 4, move: 1, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 2,
+                    maxHp: 4, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Jungle Fighter: Ignores Kasukalan stop and deals +1 damage when attacking from Kasukalan.")
             },
@@ -205,7 +205,7 @@ namespace Dangal.Simulation
                 UnitType.Inhinyero,
                 new UnitRule(
                     UnitType.Inhinyero, "Inhinyero", UnitClass.Medium,
-                    maxHp: 4, move: 1, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
+                    maxHp: 4, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
                     "Utility (1 AP Special on self/adjacent): Build Trench (Kapatagan), Build Bridge (Ilog), or Clear Trench/Bridge/Wasteland/Balatik.")
             },
@@ -213,7 +213,7 @@ namespace Dangal.Simulation
                 UnitType.GuwardiyaSibil,
                 new UnitRule(
                     UnitType.GuwardiyaSibil, "Guwardiya Sibil", UnitClass.Heavy,
-                    maxHp: 6, move: 1, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
+                    maxHp: 6, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
                     UnitKeyword.Infantry | UnitKeyword.Melee | UnitKeyword.Heavy,
                     "Ironclad: -1 incoming damage (min 1). Steadfast: Immune to Broken.")
             },
@@ -221,7 +221,7 @@ namespace Dangal.Simulation
                 UnitType.Kabalyero,
                 new UnitRule(
                     UnitType.Kabalyero, "Kabalyero", UnitClass.Heavy,
-                    maxHp: 5, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
+                    maxHp: 5, move: 3, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
                     UnitKeyword.Cavalry | UnitKeyword.Melee | UnitKeyword.Heavy,
                     "Charge: +1 damage if moved 2+ hexes this round. Cannot enter Kasukalan.")
             }
@@ -229,18 +229,35 @@ namespace Dangal.Simulation
 
         private static readonly Dictionary<DiskarteType, DiskarteRule> _diskarte = new Dictionary<DiskarteType, DiskarteRule>
         {
+            // Fast Counters & Interrupts (Init 9-12)
             { DiskarteType.PagEspiya, new DiskarteRule(DiskarteType.PagEspiya, "Pag-espiya", 12, CardTiming.BeforeReveal, false, "Peek at the enemy's locked card before combat. You may swap this card with another card in your hand.") },
-            { DiskarteType.Ambush, new DiskarteRule(DiskarteType.Ambush, "Ambush", 11, CardTiming.Reaction, false, "Trap: If an enemy moves next to your unit inside Forest (Kasukalan), deal 2 damage right away.") },
-            { DiskarteType.PagsalakaySaHatinggabi, new DiskarteRule(DiskarteType.PagsalakaySaHatinggabi, "Pagsalakay sa Hatinggabi", 10, CardTiming.OnResolve, false, "Your Melee units get +1 Move, attack first, and cannot be hit from more than 1 hex away.") },
+            { DiskarteType.BawiNgDangal, new DiskarteRule(DiskarteType.BawiNgDangal, "Bawi ng Dangal", 12, CardTiming.OnResolve, false, "Fast Counter: Heal 1 HP on your Heneral and gain +1 CP right away.") },
+            { DiskarteType.Linlang, new DiskarteRule(DiskarteType.Linlang, "Linlang", 11, CardTiming.OnResolve, false, "Feint: Enemy loses 1 AP next round (3 AP instead of 4).") },
+            { DiskarteType.BasangPolbura, new DiskarteRule(DiskarteType.BasangPolbura, "Basang Polbura", 10, CardTiming.OnResolve, false, "Pick 1 enemy Ranged or Cannon unit. Cancel its next attack this round.") },
+            { DiskarteType.LihimNaDaan, new DiskarteRule(DiskarteType.LihimNaDaan, "Lihim na Daan", 10, CardTiming.OnResolve, false, "Secret Path: All your units ignore River and Forest movement stops this round.") },
+            { DiskarteType.PalitPwesto, new DiskarteRule(DiskarteType.PalitPwesto, "Palit-Pwesto", 9, CardTiming.OnResolve, false, "Flank Swap: Swap your Heneral's position with an adjacent ally to escape or set up a flank.") },
             { DiskarteType.PangUuto, new DiskarteRule(DiskarteType.PangUuto, "Pang-uuto", 9, CardTiming.Reaction, false, "Pick 1 enemy unit and force it to move 1 hex before it can attack.") },
-            { DiskarteType.BasangPolbura, new DiskarteRule(DiskarteType.BasangPolbura, "Basang Polbura", 8, CardTiming.OnResolve, false, "Pick 1 enemy Ranged or Cannon unit. Cancel its next attack this round.") },
-            { DiskarteType.AgawArmas, new DiskarteRule(DiskarteType.AgawArmas, "Agaw-Armas", 7, CardTiming.Reaction, false, "Whenever your Melee unit kills an enemy this round, steal 1 CP from the enemy.") },
+
+            // Mid-Tempo Tactics (Init 5-8)
+            { DiskarteType.AgawArmas, new DiskarteRule(DiskarteType.AgawArmas, "Agaw-Armas", 8, CardTiming.Reaction, false, "Whenever your Melee unit kills an enemy this round, steal 1 CP from the enemy.") },
+            { DiskarteType.Ambush, new DiskarteRule(DiskarteType.Ambush, "Ambush", 7, CardTiming.Reaction, false, "Trap: If an enemy moves next to your unit inside Forest (Kasukalan), deal 2 damage right away.") },
             { DiskarteType.Bayanihan, new DiskarteRule(DiskarteType.Bayanihan, "Bayanihan", 6, CardTiming.OnResolve, false, "Heal 1 HP and remove 1 Fatigue from up to 2 nearby allies, OR let 1 Heavy unit cross River without stopping.") },
-            { DiskarteType.TulongNgBaryo, new DiskarteRule(DiskarteType.TulongNgBaryo, "Tulong ng Baryo", 5, CardTiming.OnResolve, false, "Pick 1 ally standing in your Village (Baryo): heal 2 HP and remove all Fatigue.") },
-            { DiskarteType.Balatik, new DiskarteRule(DiskarteType.Balatik, "Balatik", 4, CardTiming.Persistent, true, "Place a hidden trap on an empty hex. The next enemy that steps on it stops, takes 1 damage, and cannot move next round.") },
-            { DiskarteType.KumakalamNaSikmura, new DiskarteRule(DiskarteType.KumakalamNaSikmura, "Kumakalam na Sikmura", 3, CardTiming.OnResolve, true, "Pick 1 enemy far from supply: it gains +1 Fatigue (-1 Max HP) and gets 0 AP next round.") },
-            { DiskarteType.LasonSaBalon, new DiskarteRule(DiskarteType.LasonSaBalon, "Lason sa Balon", 2, CardTiming.Persistent, false, "Poison 1 Village (Baryo). The next enemy that enters or ends the round there gains +1 Fatigue.") },
-            { DiskarteType.AlasNgLupa, new DiskarteRule(DiskarteType.AlasNgLupa, "Alas ng Lupa", 1, CardTiming.Reaction, false, "When your unit leaves a Village or Forest, turn that hex into Wasteland (no cover, no income).") }
+            { DiskarteType.AlasNgLupa, new DiskarteRule(DiskarteType.AlasNgLupa, "Alas ng Lupa", 5, CardTiming.Reaction, false, "When your unit leaves a Village or Forest, turn that hex into Wasteland (no cover, no income).") },
+
+            // Big Slow Board-Swinging Plays (Init 1-4)
+            { DiskarteType.PagsalakaySaHatinggabi, new DiskarteRule(DiskarteType.PagsalakaySaHatinggabi, "Pagsalakay sa Hatinggabi", 4, CardTiming.OnResolve, false, "Big Play: Your Melee units get +1 Move, attack first, and cannot be hit from >1 hex away.") },
+            { DiskarteType.TulongNgBaryo, new DiskarteRule(DiskarteType.TulongNgBaryo, "Tulong ng Baryo", 4, CardTiming.OnResolve, false, "Big Heal: Pick 1 ally in your Village (Baryo): heal 2 HP and remove all Fatigue.") },
+            { DiskarteType.BugsoNgBala, new DiskarteRule(DiskarteType.BugsoNgBala, "Bugso ng Bala", 4, CardTiming.OnResolve, false, "Volley Fire: All your Ranged & Cannon units deal +1 damage this round.") },
+            { DiskarteType.KutaNgBayan, new DiskarteRule(DiskarteType.KutaNgBayan, "Kuta ng Bayan", 4, CardTiming.OnResolve, false, "Barricade: All your units take -1 incoming damage this round (min 1).") },
+            { DiskarteType.Balatik, new DiskarteRule(DiskarteType.Balatik, "Balatik", 3, CardTiming.Persistent, true, "Place a hidden trap on an empty hex. Next enemy entering stops, takes 1 damage, and loses next round's Move.") },
+            { DiskarteType.PilitNaMartsa, new DiskarteRule(DiskarteType.PilitNaMartsa, "Pilit na Martsa", 3, CardTiming.OnResolve, false, "Forced March: All your units gain +1 Move this round.") },
+            { DiskarteType.SigawNgPagkakaisa, new DiskarteRule(DiskarteType.SigawNgPagkakaisa, "Sigaw ng Pagkakaisa", 3, CardTiming.OnResolve, false, "War Cry: Gain +2 AP next round (6 AP total instead of 4).") },
+            { DiskarteType.KumakalamNaSikmura, new DiskarteRule(DiskarteType.KumakalamNaSikmura, "Kumakalam na Sikmura", 2, CardTiming.OnResolve, true, "Pick 1 unsupplied enemy: it gains +1 Fatigue (-1 Max HP) and gets 0 AP next round.") },
+            { DiskarteType.LasonSaBalon, new DiskarteRule(DiskarteType.LasonSaBalon, "Lason sa Balon", 2, CardTiming.Persistent, false, "Poison 1 Village (Baryo). Next enemy entering or ending the round there gains +1 Fatigue.") },
+            { DiskarteType.TawagNgHeneral, new DiskarteRule(DiskarteType.TawagNgHeneral, "Tawag ng Heneral", 2, CardTiming.OnResolve, false, "Field Rally: Heal 2 HP on your Heneral and +1 HP on all adjacent allies.") },
+            { DiskarteType.SaksakBayoneta, new DiskarteRule(DiskarteType.SaksakBayoneta, "Saksak Bayoneta", 2, CardTiming.OnResolve, false, "Bayonet Charge: Friendly Melee units deal +1 damage this round.") },
+            { DiskarteType.SabayangPutok, new DiskarteRule(DiskarteType.SabayangPutok, "Sabayang Putok", 1, CardTiming.OnResolve, false, "Crossfire: All friendly attacks deal +1 damage this round (+2 if flanking!).") },
+            { DiskarteType.PutolSuplay, new DiskarteRule(DiskarteType.PutolSuplay, "Putol-Suplay", 1, CardTiming.OnResolve, false, "Cut Supply: Enemy gains 0 CP from Villages at the start of next round.") }
         };
 
         private static readonly Dictionary<CommanderType, CommanderRule> _commanders = new Dictionary<CommanderType, CommanderRule>

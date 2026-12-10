@@ -60,5 +60,33 @@ namespace Dangal.Tests.EditMode
             Assert.IsNotNull(red, "Red Tiradores sprite missing from Resources/Art/Units/Red/");
             Assert.IsNotNull(blue, "Blue Tiradores sprite missing from Resources/Art/Units/Blue/");
         }
+
+        [Test]
+        public void DiskarteDeck_Has24UniqueCards_AndInvertedInitiative()
+        {
+            Assert.AreEqual(24, RulesDatabase.AllDiskarte.Count);
+            Assert.AreEqual(12, RulesDatabase.GetDiskarte(DiskarteType.BawiNgDangal).Initiative);
+            Assert.AreEqual(1, RulesDatabase.GetDiskarte(DiskarteType.SabayangPutok).Initiative);
+            Assert.AreEqual(4, RulesDatabase.GetDiskarte(DiskarteType.PagsalakaySaHatinggabi).Initiative);
+        }
+
+        [Test]
+        public void InfantryMoveBuff_And_FlankingDamageBonus_Work()
+        {
+            Assert.AreEqual(2, RulesDatabase.GetUnit(UnitType.Sandatahan).Move);
+            Assert.AreEqual(2, RulesDatabase.GetUnit(UnitType.Tiradores).Move);
+            Assert.AreEqual(3, RulesDatabase.GetUnit(UnitType.Kabalyero).Move);
+            Assert.AreEqual(1, RulesDatabase.GetUnit(UnitType.Lantaka).Move);
+
+            var state = MatchSimulator.CreateNewMatch(101, true, CommanderType.AngSupremo, CommanderType.AngHeneral);
+            var a1 = MatchSimulator.SpawnUnit(state, Faction.Player1, UnitType.Sandatahan, new HexOffsetCoord(5, 5), false);
+            var def = MatchSimulator.SpawnUnit(state, Faction.Player2, UnitType.GuwardiyaSibil, new HexOffsetCoord(5, 6), false);
+            var solo = DamageCalculator.CalculateVsUnit(state, a1, def);
+
+            // Place a second friendly unit adjacent to defender to trigger +1 Flanking DMG
+            MatchSimulator.SpawnUnit(state, Faction.Player1, UnitType.MgaTulisan, new HexOffsetCoord(4, 6), false);
+            var flanked = DamageCalculator.CalculateVsUnit(state, a1, def);
+            Assert.AreEqual(solo.FinalDamage + 1, flanked.FinalDamage);
+        }
     }
 }

@@ -525,6 +525,16 @@ namespace Dangal.UI
                 _inspectedCard = null;
                 Match.SelectCardForLockIn(f, sel);
             });
+
+            if (!sel.IsSignatureCard)
+            {
+                var burnBtn = PixelUITheme.CreatePixelButton("BurnCardBtn", _terrainInspector.ActionsContainer, "BURN CARD (+1 AP)", PixelUITheme.CobaltBtn, 11f);
+                burnBtn.onClick.AddListener(() =>
+                {
+                    _inspectedCard = null;
+                    Match.BurnCardForAp(f, sel);
+                });
+            }
         }
 
         private void RefreshUnitPanel(HexTile tile)

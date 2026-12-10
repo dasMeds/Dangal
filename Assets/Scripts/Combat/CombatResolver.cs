@@ -96,7 +96,10 @@ namespace Dangal.Combat
             GridManager grid,
             WeatherType weather,
             bool sigawNgPugadLawinActive,
-            bool isLantakaSplash = false)
+            bool isLantakaSplash = false,
+            UnitManager unitManager = null,
+            int cardBonusDmg = 0,
+            int cardDefenseRed = 0)
         {
             if (attacker == null || defender == null) return 0;
 
@@ -122,8 +125,24 @@ namespace Dangal.Combat
                 if (sigawNgPugadLawinActive && attacker.Definition.IsMelee)
                     dmg += 1;
 
-                if (weather == WeatherType.Bagyo && attacker.Definition.IsGunpowder)
+                if (weather == WeatherType.Bagyo && atkRuleIsGunpowder(attacker))
                     dmg -= 1;
+
+                // Flanking: +1 damage when 2+ friendly units are adjacent to defender
+                if (unitManager != null)
+                {
+                    int adjAllies = 0;
+                    foreach (var nb in grid.GetNeighbors(defender.Coord))
+                    {
+                        var occ = nb != null ? unitManager.GetUnitAt(nb.Coord) : null;
+                        if (occ != null && occ.IsAlive && !occ.IsStructure && occ.Owner == attacker.Owner)
+                            adjAllies++;
+                    }
+                    if (adjAllies >= 2)
+                        dmg += 1;
+                }
+
+                dmg += cardBonusDmg;
             }
 
             // Mga Tulisan takes +1 extra damage from Lantaka artillery
@@ -156,8 +175,11 @@ namespace Dangal.Combat
             if (defenderTile != null && defenderTile.Terrain == TerrainType.Ilog && !defenderTile.HasBridge)
                 dmg += 1;
 
+            dmg -= cardDefenseRed;
             return Mathf.Max(1, dmg);
         }
+
+        private static bool atkRuleIsGunpowder(UnitInstance attacker) => attacker.Definition.IsGunpowder;
 
         public static AttackResult ResolveAttack(
             UnitInstance attacker,
@@ -165,7 +187,9 @@ namespace Dangal.Combat
             GridManager grid,
             UnitManager unitManager,
             WeatherType weather,
-            bool sigawNgPugadLawinActive)
+            bool sigawNgPugadLawinActive,
+            int cardBonusDmg = 0,
+            int cardDefenseRed = 0)
         {
             var result = new AttackResult
             {
@@ -192,7 +216,7 @@ namespace Dangal.Combat
                 return result;
             }
 
-            int primaryDmg = CalculateDamage(attacker, target, grid, weather, sigawNgPugadLawinActive, false);
+            int primaryDmg = CalculateDamage(attacker, target, grid, weather, sigawNgPugadLawinActive, false, unitManager, cardBonusDmg, cardDefenseRed);
             target.CurrentHp = Mathf.Max(0, target.CurrentHp - primaryDmg);
             result.PrimaryDamage = primaryDmg;
             result.PrimaryKilled = !target.IsAlive;
