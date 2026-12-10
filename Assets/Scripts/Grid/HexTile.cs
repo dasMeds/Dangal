@@ -371,20 +371,18 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Ilog:
-                    // ShoreLine URP Stylized Water + river stones + moored boat
+                    // Animated turquoise river water surface (ShoreLine foam depth turns shallow 0.01 discs solid white)
                     _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     DestroyImmediate(_waterPlane.GetComponent<Collider>());
                     _waterPlane.name = "RiverWater";
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
-                    var wMat = (cat != null && cat.ShoreLineRiverMat != null)
-                        ? new Material(cat.ShoreLineRiverMat)
-                        : DangalMaterials.CreateLitTextured(
-                            new Color(0.20f, 0.54f, 0.72f),
-                            DangalTextures.GetWaterRippleTexture(),
-                            0.72f,
-                            new Vector2(1.5f, 1.5f));
+                    var wMat = DangalMaterials.CreateLitTextured(
+                        new Color(0.18f, 0.52f, 0.72f),
+                        DangalTextures.GetWaterRippleTexture(),
+                        0.72f,
+                        new Vector2(1.5f, 1.5f));
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
 
                     for (int s = 0; s < 2; s++)
@@ -392,11 +390,6 @@ namespace Dangal.Grid
                         Vector3 spos = RandomOffset(rng, 0.52f, SurfaceHeight);
                         if (cat != null && cat.Rocks.Count > 0)
                             EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.16f, rng.Next(0, 360));
-                    }
-                    if ((Coord.q + Coord.r) % 2 == 0 && cat != null && cat.BoatPrefab != null)
-                    {
-                        EnvironmentAssetCatalog.SpawnFitted(cat.BoatPrefab, _propsRoot.transform,
-                            new Vector3(-0.24f, SurfaceHeight + 0.02f, 0.18f), 0.36f, 28f);
                     }
                     break;
 

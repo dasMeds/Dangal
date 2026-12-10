@@ -215,8 +215,6 @@ namespace Dangal.Editor
             AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_03.prefab");
             AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_04.prefab");
             AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_05.prefab");
-            AddPrefab(cat.Trees, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Tree_1.prefab");
-            AddPrefab(cat.Trees, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Tree_3.prefab");
 
             cat.Bushes.Clear();
             AddPrefab(cat.Bushes, "Assets/SimpleNaturePack/Prefabs/Bush_01.prefab");
@@ -230,8 +228,6 @@ namespace Dangal.Editor
             cat.Flowers.Clear();
             AddPrefab(cat.Flowers, "Assets/SimpleNaturePack/Prefabs/Flowers_01.prefab");
             AddPrefab(cat.Flowers, "Assets/SimpleNaturePack/Prefabs/Flowers_02.prefab");
-            AddPrefab(cat.Flowers, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Flower_1.prefab");
-            AddPrefab(cat.Flowers, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Flower_2.prefab");
 
             cat.Rocks.Clear();
             AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_01.prefab");
@@ -242,18 +238,14 @@ namespace Dangal.Editor
             AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_01.prefab");
             AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_02.prefab");
 
+            // Keep Houses/Fences/Bridge/Boat empty so textured Filipino Bahay Kubo & Municipio huts render in full color
+            // (OccaSoftware meshes rely on vertex colors which render white under URP Lit)
             cat.Houses.Clear();
-            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_1.prefab");
-            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_2.prefab");
-            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_3.prefab");
-
             cat.Fences.Clear();
-            AddPrefab(cat.Fences, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Fence.prefab");
-
-            cat.BridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Bridge.prefab");
-            cat.BoatPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Boat.prefab");
-            cat.LanternPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Lantern.prefab");
-            cat.CratePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Crate.prefab");
+            cat.BridgePrefab = null;
+            cat.BoatPrefab = null;
+            cat.LanternPrefab = null;
+            cat.CratePrefab = null;
 
             EditorUtility.SetDirty(cat);
         }
