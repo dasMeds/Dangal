@@ -23,7 +23,6 @@ namespace Dangal.Weather
         private void Awake()
         {
             SetupVolume();
-            SetupLowPolyClouds();
             DisplaySettingsManager.OnSettingsApplied += OnDisplaySettingsApplied;
         }
 
@@ -159,9 +158,7 @@ namespace Dangal.Weather
 
         private void UpdateClouds(Color col, bool visible)
         {
-            if (_cloudMat != null) _cloudMat.color = col;
-            foreach (var (tr, _, _) in _clouds)
-                if (tr != null) tr.gameObject.SetActive(visible);
+            // Keep orthographic battlefield unobstructed (no opaque cloud blocks over hexes)
         }
 
         private void Update()

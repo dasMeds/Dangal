@@ -164,6 +164,104 @@ namespace Dangal.Editor
                 var unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
                 AssetDatabase.CreateAsset(new Material(unlitShader), unlitPath);
             }
+
+            PopulateEnvironmentCatalog();
+        }
+
+        private static void PopulateEnvironmentCatalog()
+        {
+            // Upgrade any Built-in Standard materials inside imported packs to URP Lit so nothing renders pink
+            var urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit != null)
+            {
+                string[] searchFolders = { "Assets/SimpleNaturePack", "Assets/PolyOne", "Assets/OccaSoftware", "Assets/EmaceArt" };
+                foreach (var folder in searchFolders)
+                {
+                    if (!Directory.Exists(folder)) continue;
+                    foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { folder }))
+                    {
+                        var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                        if (mat != null && mat.shader != null &&
+                            (mat.shader.name == "Standard" || mat.shader.name.StartsWith("Legacy Shaders/")))
+                        {
+                            Texture mainTex = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") : null;
+                            Color col = mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white;
+                            mat.shader = urpLit;
+                            if (mainTex != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mainTex);
+                            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", col);
+                            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f);
+                            EditorUtility.SetDirty(mat);
+                        }
+                    }
+                }
+            }
+
+            string catPath = "Assets/Resources/EnvironmentAssetCatalog.asset";
+            var cat = AssetDatabase.LoadAssetAtPath<EnvironmentAssetCatalog>(catPath);
+            if (cat == null)
+            {
+                cat = ScriptableObject.CreateInstance<EnvironmentAssetCatalog>();
+                AssetDatabase.CreateAsset(cat, catPath);
+            }
+
+            cat.ShoreLineOceanMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Tropical.mat")
+                                 ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Default_Medium.mat");
+            cat.ShoreLineRiverMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Lake.mat")
+                                 ?? cat.ShoreLineOceanMat;
+
+            cat.Trees.Clear();
+            AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_01.prefab");
+            AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_02.prefab");
+            AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_03.prefab");
+            AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_04.prefab");
+            AddPrefab(cat.Trees, "Assets/SimpleNaturePack/Prefabs/Tree_05.prefab");
+            AddPrefab(cat.Trees, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Tree_1.prefab");
+            AddPrefab(cat.Trees, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Tree_3.prefab");
+
+            cat.Bushes.Clear();
+            AddPrefab(cat.Bushes, "Assets/SimpleNaturePack/Prefabs/Bush_01.prefab");
+            AddPrefab(cat.Bushes, "Assets/SimpleNaturePack/Prefabs/Bush_02.prefab");
+            AddPrefab(cat.Bushes, "Assets/SimpleNaturePack/Prefabs/Bush_03.prefab");
+
+            cat.Grasses.Clear();
+            AddPrefab(cat.Grasses, "Assets/SimpleNaturePack/Prefabs/Grass_01.prefab");
+            AddPrefab(cat.Grasses, "Assets/SimpleNaturePack/Prefabs/Grass_02.prefab");
+
+            cat.Flowers.Clear();
+            AddPrefab(cat.Flowers, "Assets/SimpleNaturePack/Prefabs/Flowers_01.prefab");
+            AddPrefab(cat.Flowers, "Assets/SimpleNaturePack/Prefabs/Flowers_02.prefab");
+            AddPrefab(cat.Flowers, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Flower_1.prefab");
+            AddPrefab(cat.Flowers, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Flower_2.prefab");
+
+            cat.Rocks.Clear();
+            AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_01.prefab");
+            AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_02.prefab");
+            AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_03.prefab");
+            AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_04.prefab");
+            AddPrefab(cat.Rocks, "Assets/PolyOne/Rocks Stylized/Prefabs/SM_Rocks_05.prefab");
+            AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_01.prefab");
+            AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_02.prefab");
+
+            cat.Houses.Clear();
+            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_1.prefab");
+            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_2.prefab");
+            AddPrefab(cat.Houses, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/House_3.prefab");
+
+            cat.Fences.Clear();
+            AddPrefab(cat.Fences, "Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Fence.prefab");
+
+            cat.BridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Bridge.prefab");
+            cat.BoatPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Boat.prefab");
+            cat.LanternPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Lantern.prefab");
+            cat.CratePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OccaSoftware/Low Poly Fantasy Village/Prefabs/Crate.prefab");
+
+            EditorUtility.SetDirty(cat);
+        }
+
+        private static void AddPrefab(List<GameObject> list, string path)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (go != null) list.Add(go);
         }
 
         private static void EnsureUICamera(string name = "Main Camera")

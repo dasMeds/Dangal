@@ -294,104 +294,109 @@ namespace Dangal.Grid
         {
             var rng = new System.Random(Coord.q * 73856093 ^ Coord.r * 19349663);
 
+            var cat = EnvironmentAssetCatalog.Load();
             switch (Terrain)
             {
                 case TerrainType.Kapatagan:
-                    // Terraced palayan rice-paddy pilapil dividers & cogon grass tufts
-                    for (int p = 0; p < 2; p++)
+                    // Clean lush plains with natural low-poly grass & occasional wildflower tufts
+                    for (int i = 0; i < 3; i++)
                     {
-                        var pilapil = CreatePropCube($"Pilapil_{p}", new Vector3(0.76f, 0.045f, 0.06f),
-                            new Color(0.44f, 0.36f, 0.22f), shader, null, DangalTextures.GetWoodGrainTexture());
-                        pilapil.transform.localPosition = new Vector3(0f, SurfaceHeight + 0.02f, p == 0 ? 0.28f : -0.28f);
-                        pilapil.transform.localRotation = Quaternion.Euler(0, p == 0 ? 18f : -12f, 0);
-                    }
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var tuft = CreatePropCube("CogonTuft", new Vector3(0.08f, 0.11f, 0.08f),
-                            new Color(0.42f, 0.60f, 0.25f), shader, null, DangalTextures.GetFoliageTexture());
-                        tuft.transform.localPosition = RandomOffset(rng, 0.45f, SurfaceHeight + 0.05f);
-                        tuft.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 360), 0);
+                        Vector3 pos = RandomOffset(rng, 0.50f, SurfaceHeight);
+                        if (cat != null && cat.Grasses.Count > 0)
+                        {
+                            var gPrefab = (i == 0 && cat.Flowers.Count > 0 && rng.Next(3) == 0)
+                                ? cat.Flowers[rng.Next(cat.Flowers.Count)]
+                                : cat.Grasses[rng.Next(cat.Grasses.Count)];
+                            EnvironmentAssetCatalog.SpawnFitted(gPrefab, _propsRoot.transform, pos, 0.22f, rng.Next(0, 360));
+                        }
+                        else
+                        {
+                            var tuft = CreatePropCube("CogonTuft", new Vector3(0.08f, 0.10f, 0.08f),
+                                new Color(0.42f, 0.60f, 0.25f), shader, null, DangalTextures.GetFoliageTexture());
+                            tuft.transform.localPosition = pos + new Vector3(0f, 0.05f, 0f);
+                            tuft.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 360), 0);
+                        }
                     }
                     break;
 
                 case TerrainType.Burol:
-                    // Stepped Sierra Madre / Cavite highland ridge & limestone outcrops
-                    var ridge = CreatePropCube("HighlandRidge", new Vector3(0.74f, 0.09f, 0.52f),
-                        new Color(0.58f, 0.52f, 0.38f), shader, null, DangalTextures.GetStoneTexture());
-                    ridge.transform.localPosition = new Vector3(-0.08f, SurfaceHeight + 0.04f, 0.06f);
-                    ridge.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 180), 0);
-
+                    // Organic stylized rock outcrops (no flat rectangular slabs)
                     for (int i = 0; i < 3; i++)
                     {
-                        float s = 0.16f + (float)rng.NextDouble() * 0.14f;
-                        var rock = CreatePropCube("LimestoneRock", new Vector3(s, s * 0.7f, s * 0.9f),
-                            new Color(0.60f, 0.57f, 0.51f), shader, null, DangalTextures.GetStoneTexture());
-                        rock.transform.localPosition = RandomOffset(rng, 0.40f, SurfaceHeight + s * 0.32f);
-                        rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
+                        Vector3 pos = RandomOffset(rng, 0.44f, SurfaceHeight);
+                        float targetSize = 0.24f + (float)rng.NextDouble() * 0.14f;
+                        if (cat != null && cat.Rocks.Count > 0)
+                        {
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, pos, targetSize, rng.Next(0, 360));
+                        }
+                        else
+                        {
+                            var rock = CreatePropSphere("LimestoneRock", new Vector3(targetSize, targetSize * 0.65f, targetSize * 0.85f),
+                                new Color(0.58f, 0.54f, 0.48f), shader, null, DangalTextures.GetStoneTexture());
+                            rock.transform.localPosition = pos + new Vector3(0f, targetSize * 0.25f, 0f);
+                            rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
+                        }
                     }
                     break;
 
                 case TerrainType.Kasukalan:
-                    // Tropical broad-leaf trees, kawayan (bamboo) groves, and mossy boulders around perimeter
+                    // Perimeter tropical trees, bushes, and mossy rocks so center stays readable for unit tokens
                     for (int i = 0; i < 4; i++)
                     {
-                        float angle = (i * 90f + rng.Next(-15, 15)) * Mathf.Deg2Rad;
-                        float dist = 0.48f + (float)rng.NextDouble() * 0.18f;
-                        var tree = new GameObject($"JungleTree_{i}");
-                        tree.transform.SetParent(_propsRoot.transform, false);
-                        tree.transform.localPosition = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
-
-                        var trunk = CreatePropCube("Trunk", new Vector3(0.07f, 0.34f, 0.07f),
-                            new Color(0.40f, 0.27f, 0.16f), shader, tree.transform, DangalTextures.GetWoodGrainTexture());
-                        trunk.transform.localPosition = new Vector3(0, 0.17f, 0);
-
-                        var canopy = CreatePropSphere("Canopy", new Vector3(0.30f, 0.22f, 0.30f),
-                            new Color(0.16f, 0.42f, 0.19f), shader, tree.transform, DangalTextures.GetFoliageTexture());
-                        canopy.transform.localPosition = new Vector3(0, 0.36f, 0);
+                        float angle = (i * 90f + rng.Next(-18, 18)) * Mathf.Deg2Rad;
+                        float dist = 0.50f + (float)rng.NextDouble() * 0.16f;
+                        Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
+                        if (cat != null && cat.Trees.Count > 0)
+                        {
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Trees[rng.Next(cat.Trees.Count)], _propsRoot.transform, pos, 0.56f + (float)rng.NextDouble() * 0.14f, rng.Next(0, 360));
+                        }
+                        else
+                        {
+                            var tree = new GameObject($"JungleTree_{i}");
+                            tree.transform.SetParent(_propsRoot.transform, false);
+                            tree.transform.localPosition = pos;
+                            var trunk = CreatePropCube("Trunk", new Vector3(0.07f, 0.34f, 0.07f),
+                                new Color(0.40f, 0.27f, 0.16f), shader, tree.transform, DangalTextures.GetWoodGrainTexture());
+                            trunk.transform.localPosition = new Vector3(0, 0.17f, 0);
+                            var canopy = CreatePropSphere("Canopy", new Vector3(0.30f, 0.22f, 0.30f),
+                                new Color(0.16f, 0.42f, 0.19f), shader, tree.transform, DangalTextures.GetFoliageTexture());
+                            canopy.transform.localPosition = new Vector3(0, 0.36f, 0);
+                        }
                     }
-                    // Kawayan (bamboo) grove cluster
-                    var bambooRoot = new GameObject("KawayanGrove");
-                    bambooRoot.transform.SetParent(_propsRoot.transform, false);
-                    bambooRoot.transform.localPosition = new Vector3(-0.44f, SurfaceHeight, -0.30f);
-                    for (int k = 0; k < 4; k++)
+                    if (cat != null && cat.Bushes.Count > 0)
                     {
-                        var stalk = CreatePropCube($"BambooCulm_{k}", new Vector3(0.035f, 0.44f + k * 0.04f, 0.035f),
-                            new Color(0.46f, 0.64f, 0.24f), shader, bambooRoot.transform, DangalTextures.GetFoliageTexture());
-                        stalk.transform.localPosition = new Vector3((k - 1.5f) * 0.055f, 0.22f, (k % 2) * 0.05f);
-                        stalk.transform.localRotation = Quaternion.Euler(rng.Next(-7, 7), 0, rng.Next(-7, 7));
+                        EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform,
+                            new Vector3(-0.44f, SurfaceHeight, -0.32f), 0.26f, rng.Next(0, 360));
                     }
-                    var mossyBoulder = CreatePropSphere("MossyBoulder", new Vector3(0.20f, 0.13f, 0.18f),
-                        new Color(0.32f, 0.42f, 0.28f), shader, null, DangalTextures.GetStoneTexture());
-                    mossyBoulder.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.06f, -0.34f);
                     break;
 
                 case TerrainType.Ilog:
-                    // Animated river water surface, smooth river stones, and moored bamboo balsa raft
+                    // ShoreLine URP Stylized Water + river stones + moored boat
                     _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     DestroyImmediate(_waterPlane.GetComponent<Collider>());
                     _waterPlane.name = "RiverWater";
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
-                    var wMat = DangalMaterials.CreateLitTextured(
-                        new Color(0.20f, 0.54f, 0.72f),
-                        DangalTextures.GetWaterRippleTexture(),
-                        0.72f,
-                        new Vector2(1.5f, 1.5f));
+                    var wMat = (cat != null && cat.ShoreLineRiverMat != null)
+                        ? new Material(cat.ShoreLineRiverMat)
+                        : DangalMaterials.CreateLitTextured(
+                            new Color(0.20f, 0.54f, 0.72f),
+                            DangalTextures.GetWaterRippleTexture(),
+                            0.72f,
+                            new Vector2(1.5f, 1.5f));
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
 
-                    for (int s = 0; s < 3; s++)
+                    for (int s = 0; s < 2; s++)
                     {
-                        var rStone = CreatePropSphere($"RiverStone_{s}", new Vector3(0.14f, 0.07f, 0.12f),
-                            new Color(0.46f, 0.48f, 0.46f), shader, null, DangalTextures.GetStoneTexture());
-                        rStone.transform.localPosition = RandomOffset(rng, 0.52f, SurfaceHeight + 0.03f);
+                        Vector3 spos = RandomOffset(rng, 0.52f, SurfaceHeight);
+                        if (cat != null && cat.Rocks.Count > 0)
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.16f, rng.Next(0, 360));
                     }
-                    if ((Coord.q + Coord.r) % 2 == 0)
+                    if ((Coord.q + Coord.r) % 2 == 0 && cat != null && cat.BoatPrefab != null)
                     {
-                        var balsa = CreatePropCube("BambooBalsaRaft", new Vector3(0.32f, 0.035f, 0.18f),
-                            new Color(0.62f, 0.52f, 0.28f), shader, null, DangalTextures.GetWoodGrainTexture());
-                        balsa.transform.localPosition = new Vector3(-0.22f, SurfaceHeight + 0.035f, 0.16f);
-                        balsa.transform.localRotation = Quaternion.Euler(0, 28f, 0);
+                        EnvironmentAssetCatalog.SpawnFitted(cat.BoatPrefab, _propsRoot.transform,
+                            new Vector3(-0.24f, SurfaceHeight + 0.02f, 0.18f), 0.36f, 28f);
                     }
                     break;
 
@@ -419,9 +424,18 @@ namespace Dangal.Grid
             _trenchObj.SetActive(HasTrench);
 
             // Bridge visual
-            _bridgeObj = CreatePropCube("BridgeMarker", new Vector3(1.1f, 0.07f, 0.42f),
-                new Color(0.65f, 0.44f, 0.24f), shader, null, DangalTextures.GetWoodGrainTexture());
-            _bridgeObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.06f, 0);
+            var catOverlay = EnvironmentAssetCatalog.Load();
+            if (catOverlay != null && catOverlay.BridgePrefab != null)
+            {
+                _bridgeObj = EnvironmentAssetCatalog.SpawnFitted(catOverlay.BridgePrefab, _propsRoot.transform, new Vector3(0, SurfaceHeight + 0.02f, 0), 1.05f, 0f);
+                _bridgeObj.name = "BridgeMarker";
+            }
+            else
+            {
+                _bridgeObj = CreatePropCube("BridgeMarker", new Vector3(1.1f, 0.07f, 0.42f),
+                    new Color(0.65f, 0.44f, 0.24f), shader, null, DangalTextures.GetWoodGrainTexture());
+                _bridgeObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.06f, 0);
+            }
             _bridgeObj.SetActive(HasBridge);
 
             // Trap visual (hidden unless owner)
@@ -511,6 +525,16 @@ namespace Dangal.Grid
 
         private void BuildBahayKubo(Shader shader, Vector3 pos, float scale)
         {
+            var cat = EnvironmentAssetCatalog.Load();
+            if (cat != null && cat.Houses.Count > 0)
+            {
+                int idx = Mathf.Abs(Coord.q * 7 + Coord.r * 13) % cat.Houses.Count;
+                EnvironmentAssetCatalog.SpawnFitted(cat.Houses[idx], _propsRoot.transform, pos, 0.48f * scale, (idx * 65f) % 360f);
+                if (cat.Fences.Count > 0)
+                    EnvironmentAssetCatalog.SpawnFitted(cat.Fences[0], _propsRoot.transform, pos + new Vector3(0f, 0f, -0.22f * scale), 0.30f * scale, 0f);
+                return;
+            }
+
             var hut = new GameObject("BahayKubo");
             hut.transform.SetParent(_propsRoot.transform, false);
             hut.transform.localPosition = pos;

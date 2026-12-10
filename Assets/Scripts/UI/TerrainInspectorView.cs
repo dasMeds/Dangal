@@ -47,6 +47,7 @@ namespace Dangal.UI
             irt.offsetMax = new Vector2(-3, -3);
             _iconImage = iconGo.AddComponent<Image>();
             _iconImage.preserveAspect = true;
+            _iconImage.enabled = false;
 
             _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 16f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleText.rectTransform.anchorMin = new Vector2(0, 1);
@@ -109,6 +110,7 @@ namespace Dangal.UI
                 if (_iconImage != null)
                 {
                     _iconImage.sprite = DangalDataRegistry.GetTeamUnitSprite(d.Type, unit.Owner) ?? d.TokenSprite;
+                    _iconImage.enabled = _iconImage.sprite != null;
                     _iconImage.color = Color.white;
                 }
                 if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=13>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
@@ -138,6 +140,7 @@ namespace Dangal.UI
                 if (_iconImage != null)
                 {
                     _iconImage.sprite = GetTerrainIconSprite(tile.Terrain);
+                    _iconImage.enabled = _iconImage.sprite != null;
                     _iconImage.color = Color.white;
                 }
                 if (_titleText != null) _titleText.text = $"<b>{tile.Terrain}</b>\n<size=12>Hex {tile.Coord}</size>";
@@ -155,6 +158,7 @@ namespace Dangal.UI
             }
             else
             {
+                if (_iconImage != null) { _iconImage.sprite = null; _iconImage.enabled = false; }
                 if (_barsRoot != null) _barsRoot.SetActive(false);
                 if (_statsText != null)
                 {
@@ -177,6 +181,7 @@ namespace Dangal.UI
             if (_iconImage != null)
             {
                 _iconImage.sprite = DangalDataRegistry.GetTeamUnitSprite(def.Type, owner) ?? def.TokenSprite;
+                _iconImage.enabled = _iconImage.sprite != null;
                 _iconImage.color = Color.white;
             }
             if (_titleText != null)
@@ -203,6 +208,7 @@ namespace Dangal.UI
             if (_iconImage != null)
             {
                 _iconImage.sprite = card.ArtworkSprite;
+                _iconImage.enabled = _iconImage.sprite != null;
                 _iconImage.color = Color.white;
             }
             if (_titleText != null)

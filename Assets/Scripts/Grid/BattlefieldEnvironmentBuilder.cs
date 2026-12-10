@@ -36,12 +36,21 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea & Dynamic Undulating Shoreline Sea Foam
+            // 1. Coastal Sea (ShoreLine Stylized Water for URP) & Dynamic Undulating Shoreline Sea Foam
+            var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
                 new Color(0.10f, 0.36f, 0.54f),
                 DangalTextures.GetWaterRippleTexture(), 0.72f, new Vector2(12f, 11f));
-            _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
+            if (cat != null && cat.ShoreLineOceanMat != null)
+            {
+                _seaMat = new Material(cat.ShoreLineOceanMat);
+                sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
+            }
+            else
+            {
+                _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
+            }
 
             var foamMat = DangalMaterials.CreateUnlitTextured(
                 new Color(0.76f, 0.94f, 1.0f, 0.72f),
@@ -109,99 +118,45 @@ namespace Dangal.Grid
                 _lanternLights.Add(l);
             }
 
-            // 4. Sparse Perimeter Palms (10 well-spaced trees)
-            var barkMat = DangalMaterials.CreateLitTextured(new Color(0.40f, 0.27f, 0.17f), DangalTextures.GetWoodGrainTexture(), 0.14f);
-            var frondMat = DangalMaterials.CreateLitTextured(new Color(0.20f, 0.54f, 0.22f), DangalTextures.GetFoliageTexture(), 0.18f);
-
-            int treeCount = 10;
+            // 4. Perimeter Trees (SimpleNaturePack / Village Trees)
+            int treeCount = 14;
             for (int i = 0; i < treeCount; i++)
             {
                 float angle = (i / (float)treeCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.18f;
-                float dist = boardRadius * (1.30f + (float)rng.NextDouble() * 0.24f);
+                float dist = boardRadius * (1.28f + (float)rng.NextDouble() * 0.26f);
                 Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.44f, Mathf.Sin(angle) * dist);
                 if (Mathf.Abs(pos.x + cardZoneX) < 2.8f && Mathf.Abs(pos.z) < 4.2f) continue;
 
-                var tree = new GameObject($"TropicalPalm_{i}");
-                tree.transform.SetParent(_envRoot.transform, false);
-                tree.transform.position = pos;
-
-                float trunkH = 0.90f + (float)rng.NextDouble() * 0.75f;
-                var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                DestroyImmediate(trunk.GetComponent<Collider>());
-                trunk.transform.SetParent(tree.transform, false);
-                trunk.transform.localPosition = new Vector3(0f, trunkH * 0.5f, 0f);
-                trunk.transform.localScale = new Vector3(0.13f, trunkH * 0.5f, 0.13f);
-                trunk.transform.localRotation = Quaternion.Euler(rng.Next(-10, 10), rng.Next(0, 360), rng.Next(-10, 10));
-                trunk.GetComponent<MeshRenderer>().sharedMaterial = barkMat;
-
-                for (int f = 0; f < 5; f++)
+                if (cat != null && cat.Trees.Count > 0)
                 {
-                    var frond = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    DestroyImmediate(frond.GetComponent<Collider>());
-                    frond.transform.SetParent(tree.transform, false);
-                    frond.transform.localPosition = new Vector3(0f, trunkH + 0.06f, 0f);
-                    frond.transform.localRotation = Quaternion.Euler(22f, f * 72f + rng.Next(-15, 15), 0f);
-                    frond.transform.localScale = new Vector3(0.28f, 0.04f, 1.15f + (float)rng.NextDouble() * 0.35f);
-                    frond.GetComponent<MeshRenderer>().sharedMaterial = frondMat;
-                    _swayingFoliage.Add((frond.transform, pos));
+                    var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
+                    var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 1.65f + (float)rng.NextDouble() * 0.75f, rng.Next(0, 360));
+                    if (spawned != null) _swayingFoliage.Add((spawned.transform, pos));
                 }
             }
 
-            // 5. 320 Scattered Dynamic Grass Tufts, Ferns, Bushes & Wildflowers across the Valley
-            var foliageTex = DangalTextures.GetFoliageTexture();
-            Material[] grassPalette =
+            // 5. Scattered Low-Poly Bushes, Grass, Flowers & Rocks across the Valley
+            int natureClusters = 140;
+            for (int g = 0; g < natureClusters; g++)
             {
-                DangalMaterials.CreateLitTextured(new Color(0.20f, 0.48f, 0.18f), foliageTex, 0.14f),
-                DangalMaterials.CreateLitTextured(new Color(0.26f, 0.58f, 0.22f), foliageTex, 0.14f),
-                DangalMaterials.CreateLitTextured(new Color(0.32f, 0.64f, 0.24f), foliageTex, 0.14f),
-                DangalMaterials.CreateLitTextured(new Color(0.18f, 0.44f, 0.22f), foliageTex, 0.14f)
-            };
-            var yellowFlowerMat = DangalMaterials.CreateLitInstance(new Color(0.95f, 0.80f, 0.24f));
-            var redFlowerMat = DangalMaterials.CreateLitInstance(new Color(0.88f, 0.36f, 0.32f));
-
-            int grassClusters = 320;
-            for (int g = 0; g < grassClusters; g++)
-            {
-                float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.58f;
-                float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.38f;
-                // Skip inside the central hex board footprint and the tabletop card mat
-                if (Mathf.Abs(x) < boardRadius * 0.92f && Mathf.Abs(z) < boardRadius * 0.78f) continue;
+                float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.56f;
+                float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.36f;
+                if (Mathf.Abs(x) < boardRadius * 0.94f && Mathf.Abs(z) < boardRadius * 0.80f) continue;
                 if (Mathf.Abs(x + cardZoneX) < 2.2f && Mathf.Abs(z) < 3.6f) continue;
 
                 Vector3 pos = new Vector3(x, -0.44f, z);
-                var cluster = new GameObject($"FoliageTuft_{g}");
-                cluster.transform.SetParent(_envRoot.transform, false);
-                cluster.transform.position = pos;
-
-                int blades = 3 + rng.Next(4);
-                Material clusterMat = grassPalette[g % grassPalette.Length];
-
-                for (int b = 0; b < blades; b++)
+                if (cat != null && (cat.Bushes.Count > 0 || cat.Grasses.Count > 0))
                 {
-                    var blade = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    DestroyImmediate(blade.GetComponent<Collider>());
-                    blade.transform.SetParent(cluster.transform, false);
-                    blade.transform.localPosition = new Vector3(
-                        ((float)rng.NextDouble() - 0.5f) * 0.36f,
-                        0.10f + (float)rng.NextDouble() * 0.12f,
-                        ((float)rng.NextDouble() - 0.5f) * 0.36f);
-                    blade.transform.localScale = new Vector3(
-                        0.08f + (float)rng.NextDouble() * 0.12f,
-                        0.18f + (float)rng.NextDouble() * 0.30f,
-                        0.08f + (float)rng.NextDouble() * 0.12f);
-                    blade.transform.localRotation = Quaternion.Euler(rng.Next(-26, 26), rng.Next(0, 360), rng.Next(-26, 26));
-                    blade.GetComponent<MeshRenderer>().sharedMaterial = clusterMat;
-                    _swayingFoliage.Add((blade.transform, pos));
-                }
+                    GameObject prefab = null;
+                    float sz = 0.55f;
+                    int roll = rng.Next(100);
+                    if (roll < 35 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.65f + (float)rng.NextDouble() * 0.35f; }
+                    else if (roll < 75 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.25f; }
+                    else if (roll < 90 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.40f + (float)rng.NextDouble() * 0.20f; }
+                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.50f + (float)rng.NextDouble() * 0.30f; }
 
-                if (g % 7 == 0)
-                {
-                    var flower = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    DestroyImmediate(flower.GetComponent<Collider>());
-                    flower.transform.SetParent(cluster.transform, false);
-                    flower.transform.localPosition = new Vector3(0.08f, 0.24f, 0.05f);
-                    flower.transform.localScale = new Vector3(0.09f, 0.09f, 0.09f);
-                    flower.GetComponent<MeshRenderer>().sharedMaterial = (g % 14 == 0) ? yellowFlowerMat : redFlowerMat;
+                    if (prefab != null)
+                        EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, sz, rng.Next(0, 360));
                 }
             }
 
