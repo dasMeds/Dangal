@@ -82,6 +82,48 @@ namespace Dangal.Editor
             }
         }
 
+        [MenuItem("Dangal/3. Build Android APK")]
+        public static void BuildAndroidApk()
+        {
+            SetupAllScenesAndAssets();
+
+            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Android");
+            Directory.CreateDirectory(buildDir);
+            string apkPath = Path.Combine(buildDir, "Dangal.apk");
+
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.likhastudio.dangal");
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+
+            var scenes = new List<string>();
+            foreach (var s in EditorBuildSettings.scenes)
+            {
+                if (s.enabled) scenes.Add(s.path);
+            }
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes.ToArray(),
+                locationPathName = apkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Succeeded)
+            {
+                Debug.Log($"DANGAL: Android APK build succeeded -> {apkPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
+            }
+            else
+            {
+                Debug.LogError($"DANGAL: Android APK build failed with {report.summary.totalErrors} errors.");
+            }
+        }
+
         private static void ConfigureSpriteImportSettings()
         {
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Art" });
