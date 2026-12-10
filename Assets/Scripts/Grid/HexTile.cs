@@ -62,6 +62,7 @@ namespace Dangal.Grid
         private GameObject _waterPlane;
 
         private Material _tileMat;
+        private readonly System.Collections.Generic.List<(Transform tr, Quaternion baseRot, float flex)> _swayingProps = new System.Collections.Generic.List<(Transform, Quaternion, float)>();
         private float _waterPhase;
         private float _waterSpeed = 1.4f;
         private WeatherType _currentWeather = WeatherType.Maaliwalas;
@@ -121,9 +122,11 @@ namespace Dangal.Grid
             _currentWeather = weather;
             if (_tileMat != null && Terrain == TerrainType.Kapatagan)
             {
-                _tileMat.color = weather == WeatherType.Bagyo
-                    ? new Color(0.32f, 0.27f, 0.20f) // Mud-slicked Kapatagan during Bagyo
-                    : new Color(0.45f, 0.58f, 0.28f);
+                Color c = weather == WeatherType.Bagyo
+                    ? new Color(0.38f, 0.54f, 0.26f) // Slightly darker damp green during Bagyo
+                    : new Color(0.50f, 0.68f, 0.32f);
+                _tileMat.color = c;
+                if (_tileMat.HasProperty("_BaseColor")) _tileMat.SetColor("_BaseColor", c);
             }
 
             if (_waterPlane != null)
@@ -240,12 +243,48 @@ namespace Dangal.Grid
                 float s = 1f + Mathf.Sin(Mathf.Clamp01(_flagBounceTimer / 0.45f) * Mathf.PI) * 0.45f;
                 _baryoFlagObj.transform.localScale = new Vector3(0.24f * s, 0.15f * s, 0.03f);
             }
+
+            if (_swayingProps.Count > 0 && !GameSessionConfig.ReduceMotion)
+            {
+                float windLean = _currentWeather switch
+                {
+                    WeatherType.Bagyo => 13f,
+                    WeatherType.Habagat => 7.5f,
+                    _ => 0.8f
+                };
+                float windAmp = _currentWeather switch
+                {
+                    WeatherType.Bagyo => 11.5f,
+                    WeatherType.Habagat => 6.5f,
+                    WeatherType.MakapalNaHamog => 1.8f,
+                    _ => 2.8f
+                };
+                float windFreq = _currentWeather switch
+                {
+                    WeatherType.Bagyo => 5.4f,
+                    WeatherType.Habagat => 3.8f,
+                    _ => 1.9f
+                };
+                float t = Time.time;
+                for (int i = 0; i < _swayingProps.Count; i++)
+                {
+                    var (tr, baseRot, flex) = _swayingProps[i];
+                    if (tr == null) continue;
+                    Vector3 wp = tr.position;
+                    float gust = Mathf.Sin(t * windFreq + wp.x * 0.55f + wp.z * 0.45f)
+                               + 0.45f * Mathf.Sin(t * windFreq * 1.9f + wp.x * 0.9f);
+                    float bendZ = (windLean + gust * windAmp) * flex;
+                    float bendX = (windLean * 0.35f + gust * windAmp * 0.4f) * flex;
+                    tr.localRotation = baseRot * Quaternion.Euler(bendX, 0f, bendZ);
+                }
+            }
         }
 
         private void RebuildTerrainVisuals(Shader urpLitShader)
         {
             foreach (Transform child in _propsRoot.transform)
                 Destroy(child.gameObject);
+            _swayingProps.Clear();
 
             _waterPlane = null;
             _baryoFlagObj = null;
@@ -307,7 +346,8 @@ namespace Dangal.Grid
                             var gPrefab = (i == 0 && cat.Flowers.Count > 0 && rng.Next(2) == 0)
                                 ? cat.Flowers[rng.Next(cat.Flowers.Count)]
                                 : cat.Grasses[rng.Next(cat.Grasses.Count)];
-                            EnvironmentAssetCatalog.SpawnFitted(gPrefab, _propsRoot.transform, pos, 0.24f, rng.Next(0, 360));
+                            var gObj = EnvironmentAssetCatalog.SpawnFitted(gPrefab, _propsRoot.transform, pos, 0.24f, rng.Next(0, 360));
+                            if (gObj != null) _swayingProps.Add((gObj.transform, gObj.transform.localRotation, 1.15f));
                         }
                         else
                         {
@@ -341,7 +381,10 @@ namespace Dangal.Grid
                     if (cat != null && cat.Bushes.Count > 0)
                     {
                         for (int b = 0; b < 2; b++)
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform, RandomOffset(rng, 0.48f, SurfaceHeight), 0.24f, rng.Next(0, 360));
+                        {
+                            var bObj = EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform, RandomOffset(rng, 0.48f, SurfaceHeight), 0.24f, rng.Next(0, 360));
+                            if (bObj != null) _swayingProps.Add((bObj.transform, bObj.transform.localRotation, 0.85f));
+                        }
                     }
                     break;
 
@@ -354,7 +397,8 @@ namespace Dangal.Grid
                         Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
                         if (cat != null && cat.Trees.Count > 0)
                         {
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Trees[rng.Next(cat.Trees.Count)], _propsRoot.transform, pos, 0.58f + (float)rng.NextDouble() * 0.16f, rng.Next(0, 360));
+                            var tObj = EnvironmentAssetCatalog.SpawnFitted(cat.Trees[rng.Next(cat.Trees.Count)], _propsRoot.transform, pos, 0.58f + (float)rng.NextDouble() * 0.16f, rng.Next(0, 360));
+                            if (tObj != null) _swayingProps.Add((tObj.transform, tObj.transform.localRotation, 0.72f));
                         }
                         else
                         {
@@ -374,8 +418,9 @@ namespace Dangal.Grid
                         for (int b = 0; b < 3; b++)
                         {
                             float ang = (b * 120f + 30f) * Mathf.Deg2Rad;
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform,
+                            var bObj = EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform,
                                 new Vector3(Mathf.Cos(ang) * 0.48f, SurfaceHeight, Mathf.Sin(ang) * 0.48f), 0.26f, rng.Next(0, 360));
+                            if (bObj != null) _swayingProps.Add((bObj.transform, bObj.transform.localRotation, 0.90f));
                         }
                     }
                     break;

@@ -13,7 +13,8 @@ namespace Dangal.Grid
     {
         private GameObject _envRoot;
         private Material _seaMat;
-        private readonly List<(Transform tr, Vector3 basePos)> _swayingFoliage = new List<(Transform, Vector3)>();
+        private Dangal.Weather.WeatherManager _weatherMgr;
+        private readonly List<(Transform tr, Vector3 basePos, Quaternion baseRot, float flex)> _swayingFoliage = new List<(Transform, Vector3, Quaternion, float)>();
         private readonly List<(Transform tr, Vector3 basePos, Vector3 dir)> _seaFoamWaves = new List<(Transform, Vector3, Vector3)>();
         private readonly List<Light> _lanternLights = new List<Light>();
 
@@ -123,7 +124,7 @@ namespace Dangal.Grid
                         Vector3 pos = new Vector3(tx, -0.44f, tz);
                         var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
                         var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 1.45f + (float)rng.NextDouble() * 1.05f, rng.Next(0, 360));
-                        if (spawned != null) _swayingFoliage.Add((spawned.transform, pos));
+                        if (spawned != null) _swayingFoliage.Add((spawned.transform, pos, spawned.transform.localRotation, 0.72f));
                     }
                 }
             }
@@ -143,13 +144,18 @@ namespace Dangal.Grid
                     GameObject prefab = null;
                     float sz = 0.55f;
                     int roll = rng.Next(100);
+                    bool isRock = false;
                     if (roll < 36 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.55f + (float)rng.NextDouble() * 0.45f; }
                     else if (roll < 76 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.42f + (float)rng.NextDouble() * 0.30f; }
                     else if (roll < 91 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.38f + (float)rng.NextDouble() * 0.24f; }
-                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.35f; }
+                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.35f; isRock = true; }
 
                     if (prefab != null)
-                        EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, sz, rng.Next(0, 360));
+                    {
+                        var spawned = EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, sz, rng.Next(0, 360));
+                        if (spawned != null && !isRock)
+                            _swayingFoliage.Add((spawned.transform, pos, spawned.transform.localRotation, roll < 36 ? 0.85f : 1.15f));
+                    }
                 }
             }
 
@@ -198,15 +204,39 @@ namespace Dangal.Grid
                 if (_seaMat.HasProperty("_BaseMap")) _seaMat.SetTextureOffset("_BaseMap", seaUv);
             }
 
-            // Spatial wind-wave rippling across all grass & palm fronds
+            if (_weatherMgr == null) _weatherMgr = FindAnyObjectByType<Dangal.Weather.WeatherManager>();
+            WeatherType w = _weatherMgr != null ? _weatherMgr.CurrentWeatherType : WeatherType.Maaliwalas;
+
+            float windLean = w switch
+            {
+                WeatherType.Bagyo => 14.5f,
+                WeatherType.Habagat => 8.5f,
+                _ => 1.0f
+            };
+            float windAmp = w switch
+            {
+                WeatherType.Bagyo => 12.5f,
+                WeatherType.Habagat => 7.2f,
+                WeatherType.MakapalNaHamog => 2.0f,
+                _ => 3.2f
+            };
+            float windFreq = w switch
+            {
+                WeatherType.Bagyo => 5.6f,
+                WeatherType.Habagat => 4.0f,
+                _ => 2.0f
+            };
+
+            // Weather-driven spatial wind gusts rippling across all perimeter trees, bushes & grass
             for (int i = 0; i < _swayingFoliage.Count; i++)
             {
-                var (tr, basePos) = _swayingFoliage[i];
+                var (tr, basePos, baseRot, flex) = _swayingFoliage[i];
                 if (tr == null) continue;
-                float wave = Mathf.Sin(t * 2.2f + basePos.x * 0.45f + basePos.z * 0.45f) * 5.2f;
-                Vector3 e = tr.localEulerAngles;
-                e.z = wave;
-                tr.localEulerAngles = e;
+                float gust = Mathf.Sin(t * windFreq + basePos.x * 0.42f + basePos.z * 0.38f)
+                           + 0.45f * Mathf.Sin(t * windFreq * 1.85f + basePos.x * 0.85f);
+                float bendZ = (windLean + gust * windAmp) * flex;
+                float bendX = (windLean * 0.35f + gust * windAmp * 0.4f) * flex;
+                tr.localRotation = baseRot * Quaternion.Euler(bendX, 0f, bendZ);
             }
 
             // Dynamic undulating coastal sea foam (tide surge + vertical ripple)
