@@ -201,10 +201,7 @@ namespace Dangal.UI
             fRt.offsetMin = Vector2.zero;
             fRt.offsetMax = Vector2.zero;
             var fImg = feedGo.AddComponent<Image>();
-            fImg.color = new Color(0.10f, 0.12f, 0.14f, 0.88f);
-            var fOut = feedGo.AddComponent<Outline>();
-            fOut.effectColor = UITheme.AccentGold;
-            fOut.effectDistance = new Vector2(1.4f, -1.4f);
+            fImg.color = new Color(0.04f, 0.04f, 0.05f, 0.22f); // See-through backdrop behind hard-colored changelog cards
 
             var vlg = feedGo.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(10, 10, 10, 10);
@@ -221,7 +218,10 @@ namespace Dangal.UI
                 rowGo.transform.SetParent(feedGo.transform, false);
                 rowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
                 var rowImg = rowGo.AddComponent<Image>();
-                rowImg.color = new Color(1f, 1f, 1f, 0.03f);
+                rowImg.color = new Color(0.10f, 0.12f, 0.14f, 0.96f); // Hard solid dark card color
+                var rowOut = rowGo.AddComponent<Outline>();
+                rowOut.effectColor = new Color(0.78f, 0.63f, 0.29f, 0.65f);
+                rowOut.effectDistance = new Vector2(1f, -1f);
 
                 var btn = rowGo.AddComponent<Button>();
                 var cb = btn.colors;

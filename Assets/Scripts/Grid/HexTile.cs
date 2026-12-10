@@ -222,20 +222,12 @@ namespace Dangal.Grid
             if (_waterPlane != null && _waterPlane.activeSelf)
             {
                 _waterPhase += Time.deltaTime * _waterSpeed;
-                float amp = _currentWeather == WeatherType.Bagyo ? 0.032f : 0.015f;
-                float baseLift = _currentWeather == WeatherType.Bagyo ? 0.05f : 0.01f;
+                float amp = _currentWeather == WeatherType.Bagyo ? 0.012f : 0.005f;
+                float baseLift = _currentWeather == WeatherType.Bagyo ? 0.045f : 0.032f;
                 float y = SurfaceHeight + baseLift + Mathf.Sin(_waterPhase + Coord.q) * amp;
                 Vector3 p = _waterPlane.transform.localPosition;
                 p.y = y;
                 _waterPlane.transform.localPosition = p;
-
-                var wMr = _waterPlane.GetComponent<MeshRenderer>();
-                if (wMr != null && wMr.sharedMaterial != null)
-                {
-                    Vector2 uv = new Vector2(_waterPhase * 0.06f, _waterPhase * 0.04f);
-                    wMr.sharedMaterial.mainTextureOffset = uv;
-                    if (wMr.sharedMaterial.HasProperty("_BaseMap")) wMr.sharedMaterial.SetTextureOffset("_BaseMap", uv);
-                }
             }
 
             if (_flagBounceTimer > 0f && _baryoFlagObj != null)

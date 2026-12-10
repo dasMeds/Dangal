@@ -152,8 +152,10 @@ namespace Dangal.UI
                 RefreshSummary();
             });
 
-            var sumPanel = UITheme.CreatePanel("Summary", canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0.06f), new Vector2(0.68f, 0.21f), Vector2.zero, Vector2.zero);
-            _summaryText = UITheme.CreateText("SumTxt", sumPanel.transform, "", 16, UITheme.TextLight, TextAlignmentOptions.Left);
+            var sumPanel = UITheme.CreatePanel("Summary", canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0.04f), new Vector2(0.68f, 0.23f), Vector2.zero, Vector2.zero);
+            _summaryText = UITheme.CreateText("SumTxt", sumPanel.transform, "", 14, UITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _summaryText.rectTransform.offsetMin = new Vector2(14, 8);
+            _summaryText.rectTransform.offsetMax = new Vector2(-14, -8);
 
             var backBtn = UITheme.CreateStyledButton("BackBtn", canvas.transform, "BACK", UITheme.PanelDark, 18);
             var brt = backBtn.GetComponent<RectTransform>();
@@ -174,10 +176,17 @@ namespace Dangal.UI
 
         private void RefreshSummary()
         {
+            var cmd = DangalDataRegistry.GetCommander(GameSessionConfig.Player1Commander);
+            string cmdDetails = cmd != null
+                ? $"<color=#E0A840><b>{cmd.CommanderName}</b></color> <color=#B8AC96>({cmd.RoleFocus})</color>\n" +
+                  $"• <b>Passive:</b> {cmd.PassiveDescription}\n" +
+                  $"• <b>Signature — {cmd.SignatureCardName} (Init {cmd.SignatureInitiative}):</b> {cmd.SignatureDescription}\n"
+                : $"<b>Selected Commander (P1):</b> <color=#E0A840>{GameSessionConfig.Player1Commander}</color>\n";
+
             _summaryText.text =
-                $"<b>Selected Commander (P1):</b> <color=#E0A840>{GameSessionConfig.Player1Commander}</color>  |  " +
-                $"<b>Mode:</b> {GameSessionConfig.Mode}  |  <b>Map:</b> {GameSessionConfig.Map}\n" +
-                $"<b>AI Difficulty:</b> {GameSessionConfig.Difficulty}  |  <b>Baryo CP Cap (+3):</b> {(GameSessionConfig.CapBaryoIncome ? "ON" : "OFF (GDD Default)")}";
+                cmdDetails +
+                $"<size=13><color=#C8B890>Mode: <b>{GameSessionConfig.Mode}</b>  |  Map: <b>{GameSessionConfig.Map}</b>  |  " +
+                $"AI: <b>{GameSessionConfig.Difficulty}</b>  |  Baryo Cap (+3): <b>{(GameSessionConfig.CapBaryoIncome ? "ON" : "OFF")}</b></color></size>";
         }
     }
 }
