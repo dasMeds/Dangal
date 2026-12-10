@@ -437,18 +437,21 @@ namespace Dangal.Grid
                     if (cat != null && cat.SimpleWaterMat != null)
                     {
                         wMat = new Material(cat.SimpleWaterMat);
-                        if (wMat.HasProperty("_WavesSpeed")) wMat.SetFloat("_WavesSpeed", 8f);
-                        if (wMat.HasProperty("_WaveIntensity")) wMat.SetFloat("_WaveIntensity", 0.006f);
-                        if (wMat.HasProperty("_Emission")) wMat.SetFloat("_Emission", 0.01f);
-                        if (wMat.HasProperty("_FoamAmount")) wMat.SetFloat("_FoamAmount", 0.04f);
+                        if (wMat.HasProperty("_WavesSpeed")) wMat.SetFloat("_WavesSpeed", 9f);
+                        if (wMat.HasProperty("_WaveIntensity")) wMat.SetFloat("_WaveIntensity", 0.005f);
+                        if (wMat.HasProperty("_Scale")) wMat.SetFloat("_Scale", 14f);
+                        if (wMat.HasProperty("_Transparency")) wMat.SetFloat("_Transparency", 0.22f);
+                        if (wMat.HasProperty("_Emission")) wMat.SetFloat("_Emission", 0.015f);
+                        if (wMat.HasProperty("_FoamAmount")) wMat.SetFloat("_FoamAmount", 0.03f);
                         if (wMat.HasProperty("_WaterFoamAmount")) wMat.SetFloat("_WaterFoamAmount", 0.03f);
-                        if (wMat.HasProperty("_ShoreFoamAmount")) wMat.SetFloat("_ShoreFoamAmount", 0.06f);
+                        if (wMat.HasProperty("_ShoreFoamAmount")) wMat.SetFloat("_ShoreFoamAmount", 0.04f);
                         if (wMat.HasProperty("_FoamSpeed")) wMat.SetFloat("_FoamSpeed", 0.002f);
                         if (wMat.HasProperty("_WaterFoamSpeed")) wMat.SetFloat("_WaterFoamSpeed", 0.003f);
-                        if (wMat.HasProperty("_WaterBrightColor")) wMat.SetColor("_WaterBrightColor", new Color(0.16f, 0.54f, 0.72f, 0.92f));
-                        if (wMat.HasProperty("_WaterNearColor")) wMat.SetColor("_WaterNearColor", new Color(0.18f, 0.50f, 0.68f, 0.90f));
-                        if (wMat.HasProperty("_WaterDarkColor")) wMat.SetColor("_WaterDarkColor", new Color(0.08f, 0.34f, 0.54f, 0.95f));
-                        if (wMat.HasProperty("_WaterDeepColor")) wMat.SetColor("_WaterDeepColor", new Color(0.06f, 0.28f, 0.48f, 0.96f));
+                        // Harmonious consistent river blue-teal across all hex angles/depths
+                        if (wMat.HasProperty("_WaterBrightColor")) wMat.SetColor("_WaterBrightColor", new Color(0.16f, 0.54f, 0.74f, 0.96f));
+                        if (wMat.HasProperty("_WaterNearColor")) wMat.SetColor("_WaterNearColor", new Color(0.15f, 0.50f, 0.70f, 0.96f));
+                        if (wMat.HasProperty("_WaterDarkColor")) wMat.SetColor("_WaterDarkColor", new Color(0.11f, 0.42f, 0.62f, 0.98f));
+                        if (wMat.HasProperty("_WaterDeepColor")) wMat.SetColor("_WaterDeepColor", new Color(0.09f, 0.36f, 0.56f, 0.98f));
                     }
                     else
                     {

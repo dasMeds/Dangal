@@ -167,6 +167,43 @@ namespace Dangal.UI
             _changelogView = gameObject.AddComponent<ChangelogPanelView>();
             _changelogView.Build(canvas.transform);
 
+            // Always-visible Changelog summary card on the right side of the Main Menu
+            var clCard = PixelUITheme.CreatePixelPanel(
+                "MainMenuChangelogCard", canvas.transform,
+                PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
+                new Vector2(0.70f, 0.12f), new Vector2(0.96f, 0.88f),
+                Vector2.zero, Vector2.zero);
+            var clHeader = PixelUITheme.CreatePixelPanel(
+                "CLHeader", clCard.transform,
+                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(8f, -40f), new Vector2(-8f, -8f));
+            PixelUITheme.CreatePixelText("CLTitle", clHeader.transform,
+                $"<b>WHAT'S NEW — v{Application.version}</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            var clBody = PixelUITheme.CreatePixelText("CLBody", clCard.transform,
+                "<color=#88D498><b>[ NEW FEATURES ]</b></color>\n" +
+                "• PC Display Settings (Resolution, V-Sync, FPS Cap, MSAA, UI Scale, Brightness, Screen Shake) with 15s revert.\n" +
+                "• In-Match Game Menu (ESC / ≡ MENU) & Uncapped Rounds.\n\n" +
+                "<color=#88D498><b>[ VISUALS & ENVIRONMENT ]</b></color>\n" +
+                "• Hexagonal rivers & calm coastal sea with Simple Water Shader.\n" +
+                "• Pitched Filipino Bahay Kubo huts, colonial Municipios, village walls & fences, stylized rocks & forests.\n" +
+                "• Full-board weather VFX & wind-driven foliage physics.\n\n" +
+                "<color=#88D498><b>[ BALANCE ]</b></color>\n" +
+                "• All 9 troops reworked & balanced + 24 Diskarte cards.",
+                12.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            clBody.rectTransform.anchorMin = new Vector2(0f, 0f);
+            clBody.rectTransform.anchorMax = new Vector2(1f, 1f);
+            clBody.rectTransform.offsetMin = new Vector2(12f, 48f);
+            clBody.rectTransform.offsetMax = new Vector2(-12f, -46f);
+
+            var fullClBtn = PixelUITheme.CreatePixelButton("FullChangelogBtn", clCard.transform, "FULL PATCH HISTORY", PixelUITheme.CobaltBtn, 12f);
+            var fclRt = fullClBtn.GetComponent<RectTransform>();
+            fclRt.anchorMin = new Vector2(0.08f, 0.02f);
+            fclRt.anchorMax = new Vector2(0.92f, 0.085f);
+            fclRt.offsetMin = fclRt.offsetMax = Vector2.zero;
+            fullClBtn.onClick.AddListener(() => _changelogView?.Show());
+
             _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("CredTxt", _creditsPanel.transform,
                 $"<b>DANGAL: Por Fuego y Diskarte — v{Application.version}</b>\n<color=#E0A840>LIKHA STUDIO — BSIT 3-5</color>\n\n<b>Development Team</b>\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",

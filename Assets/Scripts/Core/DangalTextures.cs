@@ -83,6 +83,30 @@ namespace Dangal.Core
             return tex;
         }
 
+        public static Texture2D GetSmoothSandTexture()
+        {
+            const string key = "SmoothSand";
+            if (_cache.TryGetValue(key, out var tex) && tex != null) return tex;
+
+            const int sz = 128;
+            tex = CreateTex(sz, sz, FilterMode.Bilinear, TextureWrapMode.Repeat);
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float u = x / (float)sz;
+                    float v = y / (float)sz;
+                    float dune = SeamlessNoise(u, v, 2.5f, 3.3f);
+                    float fine = SeamlessNoise(u, v, 14f, 8.7f);
+                    float lum = Mathf.Clamp01(0.86f + 0.08f * dune + 0.04f * fine);
+                    tex.SetPixel(x, y, new Color(lum, lum * 0.96f, lum * 0.86f, 1f));
+                }
+            }
+            tex.Apply();
+            _cache[key] = tex;
+            return tex;
+        }
+
         public static Texture2D GetWoodGrainTexture()
         {
             const string key = "WoodGrain";

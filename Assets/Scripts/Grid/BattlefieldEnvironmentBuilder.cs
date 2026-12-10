@@ -37,7 +37,7 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Calm, Still Coastal Sea using Simple Water Shader (softened colors & gentle slow ripples)
+            // 1. Coastal Sea using Simple Water Shader (balanced gentle waves & sea foam)
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
@@ -46,18 +46,19 @@ namespace Dangal.Grid
             if (cat != null && cat.SimpleWaterMat != null)
             {
                 _seaMat = new Material(cat.SimpleWaterMat);
-                if (_seaMat.HasProperty("_WavesSpeed")) _seaMat.SetFloat("_WavesSpeed", 10f);
-                if (_seaMat.HasProperty("_WaveIntensity")) _seaMat.SetFloat("_WaveIntensity", 0.008f);
-                if (_seaMat.HasProperty("_Emission")) _seaMat.SetFloat("_Emission", 0.01f);
-                if (_seaMat.HasProperty("_FoamAmount")) _seaMat.SetFloat("_FoamAmount", 0.05f);
-                if (_seaMat.HasProperty("_WaterFoamAmount")) _seaMat.SetFloat("_WaterFoamAmount", 0.04f);
-                if (_seaMat.HasProperty("_ShoreFoamAmount")) _seaMat.SetFloat("_ShoreFoamAmount", 0.14f);
-                if (_seaMat.HasProperty("_FoamSpeed")) _seaMat.SetFloat("_FoamSpeed", 0.002f);
-                if (_seaMat.HasProperty("_WaterFoamSpeed")) _seaMat.SetFloat("_WaterFoamSpeed", 0.003f);
-                if (_seaMat.HasProperty("_WaterBrightColor")) _seaMat.SetColor("_WaterBrightColor", new Color(0.12f, 0.48f, 0.66f, 0.92f));
-                if (_seaMat.HasProperty("_WaterNearColor")) _seaMat.SetColor("_WaterNearColor", new Color(0.14f, 0.46f, 0.64f, 0.90f));
-                if (_seaMat.HasProperty("_WaterDarkColor")) _seaMat.SetColor("_WaterDarkColor", new Color(0.06f, 0.28f, 0.46f, 0.96f));
-                if (_seaMat.HasProperty("_WaterDeepColor")) _seaMat.SetColor("_WaterDeepColor", new Color(0.04f, 0.22f, 0.38f, 0.98f));
+                if (_seaMat.HasProperty("_WavesSpeed")) _seaMat.SetFloat("_WavesSpeed", 24f);
+                if (_seaMat.HasProperty("_WaveIntensity")) _seaMat.SetFloat("_WaveIntensity", 0.016f);
+                if (_seaMat.HasProperty("_Transparency")) _seaMat.SetFloat("_Transparency", 0.35f);
+                if (_seaMat.HasProperty("_Emission")) _seaMat.SetFloat("_Emission", 0.015f);
+                if (_seaMat.HasProperty("_FoamAmount")) _seaMat.SetFloat("_FoamAmount", 0.11f);
+                if (_seaMat.HasProperty("_WaterFoamAmount")) _seaMat.SetFloat("_WaterFoamAmount", 0.09f);
+                if (_seaMat.HasProperty("_ShoreFoamAmount")) _seaMat.SetFloat("_ShoreFoamAmount", 0.24f);
+                if (_seaMat.HasProperty("_FoamSpeed")) _seaMat.SetFloat("_FoamSpeed", 0.004f);
+                if (_seaMat.HasProperty("_WaterFoamSpeed")) _seaMat.SetFloat("_WaterFoamSpeed", 0.006f);
+                if (_seaMat.HasProperty("_WaterBrightColor")) _seaMat.SetColor("_WaterBrightColor", new Color(0.14f, 0.52f, 0.72f, 0.95f));
+                if (_seaMat.HasProperty("_WaterNearColor")) _seaMat.SetColor("_WaterNearColor", new Color(0.16f, 0.50f, 0.68f, 0.94f));
+                if (_seaMat.HasProperty("_WaterDarkColor")) _seaMat.SetColor("_WaterDarkColor", new Color(0.07f, 0.32f, 0.52f, 0.96f));
+                if (_seaMat.HasProperty("_WaterDeepColor")) _seaMat.SetColor("_WaterDeepColor", new Color(0.05f, 0.25f, 0.44f, 0.98f));
                 sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
             }
             else
@@ -65,11 +66,11 @@ namespace Dangal.Grid
                 _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
             }
 
-            // 2. Sandy Shore, Brass Trim, & Lush Valley Ground
+            // 2. Smooth Sandy Shore, Brass Trim, & Lush Valley Ground
             CreateBox("CampaignTableWood", new Vector3(0f, -0.64f, 0f),
                 new Vector3(boardRadius * 3.55f, 0.22f, boardRadius * 3.12f),
-                new Color(0.68f, 0.58f, 0.42f),
-                DangalTextures.GetWoodGrainTexture(), 0.20f, new Vector2(6f, 6f));
+                new Color(0.76f, 0.68f, 0.52f),
+                DangalTextures.GetSmoothSandTexture(), 0.08f, new Vector2(4f, 4f));
             CreateBox("CampaignTableBrassTrim", new Vector3(0f, -0.50f, 0f),
                 new Vector3(boardRadius * 3.35f, 0.04f, boardRadius * 2.90f),
                 new Color(0.56f, 0.44f, 0.22f),
@@ -85,26 +86,6 @@ namespace Dangal.Grid
                 new Vector3(3.1f, 0.03f, 5.9f),
                 new Color(0.24f, 0.18f, 0.14f),
                 DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
-
-            // 3. Corner Warm Camp Lanterns
-            Vector3[] lanternSpots =
-            {
-                new Vector3(-boardRadius * 1.48f, -0.35f,  boardRadius * 1.25f),
-                new Vector3( boardRadius * 1.48f, -0.35f,  boardRadius * 1.25f),
-                new Vector3( boardRadius * 1.48f, -0.35f, -boardRadius * 1.25f)
-            };
-            foreach (var lp in lanternSpots)
-            {
-                CreateBox("LanternPost", lp + new Vector3(0f, 0.35f, 0f), new Vector3(0.12f, 0.7f, 0.12f), new Color(0.24f, 0.18f, 0.12f));
-                var glow = CreateBox("LanternGlow", lp + new Vector3(0f, 0.76f, 0f), new Vector3(0.20f, 0.22f, 0.20f), new Color(1.0f, 0.78f, 0.32f));
-                glow.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateUnlitInstance(new Color(1.0f, 0.80f, 0.36f));
-                var l = glow.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = new Color(1.0f, 0.72f, 0.30f);
-                l.range = 6.5f;
-                l.intensity = 1.6f;
-                _lanternLights.Add(l);
-            }
 
             // 4. Dense Perimeter Tropical Forests (68 trees grouped in natural wooded groves)
             if (cat != null && cat.Trees.Count > 0)
