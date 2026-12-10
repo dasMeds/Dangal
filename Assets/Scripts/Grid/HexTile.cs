@@ -137,9 +137,11 @@ namespace Dangal.Grid
                 var mr = _waterPlane.GetComponent<MeshRenderer>();
                 if (mr != null && mr.sharedMaterial != null)
                 {
-                    mr.sharedMaterial.color = weather == WeatherType.Bagyo
+                    Color wc = weather == WeatherType.Bagyo
                         ? new Color(0.12f, 0.34f, 0.48f)
                         : new Color(0.16f, 0.46f, 0.62f);
+                    mr.sharedMaterial.color = wc;
+                    if (mr.sharedMaterial.HasProperty("_BaseColor")) mr.sharedMaterial.SetColor("_BaseColor", wc);
                 }
             }
         }
@@ -222,6 +224,14 @@ namespace Dangal.Grid
                 Vector3 p = _waterPlane.transform.localPosition;
                 p.y = y;
                 _waterPlane.transform.localPosition = p;
+
+                var wMr = _waterPlane.GetComponent<MeshRenderer>();
+                if (wMr != null && wMr.sharedMaterial != null)
+                {
+                    Vector2 uv = new Vector2(_waterPhase * 0.06f, _waterPhase * 0.04f);
+                    wMr.sharedMaterial.mainTextureOffset = uv;
+                    if (wMr.sharedMaterial.HasProperty("_BaseMap")) wMr.sharedMaterial.SetTextureOffset("_BaseMap", uv);
+                }
             }
 
             if (_flagBounceTimer > 0f && _baryoFlagObj != null)
@@ -257,16 +267,21 @@ namespace Dangal.Grid
 
             Color baseColor = Terrain switch
             {
-                TerrainType.Kapatagan => new Color(0.45f, 0.58f, 0.28f),
-                TerrainType.Burol => new Color(0.54f, 0.47f, 0.31f),
-                TerrainType.Kasukalan => new Color(0.16f, 0.36f, 0.18f),
-                TerrainType.Ilog => new Color(0.24f, 0.39f, 0.34f),
-                TerrainType.Baryo => new Color(0.58f, 0.50f, 0.34f),
-                TerrainType.Wasteland => new Color(0.24f, 0.20f, 0.18f),
+                TerrainType.Kapatagan => new Color(0.56f, 0.70f, 0.36f),
+                TerrainType.Burol => new Color(0.66f, 0.58f, 0.40f),
+                TerrainType.Kasukalan => new Color(0.24f, 0.46f, 0.25f),
+                TerrainType.Ilog => new Color(0.32f, 0.48f, 0.43f),
+                TerrainType.Baryo => new Color(0.70f, 0.62f, 0.44f),
+                TerrainType.Wasteland => new Color(0.34f, 0.28f, 0.25f),
                 _ => Color.gray
             };
 
+            Texture2D terrainTex = DangalTextures.GetTerrainTexture(Terrain);
             _tileMat.color = baseColor;
+            if (_tileMat.HasProperty("_BaseColor")) _tileMat.SetColor("_BaseColor", baseColor);
+            _tileMat.mainTexture = terrainTex;
+            if (_tileMat.HasProperty("_BaseMap")) _tileMat.SetTexture("_BaseMap", terrainTex);
+            if (_tileMat.HasProperty("_Smoothness")) _tileMat.SetFloat("_Smoothness", Terrain == TerrainType.Ilog ? 0.45f : 0.14f);
             _meshRenderer.sharedMaterial = _tileMat;
 
             _highlightObj.transform.localPosition = new Vector3(0f, SurfaceHeight, 0f);
@@ -286,7 +301,7 @@ namespace Dangal.Grid
                     for (int i = 0; i < 4; i++)
                     {
                         var tuft = CreatePropCube("GrassTuft", new Vector3(0.08f, 0.10f, 0.08f),
-                            new Color(0.36f, 0.52f, 0.21f), shader);
+                            new Color(0.42f, 0.60f, 0.25f), shader, null, DangalTextures.GetFoliageTexture());
                         tuft.transform.localPosition = RandomOffset(rng, 0.45f, SurfaceHeight + 0.04f);
                         tuft.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 360), 0);
                     }
@@ -298,7 +313,7 @@ namespace Dangal.Grid
                     {
                         float s = 0.16f + (float)rng.NextDouble() * 0.14f;
                         var rock = CreatePropCube("Rock", new Vector3(s, s * 0.7f, s * 0.9f),
-                            new Color(0.42f, 0.39f, 0.35f), shader);
+                            new Color(0.54f, 0.50f, 0.45f), shader, null, DangalTextures.GetStoneTexture());
                         rock.transform.localPosition = RandomOffset(rng, 0.42f, SurfaceHeight + s * 0.25f);
                         rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
                     }
@@ -315,11 +330,11 @@ namespace Dangal.Grid
                         tree.transform.localPosition = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
 
                         var trunk = CreatePropCube("Trunk", new Vector3(0.07f, 0.34f, 0.07f),
-                            new Color(0.32f, 0.21f, 0.12f), shader, tree.transform);
+                            new Color(0.40f, 0.27f, 0.16f), shader, tree.transform, DangalTextures.GetWoodGrainTexture());
                         trunk.transform.localPosition = new Vector3(0, 0.17f, 0);
 
                         var canopy = CreatePropSphere("Canopy", new Vector3(0.30f, 0.22f, 0.30f),
-                            new Color(0.11f, 0.32f, 0.14f), shader, tree.transform);
+                            new Color(0.16f, 0.42f, 0.19f), shader, tree.transform, DangalTextures.GetFoliageTexture());
                         canopy.transform.localPosition = new Vector3(0, 0.36f, 0);
                     }
                     break;
@@ -332,7 +347,11 @@ namespace Dangal.Grid
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
-                    var wMat = DangalMaterials.CreateLitInstance(new Color(0.16f, 0.46f, 0.62f));
+                    var wMat = DangalMaterials.CreateLitTextured(
+                        new Color(0.20f, 0.54f, 0.72f),
+                        DangalTextures.GetWaterRippleTexture(),
+                        0.72f,
+                        new Vector2(1.5f, 1.5f));
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
                     break;
 
@@ -344,7 +363,7 @@ namespace Dangal.Grid
                     for (int i = 0; i < 3; i++)
                     {
                         var stump = CreatePropCube("CharredStump", new Vector3(0.08f, 0.16f, 0.08f),
-                            new Color(0.14f, 0.12f, 0.11f), shader);
+                            new Color(0.18f, 0.15f, 0.14f), shader, null, DangalTextures.GetWoodGrainTexture());
                         stump.transform.localPosition = RandomOffset(rng, 0.42f, SurfaceHeight + 0.07f);
                     }
                     break;
@@ -355,13 +374,13 @@ namespace Dangal.Grid
         {
             // Trench visual
             _trenchObj = CreatePropCube("TrenchMarker", new Vector3(0.95f, 0.10f, 0.16f),
-                new Color(0.38f, 0.28f, 0.18f), shader);
+                new Color(0.46f, 0.34f, 0.22f), shader, null, DangalTextures.GetWoodGrainTexture());
             _trenchObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.05f, -0.45f);
             _trenchObj.SetActive(HasTrench);
 
             // Bridge visual
             _bridgeObj = CreatePropCube("BridgeMarker", new Vector3(1.1f, 0.07f, 0.42f),
-                new Color(0.55f, 0.37f, 0.20f), shader);
+                new Color(0.65f, 0.44f, 0.24f), shader, null, DangalTextures.GetWoodGrainTexture());
             _bridgeObj.transform.localPosition = new Vector3(0, SurfaceHeight + 0.06f, 0);
             _bridgeObj.SetActive(HasBridge);
 
@@ -458,11 +477,11 @@ namespace Dangal.Grid
             hut.transform.localScale = Vector3.one * scale;
 
             var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.20f, 0.24f),
-                new Color(0.62f, 0.48f, 0.30f), shader, hut.transform);
+                new Color(0.72f, 0.56f, 0.36f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
             walls.transform.localPosition = new Vector3(0, 0.10f, 0);
 
             var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.14f, 0.30f),
-                new Color(0.45f, 0.30f, 0.16f), shader, hut.transform);
+                new Color(0.54f, 0.36f, 0.20f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
             roof.transform.localPosition = new Vector3(0, 0.26f, 0);
             roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
         }
@@ -484,32 +503,32 @@ namespace Dangal.Grid
                 : new Color(0.16f, 0.38f, 0.68f);
 
             // Palisade / sandbag perimeter
-            Color timber = new Color(0.36f, 0.25f, 0.15f);
+            Color timber = new Color(0.44f, 0.31f, 0.19f);
             for (int i = 0; i < 4; i++)
             {
                 float angle = i * 90f;
-                var wall = CreatePropCube($"Palisade_{i}", new Vector3(0.78f, 0.14f, 0.08f), timber, shader, _kampamentoObj.transform);
+                var wall = CreatePropCube($"Palisade_{i}", new Vector3(0.78f, 0.14f, 0.08f), timber, shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
                 wall.transform.localRotation = Quaternion.Euler(0, angle, 0);
                 wall.transform.localPosition = Quaternion.Euler(0, angle, 0) * new Vector3(0, 0.07f, 0.42f);
             }
 
             // Central Command Pavilion
             var tent = CreatePropCube("CommandPavilion", new Vector3(0.46f, 0.28f, 0.38f),
-                new Color(0.72f, 0.66f, 0.54f), shader, _kampamentoObj.transform);
+                new Color(0.80f, 0.74f, 0.62f), shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
             tent.transform.localPosition = new Vector3(-0.08f, 0.14f, 0.05f);
 
             var tentRoof = CreatePropCube("PavilionRoof", new Vector3(0.52f, 0.12f, 0.44f),
-                factionColor, shader, _kampamentoObj.transform);
+                factionColor, shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
             tentRoof.transform.localPosition = new Vector3(-0.08f, 0.32f, 0.05f);
 
             // Watchtower & HQ Banner
-            var tower = CreatePropCube("Watchtower", new Vector3(0.18f, 0.48f, 0.18f), timber, shader, _kampamentoObj.transform);
+            var tower = CreatePropCube("Watchtower", new Vector3(0.18f, 0.48f, 0.18f), timber, shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
             tower.transform.localPosition = new Vector3(0.32f, 0.24f, -0.22f);
 
-            var pole = CreatePropCube("HQPole", new Vector3(0.03f, 0.65f, 0.03f), new Color(0.22f, 0.18f, 0.14f), shader, _kampamentoObj.transform);
+            var pole = CreatePropCube("HQPole", new Vector3(0.03f, 0.65f, 0.03f), new Color(0.28f, 0.22f, 0.16f), shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
             pole.transform.localPosition = new Vector3(0.32f, 0.58f, -0.22f);
 
-            var banner = CreatePropCube("HQBanner", new Vector3(0.28f, 0.18f, 0.03f), factionColor, shader, _kampamentoObj.transform);
+            var banner = CreatePropCube("HQBanner", new Vector3(0.28f, 0.18f, 0.03f), factionColor, shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
             banner.transform.localPosition = new Vector3(0.46f, 0.80f, -0.22f);
         }
 
@@ -524,26 +543,30 @@ namespace Dangal.Grid
             };
         }
 
-        private GameObject CreatePropCube(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null)
+        private GameObject CreatePropCube(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null, Texture2D tex = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(go.GetComponent<Collider>());
             go.name = propName;
             go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
             go.transform.localScale = scale;
-            var mat = DangalMaterials.CreateLitInstance(color);
+            var mat = tex != null
+                ? DangalMaterials.CreateLitTextured(color, tex)
+                : DangalMaterials.CreateLitInstance(color);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return go;
         }
 
-        private GameObject CreatePropSphere(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null)
+        private GameObject CreatePropSphere(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null, Texture2D tex = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             DestroyImmediate(go.GetComponent<Collider>());
             go.name = propName;
             go.transform.SetParent(parent != null ? parent : _propsRoot.transform, false);
             go.transform.localScale = scale;
-            var mat = DangalMaterials.CreateLitInstance(color);
+            var mat = tex != null
+                ? DangalMaterials.CreateLitTextured(color, tex)
+                : DangalMaterials.CreateLitInstance(color);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return go;
         }

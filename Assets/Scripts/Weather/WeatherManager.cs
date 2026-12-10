@@ -198,7 +198,10 @@ namespace Dangal.Weather
 
         private void SetupParticleSystems()
         {
-            var softMat = CreateSoftParticleMaterial();
+            var softMat = CreateParticleMaterial(null);
+            var rainMat = CreateParticleMaterial(DangalTextures.GetRainStreakTexture());
+            var fogMat = CreateParticleMaterial(DangalTextures.GetFogWispyTexture());
+            var sunMat = CreateParticleMaterial(DangalTextures.GetSunbeamDustTexture());
 
             if (_rainParticles == null)
             {
@@ -218,7 +221,7 @@ namespace Dangal.Weather
                 psr.renderMode = ParticleSystemRenderMode.Stretch;
                 psr.lengthScale = 1.8f;
                 psr.velocityScale = 0.05f;
-                psr.sharedMaterial = softMat;
+                psr.sharedMaterial = rainMat;
                 rainGo.transform.rotation = Quaternion.Euler(90f, 0f, 12f);
                 _rainParticles.Stop();
             }
@@ -257,7 +260,7 @@ namespace Dangal.Weather
                 var shape = _dustParticles.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
                 shape.scale = new Vector3(18f, 2f, 18f);
-                dustGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = softMat;
+                dustGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = sunMat;
                 _dustParticles.Stop();
             }
 
@@ -276,7 +279,7 @@ namespace Dangal.Weather
                 shape.shapeType = ParticleSystemShapeType.Box;
                 shape.scale = new Vector3(18f, 0.4f, 18f);
                 heatGo.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
-                heatGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = softMat;
+                heatGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = sunMat;
                 _heatParticles.Stop();
             }
 
@@ -303,7 +306,7 @@ namespace Dangal.Weather
                 );
                 colLife.color = new ParticleSystem.MinMaxGradient(grad);
                 fogGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-                fogGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = softMat;
+                fogGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = fogMat;
                 _groundFogParticles.Stop();
             }
 
@@ -324,7 +327,7 @@ namespace Dangal.Weather
                 var psr = windGo.GetComponent<ParticleSystemRenderer>();
                 psr.renderMode = ParticleSystemRenderMode.Stretch;
                 psr.lengthScale = 6.5f;
-                psr.sharedMaterial = softMat;
+                psr.sharedMaterial = fogMat;
                 windGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
                 _windWispParticles.Stop();
             }
@@ -346,30 +349,34 @@ namespace Dangal.Weather
                 var psr = sunGo.GetComponent<ParticleSystemRenderer>();
                 psr.renderMode = ParticleSystemRenderMode.Stretch;
                 psr.lengthScale = 4.0f;
-                psr.sharedMaterial = softMat;
+                psr.sharedMaterial = sunMat;
                 sunGo.transform.rotation = Quaternion.Euler(65f, 20f, 0f);
                 _sunbeamParticles.Stop();
             }
         }
 
-        private static Material CreateSoftParticleMaterial()
+        private static Material CreateParticleMaterial(Texture2D customTex)
         {
-            int size = 64;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            float center = (size - 1) * 0.5f;
-            for (int y = 0; y < size; y++)
+            Texture2D tex = customTex;
+            if (tex == null)
             {
-                for (int x = 0; x < size; x++)
+                int size = 64;
+                tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float center = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
                 {
-                    float dx = (x - center) / center;
-                    float dy = (y - center) / center;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Clamp01(1f - d);
-                    a = a * a * (3f - 2f * a);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = (x - center) / center;
+                        float dy = (y - center) / center;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01(1f - d);
+                        a = a * a * (3f - 2f * a);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
                 }
+                tex.Apply();
             }
-            tex.Apply();
 
             var shader = Shader.Find("Sprites/Default");
             Material mat;

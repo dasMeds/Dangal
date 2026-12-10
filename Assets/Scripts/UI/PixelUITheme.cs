@@ -29,14 +29,17 @@ namespace Dangal.UI
             if (_frameCache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
-            const int sz = 16;
+            const int sz = 32;
             var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
-            Color darkEdge = new Color(borderCol.r * 0.35f, borderCol.g * 0.35f, borderCol.b * 0.35f, 1f);
+            Color darkEdge = new Color(borderCol.r * 0.28f, borderCol.g * 0.28f, borderCol.b * 0.28f, 1f);
+            Color hiEdge = new Color(Mathf.Min(1f, borderCol.r * 1.18f), Mathf.Min(1f, borderCol.g * 1.15f), Mathf.Min(1f, borderCol.b * 1.08f), 1f);
+            Color shadowEdge = new Color(borderCol.r * 0.65f, borderCol.g * 0.62f, borderCol.b * 0.55f, 1f);
+
             for (int y = 0; y < sz; y++)
             {
                 for (int x = 0; x < sz; x++)
@@ -47,19 +50,46 @@ namespace Dangal.UI
                         tex.SetPixel(x, y, Color.clear);
                         continue;
                     }
-                    bool isOuter = x == 0 || x == sz - 1 || y == 0 || y == sz - 1;
-                    bool isGold = x == 1 || x == sz - 2 || y == 1 || y == sz - 2;
-                    bool isInnerBevel = x == 2 || x == sz - 3 || y == 2 || y == sz - 3;
 
-                    if (isOuter) tex.SetPixel(x, y, darkEdge);
-                    else if (isGold) tex.SetPixel(x, y, borderCol);
-                    else if (isInnerBevel) tex.SetPixel(x, y, new Color(innerCol.r * 0.72f, innerCol.g * 0.72f, innerCol.b * 0.72f, innerCol.a));
-                    else tex.SetPixel(x, y, innerCol);
+                    bool isOuter = x == 0 || x == sz - 1 || y == 0 || y == sz - 1;
+                    bool isBorder = x == 1 || x == 2 || x == sz - 2 || x == sz - 3 || y == 1 || y == 2 || y == sz - 2 || y == sz - 3;
+                    bool isInnerBevel = x == 3 || x == sz - 4 || y == 3 || y == sz - 4;
+                    bool isRivet = (x == 3 || x == sz - 4) && (y == 3 || y == sz - 4);
+
+                    if (isOuter)
+                    {
+                        tex.SetPixel(x, y, darkEdge);
+                    }
+                    else if (isRivet)
+                    {
+                        tex.SetPixel(x, y, hiEdge);
+                    }
+                    else if (isBorder)
+                    {
+                        bool topOrLeft = y >= sz - 3 || x <= 2;
+                        tex.SetPixel(x, y, topOrLeft ? hiEdge : shadowEdge);
+                    }
+                    else if (isInnerBevel)
+                    {
+                        tex.SetPixel(x, y, new Color(innerCol.r * 0.68f, innerCol.g * 0.68f, innerCol.b * 0.68f, innerCol.a));
+                    }
+                    else
+                    {
+                        // Subtle woven parchment / slate micro-grain
+                        float grain = (((x + y) & 1) == 0 ? 0.03f : -0.02f) + ((x % 4 == 0 && y % 4 == 0) ? 0.025f : 0f);
+                        float topSheen = y > sz - 9 ? 0.04f : (y < 8 ? -0.03f : 0f);
+                        float mult = 1f + grain + topSheen;
+                        tex.SetPixel(x, y, new Color(
+                            Mathf.Clamp01(innerCol.r * mult),
+                            Mathf.Clamp01(innerCol.g * mult),
+                            Mathf.Clamp01(innerCol.b * mult),
+                            innerCol.a));
+                    }
                 }
             }
             tex.Apply();
 
-            var sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(4, 4, 4, 4));
+            var sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(6, 6, 6, 6));
             _frameCache[key] = sp;
             return sp;
         }

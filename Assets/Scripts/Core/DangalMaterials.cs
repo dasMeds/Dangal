@@ -48,10 +48,52 @@ namespace Dangal.Core
             return mat;
         }
 
+        public static Material CreateLitTextured(Color tint, Texture2D texture, float smoothness = 0.22f, Vector2? tiling = null)
+        {
+            var mat = CreateLitInstance(tint);
+            if (texture != null)
+            {
+                mat.mainTexture = texture;
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+                if (tiling.HasValue)
+                {
+                    mat.mainTextureScale = tiling.Value;
+                    if (mat.HasProperty("_BaseMap")) mat.SetTextureScale("_BaseMap", tiling.Value);
+                }
+            }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            return mat;
+        }
+
         public static Material CreateUnlitInstance(Color color)
         {
             var mat = new Material(GetUnlitTemplate());
             mat.color = color;
+            return mat;
+        }
+
+        public static Material CreateUnlitTextured(Color tint, Texture2D texture, bool transparent = false, Vector2? tiling = null)
+        {
+            var mat = CreateUnlitInstance(tint);
+            if (texture != null)
+            {
+                mat.mainTexture = texture;
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+                if (tiling.HasValue)
+                {
+                    mat.mainTextureScale = tiling.Value;
+                    if (mat.HasProperty("_BaseMap")) mat.SetTextureScale("_BaseMap", tiling.Value);
+                }
+            }
+            if (transparent)
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3000;
+            }
             return mat;
         }
     }
