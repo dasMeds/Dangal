@@ -90,16 +90,21 @@ namespace Dangal.Core
 
             const int sz = 128;
             tex = CreateTex(sz, sz, FilterMode.Bilinear, TextureWrapMode.Repeat);
+            var rng = new System.Random(1898);
             for (int y = 0; y < sz; y++)
             {
                 for (int x = 0; x < sz; x++)
                 {
                     float u = x / (float)sz;
                     float v = y / (float)sz;
-                    float dune = SeamlessNoise(u, v, 2.5f, 3.3f);
-                    float fine = SeamlessNoise(u, v, 14f, 8.7f);
-                    float lum = Mathf.Clamp01(0.86f + 0.08f * dune + 0.04f * fine);
-                    tex.SetPixel(x, y, new Color(lum, lum * 0.96f, lum * 0.86f, 1f));
+                    // Gentle wind-swept beach sand ripples + fine sparkling sand grains
+                    float warp = SeamlessNoise(u, v, 3f, 2.1f) * 0.4f;
+                    float ripple = Mathf.Sin((u * 6f + v * 2f + warp) * Mathf.PI * 2f) * 0.055f;
+                    float patch = SeamlessNoise(u, v, 5f, 6.4f) * 0.08f;
+                    float grain = ((float)rng.NextDouble() - 0.5f) * 0.14f;
+                    float sparkle = rng.Next(45) == 0 ? 0.11f : 0f;
+                    float lum = Mathf.Clamp01(0.84f + ripple + patch + grain + sparkle);
+                    tex.SetPixel(x, y, new Color(lum, lum * 0.93f, lum * 0.78f, 1f));
                 }
             }
             tex.Apply();

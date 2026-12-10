@@ -66,23 +66,61 @@ namespace Dangal.Grid
                 _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
             }
 
-            // 2. Smooth Sandy Shore, Brass Trim, & Lush Valley Ground
-            CreateBox("CampaignTableWood", new Vector3(0f, -0.64f, 0f),
-                new Vector3(boardRadius * 3.55f, 0.22f, boardRadius * 3.12f),
-                new Color(0.76f, 0.68f, 0.52f),
-                DangalTextures.GetSmoothSandTexture(), 0.08f, new Vector2(4f, 4f));
-            CreateBox("CampaignTableBrassTrim", new Vector3(0f, -0.50f, 0f),
-                new Vector3(boardRadius * 3.35f, 0.04f, boardRadius * 2.90f),
-                new Color(0.56f, 0.44f, 0.22f),
-                DangalTextures.GetBrassTexture(), 0.58f, new Vector2(8f, 8f));
-            CreateBox("CampaignTableFelt", new Vector3(0f, -0.465f, 0f),
-                new Vector3(boardRadius * 3.24f, 0.05f, boardRadius * 2.80f),
+            // 2. Lower Sandy Beach Terrace + Undulating Shoreline Sea Foam + Elevated Grass Island Plateau
+            float beachHalfX = boardRadius * 3.62f * 0.5f;
+            float beachHalfZ = boardRadius * 3.18f * 0.5f;
+            CreateBox("CampaignTableWood", new Vector3(0f, -0.74f, 0f),
+                new Vector3(boardRadius * 3.62f, 0.14f, boardRadius * 3.18f),
+                new Color(0.86f, 0.76f, 0.56f),
+                DangalTextures.GetSmoothSandTexture(), 0.06f, new Vector2(12f, 10f));
+
+            // Soft frothy sea foam hugging all 4 sides of the lower sandy beach
+            var foamMat = DangalMaterials.CreateUnlitTextured(
+                new Color(0.92f, 0.98f, 1.0f, 0.76f),
+                DangalTextures.GetSeaFoamTexture(),
+                transparent: true);
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                int count = alongX ? 22 : 18;
+                float span = alongX ? beachHalfX * 2.02f : beachHalfZ * 2.02f;
+                for (int f = 0; f < count; f++)
+                {
+                    float u = -0.5f + (f + 0.5f) / count;
+                    Vector3 fPos;
+                    Vector3 dir;
+                    float rotY;
+                    if (side == 0) { fPos = new Vector3(u * span, -0.75f,  beachHalfZ + 0.30f); dir = Vector3.forward; rotY = 0f; }
+                    else if (side == 1) { fPos = new Vector3(u * span, -0.75f, -beachHalfZ - 0.30f); dir = Vector3.back; rotY = 180f; }
+                    else if (side == 2) { fPos = new Vector3( beachHalfX + 0.30f, -0.75f, u * span); dir = Vector3.right; rotY = 90f; }
+                    else { fPos = new Vector3(-beachHalfX - 0.30f, -0.75f, u * span); dir = Vector3.left; rotY = 270f; }
+
+                    var foam = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    DestroyImmediate(foam.GetComponent<Collider>());
+                    foam.name = $"ShoreFoam_{side}_{f}";
+                    foam.transform.SetParent(_envRoot.transform, false);
+                    foam.transform.position = fPos;
+                    float segW = (span / count) * 1.65f;
+                    foam.transform.localScale = new Vector3(segW, 1.15f + (float)rng.NextDouble() * 0.45f, 1f);
+                    foam.transform.rotation = Quaternion.Euler(90f, rotY, 0f);
+                    foam.GetComponent<MeshRenderer>().sharedMaterial = foamMat;
+                    _seaFoamWaves.Add((foam.transform, fPos, dir));
+                }
+            }
+
+            // Elevated earth/stone embankment + elevated lush valley plateau (board sits slightly above the beach)
+            CreateBox("CampaignTableBrassTrim", new Vector3(0f, -0.56f, 0f),
+                new Vector3(boardRadius * 3.30f, 0.22f, boardRadius * 2.86f),
+                new Color(0.48f, 0.38f, 0.24f),
+                DangalTextures.GetStoneTexture(), 0.14f, new Vector2(10f, 10f));
+            CreateBox("CampaignTableFelt", new Vector3(0f, -0.35f, 0f),
+                new Vector3(boardRadius * 3.22f, 0.22f, boardRadius * 2.78f),
                 new Color(0.24f, 0.48f, 0.26f),
                 DangalTextures.GetValleyMeadowTexture(), 0.14f, new Vector2(10f, 9f));
 
-            // Compact felt mat under the Weather & 3D-stacked Diskarte cards
+            // Compact felt mat under the Weather & 3D-stacked Diskarte cards (flush with elevated plateau)
             float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
-            CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.425f, 0f),
+            CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.225f, 0f),
                 new Vector3(3.1f, 0.03f, 5.9f),
                 new Color(0.24f, 0.18f, 0.14f),
                 DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
@@ -105,7 +143,7 @@ namespace Dangal.Grid
                         if (Mathf.Abs(tx) > boardRadius * 1.54f || Mathf.Abs(tz) > boardRadius * 1.34f) continue;
                         if (Mathf.Abs(tx + cardZoneX) < 2.8f && Mathf.Abs(tz) < 4.0f) continue;
 
-                        Vector3 pos = new Vector3(tx, -0.44f, tz);
+                        Vector3 pos = new Vector3(tx, -0.24f, tz);
                         var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
                         var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 0.68f + (float)rng.NextDouble() * 0.40f, rng.Next(0, 360));
                         if (spawned != null) _swayingFoliage.Add((spawned.transform, pos, spawned.transform.localRotation, 0.72f));
@@ -122,7 +160,7 @@ namespace Dangal.Grid
                 if (Mathf.Abs(x) < boardRadius * 0.94f && Mathf.Abs(z) < boardRadius * 0.80f) continue;
                 if (Mathf.Abs(x + cardZoneX) < 2.2f && Mathf.Abs(z) < 3.6f) continue;
 
-                Vector3 pos = new Vector3(x, -0.44f, z);
+                Vector3 pos = new Vector3(x, -0.24f, z);
                 if (cat != null && (cat.Bushes.Count > 0 || cat.Grasses.Count > 0))
                 {
                     GameObject prefab = null;

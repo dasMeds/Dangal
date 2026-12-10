@@ -167,40 +167,34 @@ namespace Dangal.UI
             _changelogView = gameObject.AddComponent<ChangelogPanelView>();
             _changelogView.Build(canvas.transform);
 
-            // Always-visible Changelog summary card on the right side of the Main Menu
+            // Compact always-visible Changelog card on the upper-right of the Main Menu
             var clCard = PixelUITheme.CreatePixelPanel(
                 "MainMenuChangelogCard", canvas.transform,
                 PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0.70f, 0.12f), new Vector2(0.96f, 0.88f),
+                new Vector2(0.73f, 0.44f), new Vector2(0.97f, 0.88f),
                 Vector2.zero, Vector2.zero);
             var clHeader = PixelUITheme.CreatePixelPanel(
                 "CLHeader", clCard.transform,
                 PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(8f, -40f), new Vector2(-8f, -8f));
+                new Vector2(8f, -34f), new Vector2(-8f, -6f));
             PixelUITheme.CreatePixelText("CLTitle", clHeader.transform,
-                $"<b>WHAT'S NEW — v{Application.version}</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+                $"<b>CHANGELOG — v{Application.version}</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
             var clBody = PixelUITheme.CreatePixelText("CLBody", clCard.transform,
-                "<color=#88D498><b>[ NEW FEATURES ]</b></color>\n" +
-                "• PC Display Settings (Resolution, V-Sync, FPS Cap, MSAA, UI Scale, Brightness, Screen Shake) with 15s revert.\n" +
-                "• In-Match Game Menu (ESC / ≡ MENU) & Uncapped Rounds.\n\n" +
-                "<color=#88D498><b>[ VISUALS & ENVIRONMENT ]</b></color>\n" +
-                "• Hexagonal rivers & calm coastal sea with Simple Water Shader.\n" +
-                "• Pitched Filipino Bahay Kubo huts, colonial Municipios, village walls & fences, stylized rocks & forests.\n" +
-                "• Full-board weather VFX & wind-driven foliage physics.\n\n" +
-                "<color=#88D498><b>[ BALANCE ]</b></color>\n" +
-                "• All 9 troops reworked & balanced + 24 Diskarte cards.",
-                12.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+                "<color=#88D498><b>NEW</b></color> Display Settings (15s revert), ESC Menu, Uncapped Rounds.\n" +
+                "<color=#88D498><b>VISUALS</b></color> Hex rivers, Bahay Kubo villages, walls/fences, wind foliage & full-board weather.\n" +
+                "<color=#88D498><b>BALANCE</b></color> 6 Baryos/side, reworked 9 troops & 24 Diskarte cards.",
+                11.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             clBody.rectTransform.anchorMin = new Vector2(0f, 0f);
             clBody.rectTransform.anchorMax = new Vector2(1f, 1f);
-            clBody.rectTransform.offsetMin = new Vector2(12f, 48f);
-            clBody.rectTransform.offsetMax = new Vector2(-12f, -46f);
+            clBody.rectTransform.offsetMin = new Vector2(10f, 38f);
+            clBody.rectTransform.offsetMax = new Vector2(-10f, -38f);
 
-            var fullClBtn = PixelUITheme.CreatePixelButton("FullChangelogBtn", clCard.transform, "FULL PATCH HISTORY", PixelUITheme.CobaltBtn, 12f);
+            var fullClBtn = PixelUITheme.CreatePixelButton("FullChangelogBtn", clCard.transform, "FULL PATCH HISTORY", PixelUITheme.CobaltBtn, 11.5f);
             var fclRt = fullClBtn.GetComponent<RectTransform>();
-            fclRt.anchorMin = new Vector2(0.08f, 0.02f);
-            fclRt.anchorMax = new Vector2(0.92f, 0.085f);
+            fclRt.anchorMin = new Vector2(0.08f, 0.03f);
+            fclRt.anchorMax = new Vector2(0.92f, 0.13f);
             fclRt.offsetMin = fclRt.offsetMax = Vector2.zero;
             fullClBtn.onClick.AddListener(() => _changelogView?.Show());
 

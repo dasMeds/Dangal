@@ -91,7 +91,8 @@ namespace Dangal.UI
             tabsRt.offsetMax = new Vector2(-16f, -54f);
             var hlg = tabsGo.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 8f;
-            hlg.childControlWidth = false;
+            hlg.childControlWidth = true;
+            hlg.childForceExpandWidth = false;
             hlg.childControlHeight = true;
             _tabsRow = tabsGo.transform;
 

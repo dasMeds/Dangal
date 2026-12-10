@@ -37,7 +37,7 @@ namespace Dangal.Simulation
 
         // Dangal Meter & Victory
         public const int DangalMeterMax = 5;
-        public const int DominanceBaryoCount = 18;
+        public const int DominanceBaryoCount = 8;
         public const int SupplyMaxRange = 3;
         public const int BrokenAttritionThreshold = 2;
 
@@ -46,13 +46,13 @@ namespace Dangal.Simulation
         public const int GridRows = 13;
         public const int TotalHexes = GridCols * GridRows; // 182
 
-        // Exact V1.1 Terrain Distribution (sums to 182)
-        public const int KapataganCount = 70;
+        // Exact v1.2.0 Terrain Distribution (sums to 182, 6 Baryos per side)
+        public const int KapataganCount = 86;
         public const int BurolCount = 30;
         public const int IlogCount = 24;
         public const int KasukalanCount = 30;
-        public const int BaryoCount = 28;
-        public const int BaryoPerHalfCount = 14;
+        public const int BaryoCount = 12;
+        public const int BaryoPerHalfCount = 6;
 
         // Kampamento Fixed Coordinates
         public const int KampamentoACol = 6;
