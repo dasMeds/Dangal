@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="19" result="Passed" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="1.0348773">
+  <test-suite type="TestSuite" id="1000" name="DANGAL_ Por Fuego y Diskarte" fullname="DANGAL_ Por Fuego y Diskarte" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="1.034877" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1023" name="Dangal.Tests.EditMode.dll" fullname="C:/Users/dasmeds/Desktop/Unity/Dangal/Library/ScriptAssemblies/Dangal.Tests.EditMode.dll" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="1.016937" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="7072" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1024" name="Dangal" fullname="Dangal" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="1.012898" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1025" name="Tests" fullname="Dangal.Tests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="1.012246" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="DangalCoreTests" fullname="Dangal.Tests.DangalCoreTests" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.876692" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1005" name="Attrition_ReducesMaxHpAndRoutsAt2Tokens" fullname="Dangal.Tests.DangalCoreTests.Attrition_ReducesMaxHpAndRoutsAt2Tokens" methodname="Attrition_ReducesMaxHpAndRoutsAt2Tokens" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" seed="1194151242" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.408297" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1006" name="CombatResolver_DeterministicModifiers_WorkAsSpecified" fullname="Dangal.Tests.DangalCoreTests.CombatResolver_DeterministicModifiers_WorkAsSpecified" methodname="CombatResolver_DeterministicModifiers_WorkAsSpecified" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" seed="916117628" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.297789" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="GridManager_Skirmish37_Has6BaryosAnd5Ilogs" fullname="Dangal.Tests.DangalCoreTests.GridManager_Skirmish37_Has6BaryosAnd5Ilogs" methodname="GridManager_Skirmish37_Has6BaryosAnd5Ilogs" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" seed="1771574382" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.139536" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1003" name="HexCoord_DistanceAndRoundTrip_AreAccurate" fullname="Dangal.Tests.DangalCoreTests.HexCoord_DistanceAndRoundTrip_AreAccurate" methodname="HexCoord_DistanceAndRoundTrip_AreAccurate" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" seed="139648784" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.003957" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1002" name="HexCoord_GridGenerationCounts_MatchGDD" fullname="Dangal.Tests.DangalCoreTests.HexCoord_GridGenerationCounts_MatchGDD" methodname="HexCoord_GridGenerationCounts_MatchGDD" classname="Dangal.Tests.DangalCoreTests" runstate="Runnable" seed="317903562" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.000808" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestSuite" id="1026" name="EditMode" fullname="Dangal.Tests.EditMode" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="0.132361" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1007" name="DangalPixelOverhaulTests" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="0.048375" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1012" name="DiskarteDeck_Has24UniqueCards_AndInvertedInitiative" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.DiskarteDeck_Has24UniqueCards_AndInvertedInitiative" methodname="DiskarteDeck_Has24UniqueCards_AndInvertedInitiative" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="757517115" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.004648" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="DynamicTroopCap_GrowsFrom4To8" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.DynamicTroopCap_GrowsFrom4To8" methodname="DynamicTroopCap_GrowsFrom4To8" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="1157595931" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:10Z" duration="0.000882" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="InfantryMoveBuff_And_FlankingDamageBonus_Work" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.InfantryMoveBuff_And_FlankingDamageBonus_Work" methodname="InfantryMoveBuff_And_FlankingDamageBonus_Work" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="148662344" result="Passed" start-time="2026-12-10 10:33:10Z" end-time="2026-12-10 10:33:11Z" duration="0.020855" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="LantakaPowderAndLimberEnum_AreConfigured" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.LantakaPowderAndLimberEnum_AreConfigured" methodname="LantakaPowderAndLimberEnum_AreConfigured" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="160240432" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.000428" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="StoryScenario_AngHulingPulong_Has7BeatsRoleSpeakersAndTide" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.StoryScenario_AngHulingPulong_Has7BeatsRoleSpeakersAndTide" methodname="StoryScenario_AngHulingPulong_Has7BeatsRoleSpeakersAndTide" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="460633507" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.005490" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="TeamUnitSprites_ExistInResources" fullname="Dangal.Tests.EditMode.DangalPixelOverhaulTests.TeamUnitSprites_ExistInResources" methodname="TeamUnitSprites_ExistInResources" classname="Dangal.Tests.EditMode.DangalPixelOverhaulTests" runstate="Runnable" seed="685419107" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.012286" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1014" name="DangalV11Tests" fullname="Dangal.Tests.EditMode.DangalV11Tests" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.059362" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1015" name="Test1_MapGenerator_ExactDistributionAndConstraints" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test1_MapGenerator_ExactDistributionAndConstraints" methodname="Test1_MapGenerator_ExactDistributionAndConstraints" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="1406651647" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.038777" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="Test2_Round1Income_And_RestHealing" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test2_Round1Income_And_RestHealing" methodname="Test2_Round1Income_And_RestHealing" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="30943532" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.001951" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="Test3_Lantaka_Setup_Range2To3_And_EnemiesOnlyAoE" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test3_Lantaka_Setup_Range2To3_And_EnemiesOnlyAoE" methodname="Test3_Lantaka_Setup_Range2To3_And_EnemiesOnlyAoE" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="265769966" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.003115" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="Test4_PagEspiya_SwapsCardAndUsesPrintedInitiative" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test4_PagEspiya_SwapsCardAndUsesPrintedInitiative" methodname="Test4_PagEspiya_SwapsCardAndUsesPrintedInitiative" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="1213634115" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.002366" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="Test5_NextRoundFlags_SurvivePhase4AndExpireAfterNextRound" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test5_NextRoundFlags_SurvivePhase4AndExpireAfterNextRound" methodname="Test5_NextRoundFlags_SurvivePhase4AndExpireAfterNextRound" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="2078862113" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.002140" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="Test6_FlatDamage_And_NonStackingCover_And_Sharpshooter" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test6_FlatDamage_And_NonStackingCover_And_Sharpshooter" methodname="Test6_FlatDamage_And_NonStackingCover_And_Sharpshooter" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="35111157" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.001497" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="Test7_Attrition_And_Supply_And_Broken" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test7_Attrition_And_Supply_And_Broken" methodname="Test7_Attrition_And_Supply_And_Broken" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="1410595325" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.002182" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="Test8_WeatherSchedule_ForecastPromotion" fullname="Dangal.Tests.EditMode.DangalV11Tests.Test8_WeatherSchedule_ForecastPromotion" methodname="Test8_WeatherSchedule_ForecastPromotion" classname="Dangal.Tests.EditMode.DangalV11Tests" runstate="Runnable" seed="1039273020" result="Passed" start-time="2026-12-10 10:33:11Z" end-time="2026-12-10 10:33:11Z" duration="0.001243" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/dasmeds/AppData/LocalLow/LIKHA STUDIO/DANGAL_ Por Fuego y Diskarte\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
