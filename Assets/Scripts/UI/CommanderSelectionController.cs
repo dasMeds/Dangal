@@ -117,10 +117,10 @@ namespace Dangal.UI
             ohlg.childForceExpandWidth = true;
             ohlg.childForceExpandHeight = true;
 
-            var modeBtn = UITheme.CreateStyledButton("ModeBtn", optRow.transform, "Cycle Mode (AI / Hotseat / 2v2)", UITheme.PanelDark, 14);
+            var modeBtn = UITheme.CreateStyledButton("ModeBtn", optRow.transform, "Cycle Mode (AI / Hotseat / 2v2 / Sandbox)", UITheme.PanelDark, 14);
             modeBtn.onClick.AddListener(() =>
             {
-                GameSessionConfig.Mode = (GameMode)(((int)GameSessionConfig.Mode + 1) % 3);
+                GameSessionConfig.Mode = (GameMode)(((int)GameSessionConfig.Mode + 1) % 4);
                 if (GameSessionConfig.Mode == GameMode.Campaign2v2 && GameSessionConfig.Map == MapMode.Skirmish37)
                     GameSessionConfig.Map = MapMode.Campaign61;
                 RefreshSummary();

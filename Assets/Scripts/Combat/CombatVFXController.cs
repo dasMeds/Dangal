@@ -10,11 +10,14 @@ namespace Dangal.Combat
     /// </summary>
     public class CombatVFXController : MonoBehaviour
     {
+        public static CombatVFXController Instance { get; private set; }
+
         private Texture2D _softRadialTex;
         private Shader _particleShader;
 
         private void Awake()
         {
+            Instance = this;
             _particleShader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
             _softRadialTex = BuildSoftRadialTexture(64);
         }
@@ -37,6 +40,21 @@ namespace Dangal.Combat
         public void PlayEffectBurst(Vector3 pos, Color color, float maxScale = 1.2f, float duration = 0.45f)
         {
             StartCoroutine(SpawnSoftBurstCoroutine(pos + Vector3.up * 0.3f, color, maxScale, duration));
+        }
+
+        public void PlayMoveTrail(Vector3 pos, TerrainType terrain)
+        {
+            if (terrain == TerrainType.Ilog)
+            {
+                StartCoroutine(SpawnSoftBurstCoroutine(pos + Vector3.up * 0.10f, new Color(0.75f, 0.94f, 1f, 0.85f), 0.95f, 0.45f));
+            }
+            else
+            {
+                Color dust = terrain == TerrainType.Kasukalan
+                    ? new Color(0.32f, 0.50f, 0.24f, 0.55f)
+                    : new Color(0.74f, 0.66f, 0.50f, 0.55f);
+                StartCoroutine(SpawnSmokePlumeCoroutine(pos + Vector3.up * 0.12f, dust, 3, 0.35f, 0.65f));
+            }
         }
 
         public void PlayEliminationExplosion(Vector3 pos, bool isStructure)

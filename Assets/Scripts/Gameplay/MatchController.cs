@@ -52,7 +52,9 @@ namespace Dangal.Gameplay
 
         public int P1AvailableAp { get; private set; }
         public int P2AvailableAp { get; private set; }
-        public int MaxApPerRound => GameSessionConfig.Mode == GameMode.Campaign2v2 ? Config.APPerTeammate2v2 * 2 : Config.APPerRound1v1;
+        public int MaxApPerRound => GameSessionConfig.Mode == GameMode.Sandbox
+            ? 12
+            : (GameSessionConfig.Mode == GameMode.Campaign2v2 ? Config.APPerTeammate2v2 * 2 : Config.APPerRound1v1);
 
         public bool P1WeatherRedrawUsed { get; private set; }
         public bool P2WeatherRedrawUsed { get; private set; }
@@ -135,9 +137,10 @@ namespace Dangal.Gameplay
             LivingWorld.ApplyRoundTimeOfDay(1);
 
             Units.ClearAllUnits();
-            Economy.Initialize(GameConstants.StartingCp);
+            int startCp = GameSessionConfig.Mode == GameMode.Sandbox ? 99 : GameConstants.StartingCp;
+            Economy.Initialize(startCp);
 
-            int handSize = GameConstants.DefaultHandSize;
+            int handSize = GameSessionConfig.Mode == GameMode.Sandbox ? 10 : GameConstants.DefaultHandSize;
             Cards.InitializeDecks(DangalDataRegistry.DiskarteCards, handSize);
 
             var sun = FindAnyObjectByType<Light>();
@@ -251,7 +254,7 @@ namespace Dangal.Gameplay
         {
             if (CurrentPhase == MatchPhase.InitialDeployment)
             {
-                if (GameSessionConfig.Mode == GameMode.LocalHotseat1v1 && ActivePlanningFaction == Faction.Player1)
+                if ((GameSessionConfig.Mode == GameMode.LocalHotseat1v1 || GameSessionConfig.Mode == GameMode.Sandbox) && ActivePlanningFaction == Faction.Player1)
                 {
                     ActivePlanningFaction = Faction.Player2;
                     Log("Player 2: Deploy your starting forces (up to 6 CP).");
@@ -270,7 +273,7 @@ namespace Dangal.Gameplay
             }
             else if (CurrentPhase == MatchPhase.CommandAndWeather)
             {
-                if (GameSessionConfig.Mode == GameMode.LocalHotseat1v1 && ActivePlanningFaction == Faction.Player1)
+                if ((GameSessionConfig.Mode == GameMode.LocalHotseat1v1 || GameSessionConfig.Mode == GameMode.Sandbox) && ActivePlanningFaction == Faction.Player1)
                 {
                     ActivePlanningFaction = Faction.Player2;
                     Log("Player 2: Recruit reinforcements or proceed to Lock-In.");
@@ -1530,10 +1533,43 @@ namespace Dangal.Gameplay
 
         public void Log(string msg)
         {
-            _combatLog.Add($"[R{CurrentRound}] {msg}");
+            string colored = ColorizeLogMessage(msg);
+            _combatLog.Add($"<color=#FFD766><b>[R{CurrentRound}]</b></color> {colored}");
             if (_combatLog.Count > 40) _combatLog.RemoveAt(0);
             OnLogAdded?.Invoke(msg);
             RefreshCardStage3D();
+        }
+
+        private static string ColorizeLogMessage(string msg)
+        {
+            if (string.IsNullOrEmpty(msg)) return msg;
+            string s = msg
+                .Replace("Player1", "<color=#FF7A70><b>Player 1</b></color>")
+                .Replace("Player 1", "<color=#FF7A70><b>Player 1</b></color>")
+                .Replace("P1 ", "<color=#FF7A70><b>P1</b></color> ")
+                .Replace("Player2", "<color=#6CB6FF><b>Player 2</b></color>")
+                .Replace("Player 2", "<color=#6CB6FF><b>Player 2</b></color>")
+                .Replace("P2 ", "<color=#6CB6FF><b>P2</b></color> ");
+
+            if (s.IndexOf("destroyed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                s.IndexOf("eliminated", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                s.IndexOf("dealt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                s.IndexOf("damage", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                s.IndexOf("trap", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                s = $"<color=#FFB074>{s}</color>";
+            }
+            else if (s.IndexOf("captured", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     s.IndexOf("healed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     s.IndexOf("Income", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                s = $"<color=#8BE8A5>{s}</color>";
+            }
+            else
+            {
+                s = $"<color=#EFE7D6>{s}</color>";
+            }
+            return s;
         }
 
         private void RefreshCardStage3D()

@@ -98,9 +98,9 @@ namespace Dangal.UI
             pRt.offsetMin = Vector2.zero;
             pRt.offsetMax = Vector2.zero;
             var pImg = panel.AddComponent<Image>();
-            pImg.color = new Color(0.05f, 0.05f, 0.06f, 0.84f);
+            pImg.color = new Color(0.16f, 0.19f, 0.23f, 0.92f);
             var pOut = panel.AddComponent<Outline>();
-            pOut.effectColor = new Color(0.86f, 0.67f, 0.28f, 0.55f);
+            pOut.effectColor = new Color(0.95f, 0.78f, 0.36f, 0.85f);
             pOut.effectDistance = new Vector2(1f, -1f);
 
             // Title bar

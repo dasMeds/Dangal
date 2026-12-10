@@ -11,6 +11,7 @@ Shader "Dangal/OrthoWater"
         _FoamAmount ("Foam Amount", Float) = 0.14
         _FlowDir ("Flow Direction", Vector) = (1.0, 0.5, 0, 0)
         _ShoreHalfExtents ("Shore Half Extents (X, Z, Enabled)", Vector) = (0, 0, 0, 0)
+        _IsRiver ("Is River", Float) = 0
     }
 
     SubShader
@@ -53,6 +54,7 @@ Shader "Dangal/OrthoWater"
                 float _FoamAmount;
                 float4 _FlowDir;
                 float4 _ShoreHalfExtents;
+                float _IsRiver;
             CBUFFER_END
 
             float2 hash22(float2 p)
@@ -113,7 +115,26 @@ Shader "Dangal/OrthoWater"
                 float t = _Time.y * _WaveSpeed;
                 float2 flow = _FlowDir.xy * t * 0.18;
 
-                // Stylized Voronoi caustics + gentle ripple FBM
+                if (_IsRiver > 0.5)
+                {
+                    // Directional flowing river current streaks (looks like a real flowing stream, no round cloud blobs)
+                    float2 riverUv = float2(
+                        dot(IN.worldPos.xz, normalize(_FlowDir.xy)) * (_RippleScale * 0.45) - t * 0.55,
+                        dot(IN.worldPos.xz, float2(-normalize(_FlowDir.xy).y, normalize(_FlowDir.xy).x)) * (_RippleScale * 1.8));
+                    float stream1 = noise2D(riverUv);
+                    float stream2 = noise2D(riverUv * float2(1.4, 2.2) + float2(-t * 0.35, 1.7));
+                    float streak = smoothstep(0.55, 0.88, (stream1 + stream2) * 0.55);
+
+                    Light mainLightR = GetMainLight();
+                    float3 normR = normalize(IN.worldNormal + float3((stream1 - 0.5) * 0.14, 0.0, (stream2 - 0.5) * 0.14));
+                    half ndotlR = saturate(dot(normR, mainLightR.direction)) * 0.30 + 0.70;
+
+                    half3 rCol = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(stream1 * 0.65 + 0.25)) * ndotlR * mainLightR.color;
+                    rCol = lerp(rCol, _FoamColor.rgb, streak * saturate(_FoamAmount * 1.4) * 0.55);
+                    return half4(rCol, 1.0);
+                }
+
+                // Ocean: Stylized Voronoi caustics + gentle ripple FBM + shoreline lacy foam
                 float v1 = voronoiCaustics(IN.worldPos.xz * _RippleScale + flow, t * 1.1);
                 float v2 = voronoiCaustics(IN.worldPos.xz * (_RippleScale * 1.35) - flow * 0.6, t * 0.9);
                 float caustic = smoothstep(0.45, 0.92, (v1 + v2) * 0.5);

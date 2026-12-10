@@ -113,15 +113,17 @@ namespace Dangal.Core
 
             if (isRiver)
             {
-                if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.18f, 0.58f, 0.78f, 1f));
-                if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.09f, 0.40f, 0.62f, 1f));
-                if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 1.1f);
-                if (mat.HasProperty("_WaveAmp")) mat.SetFloat("_WaveAmp", 0.008f);
-                if (mat.HasProperty("_RippleScale")) mat.SetFloat("_RippleScale", 2.8f);
-                if (mat.HasProperty("_FoamAmount")) mat.SetFloat("_FoamAmount", 0.14f);
+                if (mat.HasProperty("_IsRiver")) mat.SetFloat("_IsRiver", 1f);
+                if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.16f, 0.56f, 0.76f, 1f));
+                if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.08f, 0.38f, 0.60f, 1f));
+                if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 1.35f);
+                if (mat.HasProperty("_WaveAmp")) mat.SetFloat("_WaveAmp", 0.006f);
+                if (mat.HasProperty("_RippleScale")) mat.SetFloat("_RippleScale", 2.2f);
+                if (mat.HasProperty("_FoamAmount")) mat.SetFloat("_FoamAmount", 0.16f);
             }
             else
             {
+                if (mat.HasProperty("_IsRiver")) mat.SetFloat("_IsRiver", 0f);
                 if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.14f, 0.52f, 0.72f, 1f));
                 if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.06f, 0.30f, 0.50f, 1f));
                 if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 1.3f);

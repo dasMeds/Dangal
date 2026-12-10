@@ -13,7 +13,8 @@ namespace Dangal.Core
     {
         SinglePlayerAI,
         LocalHotseat1v1,
-        Campaign2v2
+        Campaign2v2,
+        Sandbox
     }
 
     public enum AIDifficulty

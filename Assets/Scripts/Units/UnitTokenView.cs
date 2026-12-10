@@ -171,8 +171,12 @@ namespace Dangal.Units
 
                 if (elapsed >= nextPuffTime)
                 {
-                    nextPuffTime += 0.24f;
-                    StartCoroutine(SpawnMoveEffectPuff(p, destTerrain));
+                    nextPuffTime += 0.22f;
+                    var vfx = Combat.CombatVFXController.Instance;
+                    if (vfx != null)
+                        vfx.PlayMoveTrail(p, destTerrain);
+                    else
+                        StartCoroutine(SpawnMoveEffectPuff(p, destTerrain));
                 }
                 yield return null;
             }

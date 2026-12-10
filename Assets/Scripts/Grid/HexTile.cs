@@ -424,7 +424,7 @@ namespace Dangal.Grid
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.025f, 0);
                     var rFilter = _waterPlane.AddComponent<MeshFilter>();
-                    rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 0.99f);
+                    rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 1.006f);
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
                     rMr.sharedMaterial = DangalMaterials.CreateOrthoWater(isRiver: true);
 

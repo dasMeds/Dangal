@@ -36,6 +36,11 @@ namespace Dangal.Core
         public int UiScaleIndex;    // 0=85%, 1=100%, 2=115%, 3=125%
         public float BrightnessExposure; // -1.5 to +1.5
         public float ScreenShakeIntensity; // 0.0 to 1.0
+        public float MasterVolume; // 0.0 to 1.0
+        public float SfxVolume;    // 0.0 to 1.0
+        public float MusicVolume;  // 0.0 to 1.0
+        public bool ReduceMotion;
+        public bool ShowTutorialHints;
 
         public DisplaySettingsData Clone() => (DisplaySettingsData)MemberwiseClone();
     }
@@ -45,7 +50,7 @@ namespace Dangal.Core
     /// </summary>
     public static class DisplaySettingsManager
     {
-        private const string PrefKey = "DANGAL_DISPLAY_SETTINGS_V1";
+        private const string PrefKey = "DANGAL_DISPLAY_SETTINGS_V2";
         private static bool _initialized;
         private static DisplaySettingsData _current;
 
@@ -97,7 +102,12 @@ namespace Dangal.Core
                 QualityPreset = (int)DangalQualityPreset.High,
                 UiScaleIndex = 1,
                 BrightnessExposure = 0f,
-                ScreenShakeIntensity = 1f
+                ScreenShakeIntensity = 1f,
+                MasterVolume = 1f,
+                SfxVolume = 1f,
+                MusicVolume = 0.7f,
+                ReduceMotion = false,
+                ShowTutorialHints = true
             };
         }
 
@@ -130,7 +140,12 @@ namespace Dangal.Core
             data.VSyncCount = Mathf.Clamp(data.VSyncCount, 0, 2);
             data.BrightnessExposure = Mathf.Clamp(data.BrightnessExposure, -1.5f, 1.5f);
             data.ScreenShakeIntensity = Mathf.Clamp01(data.ScreenShakeIntensity);
+            data.MasterVolume = Mathf.Clamp01(data.MasterVolume);
+            data.SfxVolume = Mathf.Clamp01(data.SfxVolume);
+            data.MusicVolume = Mathf.Clamp01(data.MusicVolume);
             _current = data;
+
+            AudioListener.volume = data.MasterVolume;
 
             // 1. Display Mode & Resolution
             FullScreenMode mode = (DangalDisplayMode)data.DisplayMode switch

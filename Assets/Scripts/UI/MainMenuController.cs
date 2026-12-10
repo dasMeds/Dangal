@@ -1,10 +1,14 @@
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Dangal.Combat;
 using Dangal.Core;
 using Dangal.Grid;
 using Dangal.SaveSystem;
+using Dangal.Units;
 
 namespace Dangal.UI
 {
@@ -38,11 +42,14 @@ namespace Dangal.UI
             cam.transform.localPosition = new Vector3(0, 0, -14f);
             cam.transform.localRotation = Quaternion.identity;
             cam.orthographic = true;
-            cam.orthographicSize = 5.4f;
+            cam.orthographicSize = 4.45f;
 
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
-            RenderSettings.fogDensity = 0.02f;
+            RenderSettings.fogDensity = 0.015f;
+
+            var vfx = gameObject.AddComponent<CombatVFXController>();
+            StartCoroutine(RunDioramaSkirmish(grid, vfx));
 
             BuildMenuUI();
         }
@@ -120,23 +127,13 @@ namespace Dangal.UI
                 });
             }
 
-            AddMenuButton(btnBox.transform, "GAME MODES (HOTSEAT / 2v2)", UITheme.PanelDark, () =>
+            AddMenuButton(btnBox.transform, "GAME MODES (HOTSEAT / 2v2 / SANDBOX)", UITheme.PanelDark, () =>
             {
                 GameSessionConfig.Mode = GameMode.LocalHotseat1v1;
                 SceneManager.LoadScene("CommanderSelection");
             });
 
-            AddMenuButton(btnBox.transform, "TUTORIAL (GUIDED CAMPAIGN)", new Color(0.18f, 0.46f, 0.28f), () =>
-            {
-                GameSessionConfig.Mode = GameMode.SinglePlayerAI;
-                GameSessionConfig.Player1Commander = CommanderType.AngSupremo;
-                GameSessionConfig.Player2Commander = CommanderType.AngHeneral;
-                GameSessionConfig.ShowTutorialGuide = true;
-                GameSessionConfig.StoryTutorialMode = true;
-                SceneManager.LoadScene("Battlefield");
-            });
-
-            AddMenuButton(btnBox.transform, "FIELD MANUAL & RULES", UITheme.PanelDark, () => SceneManager.LoadScene("Tutorial"));
+            AddMenuButton(btnBox.transform, "FIELD MANUAL & TUTORIAL", new Color(0.18f, 0.46f, 0.28f), () => SceneManager.LoadScene("Tutorial"));
             AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () =>
             {
                 if (_creditsPanel != null) _creditsPanel.SetActive(false);
@@ -163,7 +160,7 @@ namespace Dangal.UI
             var verBtn = verBtnGo.AddComponent<Button>();
             verBtn.onClick.AddListener(() => _changelogView?.Show());
             var verTxt = UITheme.CreateText("VersionFooter", verBtnGo.transform,
-                $"<color=#C0B090>DANGAL v{Application.version} (Changelog)  •  LIKHA STUDIO (BSIT 3-5)</color>",
+                $"<color=#D8CCB4>DANGAL v{Application.version} (Changelog)  •  LIKHA STUDIO</color>",
                 12, UITheme.TextLight, TextAlignmentOptions.Center);
             verTxt.rectTransform.anchorMin = Vector2.zero;
             verTxt.rectTransform.anchorMax = Vector2.one;
@@ -178,9 +175,9 @@ namespace Dangal.UI
             // Sleek translucent vertical Release Feed on the right edge (+ major / - minor)
             BuildReleaseFeed(canvas.transform);
 
-            _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
+            _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, new Color(0.08f, 0.10f, 0.12f, 0.64f), new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("CredTxt", _creditsPanel.transform,
-                $"<b>DANGAL: Por Fuego y Diskarte — v{Application.version}</b>\n<color=#E0A840>LIKHA STUDIO — BSIT 3-5</color>\n\n<b>Development Team</b>\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",
+                $"<b>DANGAL: Por Fuego y Diskarte — v{Application.version}</b>\n<color=#F5C451>LIKHA STUDIO</color>\n\n<b>Development Team</b>\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",
                 18, UITheme.TextLight, TextAlignmentOptions.Center);
             var closeCred = UITheme.CreateStyledButton("CloseCred", _creditsPanel.transform, "CLOSE", UITheme.AccentCrimson, 14);
             var ccrt = closeCred.GetComponent<RectTransform>();
@@ -218,9 +215,9 @@ namespace Dangal.UI
                 rowGo.transform.SetParent(feedGo.transform, false);
                 rowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
                 var rowImg = rowGo.AddComponent<Image>();
-                rowImg.color = new Color(0.10f, 0.12f, 0.14f, 0.96f); // Hard solid dark card color
+                rowImg.color = new Color(0.20f, 0.24f, 0.29f, 0.96f); // Lighter high-contrast slate card
                 var rowOut = rowGo.AddComponent<Outline>();
-                rowOut.effectColor = new Color(0.78f, 0.63f, 0.29f, 0.65f);
+                rowOut.effectColor = new Color(0.95f, 0.78f, 0.36f, 0.82f);
                 rowOut.effectDistance = new Vector2(1f, -1f);
 
                 var btn = rowGo.AddComponent<Button>();
@@ -247,10 +244,94 @@ namespace Dangal.UI
 
                 string shortTitle = s.Title.Length > 30 ? s.Title.Substring(0, 29) + "…" : s.Title;
                 var labelTxt = PixelUITheme.CreatePixelText("Label", rowGo.transform,
-                    $"<b><color=#F2EFE6>{s.Version}</color></b>\n<size=11><color=#AAA69C>{shortTitle}</color></size>",
+                    $"<b><color=#FFFFFF>{s.Version}</color></b>\n<size=11><color=#E2DDD0>{shortTitle}</color></size>",
                     12.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
                 labelTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             }
+        }
+
+        private IEnumerator RunDioramaSkirmish(GridManager grid, CombatVFXController vfx)
+        {
+            if (grid == null || vfx == null) yield break;
+
+            var allTiles = new List<HexTile>(grid.Tiles.Values);
+            var landTiles = new List<HexTile>();
+            foreach (var t in allTiles)
+                if (t != null && t.Terrain != TerrainType.Ilog)
+                    landTiles.Add(t);
+            if (landTiles.Count < 6) yield break;
+
+            var p1Types = new[] { UnitType.Tiradores, UnitType.Sandatahan, UnitType.Lantaka };
+            var p2Types = new[] { UnitType.GuwardiyaSibil, UnitType.Kabalyero, UnitType.Mangangaso };
+
+            var p1Units = new List<(UnitTokenView view, UnitType type, HexTile tile)>();
+            var p2Units = new List<(UnitTokenView view, UnitType type, HexTile tile)>();
+
+            for (int i = 0; i < 3; i++)
+            {
+                var t1 = landTiles[(i * 3) % landTiles.Count];
+                var d1 = DangalDataRegistry.GetUnit(p1Types[i]);
+                var v1 = SpawnDioramaToken(i + 1, d1, Faction.Player1, t1);
+                p1Units.Add((v1, p1Types[i], t1));
+
+                var t2 = landTiles[(landTiles.Count - 1 - i * 3) % landTiles.Count];
+                var d2 = DangalDataRegistry.GetUnit(p2Types[i]);
+                var v2 = SpawnDioramaToken(i + 10, d2, Faction.Player2, t2);
+                p2Units.Add((v2, p2Types[i], t2));
+            }
+
+            yield return new WaitForSeconds(1.0f);
+
+            int step = 0;
+            while (this != null && gameObject.activeInHierarchy)
+            {
+                bool p1Turn = (step % 2 == 0);
+                var actors = p1Turn ? p1Units : p2Units;
+                var targets = p1Turn ? p2Units : p1Units;
+
+                int aIdx = step % actors.Count;
+                int tIdx = (step + 1) % targets.Count;
+                var actor = actors[aIdx];
+                var target = targets[tIdx];
+
+                if (actor.view != null && target.view != null)
+                {
+                    // Move actor to a random nearby land tile occasionally
+                    if (step % 3 == 0)
+                    {
+                        var dest = landTiles[Random.Range(0, landTiles.Count)];
+                        Vector3 destPos = dest.transform.position + Vector3.up * 0.25f;
+                        actor.view.MoveToPosition(destPos, dest.Terrain);
+                        yield return new WaitForSeconds(0.95f);
+                    }
+
+                    Vector3 from = actor.view.transform.position + Vector3.up * 0.25f;
+                    Vector3 to = target.view.transform.position + Vector3.up * 0.25f;
+
+                    if (actor.type == UnitType.Lantaka)
+                        vfx.PlayLantakaBlast(from, to);
+                    else if (actor.type == UnitType.Tiradores || actor.type == UnitType.GuwardiyaSibil || actor.type == UnitType.Mangangaso)
+                        vfx.PlayRifleShot(from, to);
+                    else
+                    {
+                        actor.view.PlayAttackLunge(to);
+                        vfx.PlayMeleeStrike(from, to);
+                    }
+                }
+
+                step++;
+                yield return new WaitForSeconds(1.8f);
+            }
+        }
+
+        private static UnitTokenView SpawnDioramaToken(int id, UnitDefinition def, Faction owner, HexTile tile)
+        {
+            var go = new GameObject($"Diorama_{owner}_{def.Type}");
+            go.transform.position = tile.transform.position + Vector3.up * 0.25f;
+            var view = go.AddComponent<UnitTokenView>();
+            var sprite = DangalDataRegistry.GetTeamUnitSprite(def.Type, owner) ?? def.TokenSprite;
+            view.Initialize(new UnitInstance(id, def, owner, tile.Coord), sprite, DangalDataRegistry.CircleTokenSprite, go.transform.position);
+            return view;
         }
 
         private static void AddMenuButton(Transform parent, string label, Color col, UnityEngine.Events.UnityAction onClick)

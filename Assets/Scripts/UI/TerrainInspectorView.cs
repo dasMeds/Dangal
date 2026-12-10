@@ -37,7 +37,7 @@ namespace Dangal.UI
             _headerText = PixelUITheme.CreatePixelText("HdrTxt", header.transform, "<b>TERRAIN INFO</b>", 13.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
             var iconFrame = PixelUITheme.CreatePixelPanel("IconFrame", panel.transform, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -112), new Vector2(90, -32));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -128), new Vector2(104, -32));
             var iconGo = new GameObject("InspectImg");
             iconGo.transform.SetParent(iconFrame.transform, false);
             var irt = iconGo.AddComponent<RectTransform>();
@@ -49,10 +49,10 @@ namespace Dangal.UI
             _iconImage.preserveAspect = true;
             _iconImage.enabled = false;
 
-            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 16f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
+            _titleText = PixelUITheme.CreatePixelText("InspectTitle", panel.transform, "Select a Hex or Unit", 17f, PixelUITheme.GoldSoft, TextAlignmentOptions.TopLeft);
             _titleText.rectTransform.anchorMin = new Vector2(0, 1);
             _titleText.rectTransform.anchorMax = new Vector2(1, 1);
-            _titleText.rectTransform.offsetMin = new Vector2(96, -106);
+            _titleText.rectTransform.offsetMin = new Vector2(112, -122);
             _titleText.rectTransform.offsetMax = new Vector2(-8, -32);
 
             // Colored Pixel Stat Bars Container
@@ -61,8 +61,8 @@ namespace Dangal.UI
             var brt = _barsRoot.AddComponent<RectTransform>();
             brt.anchorMin = new Vector2(0, 1);
             brt.anchorMax = new Vector2(1, 1);
-            brt.offsetMin = new Vector2(10, -214);
-            brt.offsetMax = new Vector2(-10, -114);
+            brt.offsetMin = new Vector2(10, -230);
+            brt.offsetMax = new Vector2(-10, -130);
             var barVlg = _barsRoot.AddComponent<VerticalLayoutGroup>();
             barVlg.spacing = 3;
             barVlg.childControlWidth = true;
@@ -113,7 +113,13 @@ namespace Dangal.UI
                     _iconImage.enabled = _iconImage.sprite != null;
                     _iconImage.color = Color.white;
                 }
-                if (_titleText != null) _titleText.text = $"<b>{d.DisplayName}</b>\n<size=13>{unit.Owner} | {d.Class} ({unit.Coord})</size>";
+                if (_titleText != null)
+                {
+                    string fCol = unit.Owner == Faction.Player1 ? "#FF7A70" : "#6CB6FF";
+                    _titleText.text = $"<color=#FFD766><b>{d.DisplayName}</b></color>\n" +
+                                      $"<size=13.5><color={fCol}><b>{unit.Owner}</b></color> • <color=#E8DEC8>{d.Class}</color></size>\n" +
+                                      $"<size=12.5><color=#9FD4A8>Cost: {d.CpCost} CP</color> | Hex {unit.Coord}</size>";
+                }
 
                 if (_barsRoot != null) _barsRoot.SetActive(true);
                 float hpRatio = unit.EffectiveMaxHp > 0 ? unit.CurrentHp / (float)unit.EffectiveMaxHp : 0f;
@@ -125,13 +131,13 @@ namespace Dangal.UI
                 _dmgBar?.SetValue(d.BaseDamage, 4, new Color(0.84f, 0.22f, 0.28f), d.BaseDamage.ToString());
 
                 bool hasCover = tile != null && (tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Baryo || tile.HasTrench);
-                string coverTxt = hasCover ? "-1 Ranged Cover" : "No Cover";
+                string coverTxt = hasCover ? "<color=#62E28A><b>-1 Ranged Cover</b></color>" : "<color=#B8B0A0>No Cover</color>";
                 if (_statsText != null)
                 {
-                    _statsText.rectTransform.offsetMax = new Vector2(-10, -218);
+                    _statsText.rectTransform.offsetMax = new Vector2(-10, -234);
                     _statsText.text =
-                        $"• Hex: <b>{tile?.Terrain}</b> ({coverTxt})\n" +
-                        $"<size=12.5>{d.SpecialAbilityDescription}</size>{extraHint}";
+                        $"• Hex: <color=#FFD766><b>{tile?.Terrain}</b></color> ({coverTxt})\n" +
+                        $"• Trait: <color=#F4ECD8><size=13>{d.SpecialAbilityDescription}</size></color>{extraHint}";
                 }
             }
             else if (tile != null)
@@ -143,17 +149,25 @@ namespace Dangal.UI
                     _iconImage.enabled = _iconImage.sprite != null;
                     _iconImage.color = Color.white;
                 }
-                if (_titleText != null) _titleText.text = $"<b>{tile.Terrain}</b>\n<size=12>Hex {tile.Coord}</size>";
+                if (_titleText != null)
+                {
+                    string ownerCol = tile.OwnerFaction == Faction.Player1 ? "#FF7A70" : (tile.OwnerFaction == Faction.Player2 ? "#6CB6FF" : "#C8C2B4");
+                    _titleText.text = $"<color=#FFD766><b>{tile.Terrain}</b></color>\n" +
+                                      $"<size=13>Hex {tile.Coord}</size>\n" +
+                                      $"<size=12.5>Owner: <color={ownerCol}><b>{tile.OwnerFaction}</b></color></size>";
+                }
                 if (_barsRoot != null) _barsRoot.SetActive(false);
 
                 bool hasCover = tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Baryo || tile.HasTrench;
+                int moveCost = tile.Terrain == TerrainType.Burol || tile.Terrain == TerrainType.Kasukalan || tile.Terrain == TerrainType.Ilog ? 2 : 1;
+                string moveCol = moveCost > 1 ? "#FFAA55" : "#62E28A";
                 if (_statsText != null)
                 {
-                    _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                    _statsText.rectTransform.offsetMax = new Vector2(-10, -132);
                     _statsText.text =
-                        $"• Owner: <b>{tile.OwnerFaction}</b>\n" +
-                        $"• Cover: <b>{(hasCover ? "-1 Ranged/Art" : "None")}</b>\n" +
-                        $"• Trench: {tile.HasTrench}  |  Bridge: {tile.HasBridge}";
+                        $"• Move Cost: <color={moveCol}><b>{moveCost} MOV</b></color>\n" +
+                        $"• Cover: {(hasCover ? "<color=#62E28A><b>-1 Ranged / Art</b></color>" : "<color=#B8B0A0>None</color>")}\n" +
+                        $"• Trench: <b>{(tile.HasTrench ? "<color=#FFD766>Yes</color>" : "No")}</b>  |  Bridge: <b>{(tile.HasBridge ? "<color=#7AD0FF>Yes</color>" : "No")}</b>";
                 }
             }
             else
