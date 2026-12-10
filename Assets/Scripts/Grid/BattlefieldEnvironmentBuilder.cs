@@ -37,34 +37,13 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea using Simple Water Shader (balanced gentle waves & sea foam)
+            // 1. Coastal Sea using orthographic-safe Dangal/OrthoWater shader (no SceneDepth bug)
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
-                new Color(0.10f, 0.38f, 0.56f),
-                DangalTextures.GetWaterRippleTexture(), 0.42f, new Vector2(12f, 11f));
-            if (cat != null && cat.SimpleWaterMat != null)
-            {
-                _seaMat = new Material(cat.SimpleWaterMat);
-                if (_seaMat.HasProperty("_WavesSpeed")) _seaMat.SetFloat("_WavesSpeed", 24f);
-                if (_seaMat.HasProperty("_WaveIntensity")) _seaMat.SetFloat("_WaveIntensity", 0.016f);
-                if (_seaMat.HasProperty("_Transparency")) _seaMat.SetFloat("_Transparency", 0.35f);
-                if (_seaMat.HasProperty("_Emission")) _seaMat.SetFloat("_Emission", 0.015f);
-                if (_seaMat.HasProperty("_FoamAmount")) _seaMat.SetFloat("_FoamAmount", 0.11f);
-                if (_seaMat.HasProperty("_WaterFoamAmount")) _seaMat.SetFloat("_WaterFoamAmount", 0.09f);
-                if (_seaMat.HasProperty("_ShoreFoamAmount")) _seaMat.SetFloat("_ShoreFoamAmount", 0.24f);
-                if (_seaMat.HasProperty("_FoamSpeed")) _seaMat.SetFloat("_FoamSpeed", 0.004f);
-                if (_seaMat.HasProperty("_WaterFoamSpeed")) _seaMat.SetFloat("_WaterFoamSpeed", 0.006f);
-                if (_seaMat.HasProperty("_WaterBrightColor")) _seaMat.SetColor("_WaterBrightColor", new Color(0.14f, 0.52f, 0.72f, 0.95f));
-                if (_seaMat.HasProperty("_WaterNearColor")) _seaMat.SetColor("_WaterNearColor", new Color(0.16f, 0.50f, 0.68f, 0.94f));
-                if (_seaMat.HasProperty("_WaterDarkColor")) _seaMat.SetColor("_WaterDarkColor", new Color(0.07f, 0.32f, 0.52f, 0.96f));
-                if (_seaMat.HasProperty("_WaterDeepColor")) _seaMat.SetColor("_WaterDeepColor", new Color(0.05f, 0.25f, 0.44f, 0.98f));
-                sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
-            }
-            else
-            {
-                _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
-            }
+                new Color(0.10f, 0.38f, 0.56f));
+            _seaMat = DangalMaterials.CreateOrthoWater(isRiver: false);
+            sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
 
             // 2. Lower Sandy Beach Terrace + Undulating Shoreline Sea Foam + Elevated Grass Island Plateau
             float beachHalfX = boardRadius * 3.62f * 0.5f;
@@ -221,9 +200,14 @@ namespace Dangal.Grid
 
             if (_seaMat != null)
             {
-                Vector2 seaUv = new Vector2(t * 0.03f, t * 0.02f);
-                _seaMat.mainTextureOffset = seaUv;
-                if (_seaMat.HasProperty("_BaseMap")) _seaMat.SetTextureOffset("_BaseMap", seaUv);
+                if (_weatherMgr == null) _weatherMgr = FindAnyObjectByType<Dangal.Weather.WeatherManager>();
+                WeatherType sw = _weatherMgr != null ? _weatherMgr.CurrentWeatherType : WeatherType.Maaliwalas;
+                float targetSpd = sw == WeatherType.Bagyo ? 3.2f : (sw == WeatherType.Habagat ? 2.2f : 1.2f);
+                float targetAmp = sw == WeatherType.Bagyo ? 0.045f : (sw == WeatherType.Habagat ? 0.028f : 0.016f);
+                float targetFoam = sw == WeatherType.Bagyo ? 0.34f : (sw == WeatherType.Habagat ? 0.24f : 0.16f);
+                if (_seaMat.HasProperty("_WaveSpeed")) _seaMat.SetFloat("_WaveSpeed", targetSpd);
+                if (_seaMat.HasProperty("_WaveAmp")) _seaMat.SetFloat("_WaveAmp", targetAmp);
+                if (_seaMat.HasProperty("_FoamAmount")) _seaMat.SetFloat("_FoamAmount", targetFoam);
             }
 
             if (_weatherMgr == null) _weatherMgr = FindAnyObjectByType<Dangal.Weather.WeatherManager>();

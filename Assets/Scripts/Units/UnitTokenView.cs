@@ -41,21 +41,22 @@ namespace Dangal.Units
             if (unit.IsStructure) discRoot.transform.localScale = Vector3.one * 0.68f;
 
             // Selection ring
+            // Hexagonal selection outline (matches flat-top hex troop cutout)
             var selGo = new GameObject("SelectionRing");
             selGo.transform.SetParent(discRoot.transform, false);
             selGo.transform.localPosition = new Vector3(0f, 0f, 0.02f);
-            selGo.transform.localScale = Vector3.one * 1.24f;
+            selGo.transform.localScale = Vector3.one * 1.18f;
             _selectionRing = selGo.AddComponent<SpriteRenderer>();
             _selectionRing.sprite = circleSprite;
-            _selectionRing.color = new Color(1f, 0.88f, 0.25f, 0.95f);
+            _selectionRing.color = new Color(1f, 0.88f, 0.25f, 0.98f);
             _selectionRing.sortingOrder = 4;
             selGo.SetActive(false);
 
-            // Faction frame
+            // Tight hexagonal faction border frame
             var frameGo = new GameObject("FactionFrame");
             frameGo.transform.SetParent(discRoot.transform, false);
             frameGo.transform.localPosition = new Vector3(0f, 0f, 0.01f);
-            frameGo.transform.localScale = Vector3.one * (unit.IsStructure ? 1.18f : 1.02f);
+            frameGo.transform.localScale = Vector3.one * (unit.IsStructure ? 1.10f : 1.06f);
             _frameRenderer = frameGo.AddComponent<SpriteRenderer>();
             _frameRenderer.sprite = circleSprite;
             _frameRenderer.color = GetFactionColor(unit.Owner);
@@ -76,10 +77,13 @@ namespace Dangal.Units
             _tokenRenderer.sprite = teamSprite;
             _tokenRenderer.sortingOrder = 6;
 
-            // Colorblind team shape marker (Chevron '^' for Red P1, Diamond '<>' for Blue P2)
-            var cbText = CreateWorldLabel("ColorblindMarker", discRoot.transform, new Vector3(-0.36f, -0.36f, -0.02f), 2.2f,
-                unit.Owner == Faction.Player1 ? new Color(1f, 0.86f, 0.35f) : new Color(0.55f, 0.90f, 1f));
-            cbText.text = unit.Owner == Faction.Player1 ? "▲" : "◆";
+            // Clear Owner Tag (P1, P2 (AI), P2, or P1-A/P2-A in 2v2)
+            string ownerTag = unit.Owner == Faction.Player1
+                ? (GameSessionConfig.Mode == GameMode.Campaign2v2 ? "P1-A" : "P1")
+                : (GameSessionConfig.Mode == GameMode.SinglePlayerAI ? "P2 (AI)" : (GameSessionConfig.Mode == GameMode.Campaign2v2 ? "P2-A" : "P2"));
+            Color ownerColor = unit.Owner == Faction.Player1 ? new Color(1f, 0.86f, 0.35f) : new Color(0.55f, 0.92f, 1f);
+            var ownerBadge = CreateWorldLabel("OwnerBadge", discRoot.transform, new Vector3(-0.34f, 0.44f, -0.02f), 1.85f, ownerColor);
+            ownerBadge.text = ownerTag;
 
             // Short Unit Code / Name badge
             _labelText = CreateWorldLabel("UnitBadge", discRoot.transform, new Vector3(0f, -0.44f, -0.02f), 2.1f, Color.white);

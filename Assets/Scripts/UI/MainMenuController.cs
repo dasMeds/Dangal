@@ -70,10 +70,18 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            var panel = UITheme.CreatePanel("MenuPanel", canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0.1f), new Vector2(0.36f, 0.9f), Vector2.zero, Vector2.zero);
+            // Left navigation floats cleanly over the live 3D diorama (no opaque box behind buttons)
+            var panel = new GameObject("MenuPanel");
+            panel.transform.SetParent(canvas.transform, false);
+            var prt = panel.AddComponent<RectTransform>();
+            prt.anchorMin = new Vector2(0.04f, 0.08f);
+            prt.anchorMax = new Vector2(0.35f, 0.92f);
+            prt.offsetMin = prt.offsetMax = Vector2.zero;
+
             var title = UITheme.CreateText("Logo", panel.transform,
                 "<color=#E0A840><b>DANGAL</b></color>\n<size=18>POR FUEGO Y DISKARTE</size>\n<size=12><color=#C0B090>LIKHA STUDIO • 2.5D Tactical Tabletop</color></size>",
-                40, UITheme.TextLight, TextAlignmentOptions.Center);
+                44, UITheme.TextLight, TextAlignmentOptions.Center);
+            if (UITheme.DisplayFont != null) title.font = UITheme.DisplayFont;
             title.rectTransform.anchorMin = new Vector2(0, 0.74f);
             title.rectTransform.anchorMax = new Vector2(1, 0.98f);
 
@@ -193,9 +201,10 @@ namespace Dangal.UI
             fRt.offsetMin = Vector2.zero;
             fRt.offsetMax = Vector2.zero;
             var fImg = feedGo.AddComponent<Image>();
-            fImg.color = new Color(0.03f, 0.03f, 0.04f, 0.58f);
+            fImg.color = new Color(0.10f, 0.12f, 0.14f, 0.88f);
             var fOut = feedGo.AddComponent<Outline>();
-            fOut.effectColor = new Color(0.86f, 0.67f, 0.28f, 0.28f);
+            fOut.effectColor = UITheme.AccentGold;
+            fOut.effectDistance = new Vector2(1.4f, -1.4f);
 
             var vlg = feedGo.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(10, 10, 10, 10);

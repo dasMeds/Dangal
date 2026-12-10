@@ -115,6 +115,7 @@ namespace Dangal.UI
         {
             var badge = CreatePixelPanel(name, parent, PlaqueDark, GoldTrim, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var tmp = CreatePixelText("Txt", badge.transform, initialText, fontSize, TextLight, TextAlignmentOptions.Center);
+            if (UITheme.UiBoldFont != null) tmp.font = UITheme.UiBoldFont;
             tmp.rectTransform.offsetMin = new Vector2(6, 2);
             tmp.rectTransform.offsetMax = new Vector2(-6, -2);
             return tmp;
@@ -132,6 +133,7 @@ namespace Dangal.UI
             btn.colors = colors;
 
             var txt = CreatePixelText("Label", go.transform, label, fontSize, TextLight, TextAlignmentOptions.Center);
+            if (UITheme.UiBoldFont != null) txt.font = UITheme.UiBoldFont;
             txt.fontStyle = FontStyles.Bold;
             return btn;
         }
@@ -147,6 +149,7 @@ namespace Dangal.UI
             rt.offsetMax = new Vector2(-8, -6);
 
             var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (UITheme.BodyFont != null) tmp.font = UITheme.BodyFont;
             tmp.text = text;
             tmp.fontSize = fontSize;
             tmp.color = color;

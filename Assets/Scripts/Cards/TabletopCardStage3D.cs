@@ -33,13 +33,13 @@ namespace Dangal.Cards
 
             float tableX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
 
-            // Only the 3D-Stacked Used Diskarte Pile and Active Weather Card on the tabletop mat
-            _discardBase = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.38f, -1.35f), new Color(0.22f, 0.20f, 0.18f));
-            _discardBase.localScale = new Vector3(1.55f, 0.08f, 2.15f);
+            // Only the 3D-Stacked Used Diskarte Pile and Active Weather Card on the elevated tabletop mat (top at y=-0.21)
+            _discardBase = Create3DCardStack("TableDiscardPile", new Vector3(-tableX, -0.18f, -1.35f), new Color(0.22f, 0.20f, 0.18f));
+            _discardBase.localScale = new Vector3(1.55f, 0.06f, 2.15f);
             _discardTopRenderer = CreateCardFaceQuad("DiscardFace", _discardBase, null);
 
-            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.32f, 1.35f), new Color(0.20f, 0.22f, 0.24f));
-            weatherBase.localScale = new Vector3(1.55f, 0.10f, 2.15f);
+            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.17f, 1.35f), new Color(0.20f, 0.22f, 0.24f));
+            weatherBase.localScale = new Vector3(1.55f, 0.08f, 2.15f);
             _weatherCardRenderer = CreateCardFaceQuad("WeatherFace", weatherBase, null);
         }
 
@@ -85,7 +85,7 @@ namespace Dangal.Cards
                     slab.transform.SetParent(transform, false);
                     slab.transform.localScale = new Vector3(1.55f, 0.03f, 2.15f);
                     float yaw = ((i * 19) % 11) - 5f;
-                    slab.transform.position = new Vector3(basePos.x, -0.28f + i * 0.032f, basePos.z);
+                    slab.transform.position = new Vector3(basePos.x, -0.14f + i * 0.032f, basePos.z);
                     slab.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                     slab.GetComponent<MeshRenderer>().sharedMaterial = _cardBackMat;
                     if (cardDef != null && cardDef.ArtworkSprite != null)

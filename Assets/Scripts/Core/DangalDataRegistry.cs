@@ -214,18 +214,23 @@ namespace Dangal.Core
 
         private static Sprite CreateCircleSprite(int size, Color fill)
         {
+            // Flat-top hexagon cutout matching the troop token artwork silhouette
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            float r = size * 0.48f;
+            float r = size * 0.485f;
             Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
 
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float d = Vector2.Distance(new Vector2(x, y), center);
-                    if (d <= r)
+                    float nx = Mathf.Abs(x - center.x) / r;
+                    float ny = Mathf.Abs(y - center.y) / r;
+                    float d1 = 0.866025f - ny;
+                    float d2 = (1.73205f - (ny + 1.73205f * nx)) * 0.5f;
+                    float distIn = Mathf.Min(d1, d2) * r;
+                    if (distIn >= 0f)
                     {
-                        float edge = Mathf.Clamp01((r - d) * 1.5f);
+                        float edge = Mathf.Clamp01(distIn * 1.4f);
                         tex.SetPixel(x, y, new Color(fill.r, fill.g, fill.b, edge));
                     }
                     else

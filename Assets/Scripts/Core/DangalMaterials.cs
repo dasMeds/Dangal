@@ -96,5 +96,40 @@ namespace Dangal.Core
             }
             return mat;
         }
+
+        public static Material CreateOrthoWater(bool isRiver)
+        {
+            var template = Resources.Load<Material>("Materials/Dangal_OrthoWater");
+            Material mat;
+            if (template != null)
+            {
+                mat = new Material(template);
+            }
+            else
+            {
+                var sh = Shader.Find("Dangal/OrthoWater");
+                mat = sh != null ? new Material(sh) : CreateLitTextured(new Color(0.14f, 0.50f, 0.70f), DangalTextures.GetWaterRippleTexture(), 0.45f);
+            }
+
+            if (isRiver)
+            {
+                if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.18f, 0.58f, 0.78f, 1f));
+                if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.09f, 0.40f, 0.62f, 1f));
+                if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 1.1f);
+                if (mat.HasProperty("_WaveAmp")) mat.SetFloat("_WaveAmp", 0.008f);
+                if (mat.HasProperty("_RippleScale")) mat.SetFloat("_RippleScale", 2.8f);
+                if (mat.HasProperty("_FoamAmount")) mat.SetFloat("_FoamAmount", 0.14f);
+            }
+            else
+            {
+                if (mat.HasProperty("_ShallowColor")) mat.SetColor("_ShallowColor", new Color(0.14f, 0.52f, 0.72f, 1f));
+                if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", new Color(0.06f, 0.30f, 0.50f, 1f));
+                if (mat.HasProperty("_WaveSpeed")) mat.SetFloat("_WaveSpeed", 1.3f);
+                if (mat.HasProperty("_WaveAmp")) mat.SetFloat("_WaveAmp", 0.018f);
+                if (mat.HasProperty("_RippleScale")) mat.SetFloat("_RippleScale", 1.4f);
+                if (mat.HasProperty("_FoamAmount")) mat.SetFloat("_FoamAmount", 0.18f);
+            }
+            return mat;
+        }
     }
 }

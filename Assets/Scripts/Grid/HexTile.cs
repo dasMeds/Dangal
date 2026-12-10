@@ -140,11 +140,12 @@ namespace Dangal.Grid
                 var mr = _waterPlane.GetComponent<MeshRenderer>();
                 if (mr != null && mr.sharedMaterial != null)
                 {
-                    Color wc = weather == WeatherType.Bagyo
-                        ? new Color(0.12f, 0.34f, 0.48f)
-                        : new Color(0.16f, 0.46f, 0.62f);
-                    mr.sharedMaterial.color = wc;
-                    if (mr.sharedMaterial.HasProperty("_BaseColor")) mr.sharedMaterial.SetColor("_BaseColor", wc);
+                    var m = mr.sharedMaterial;
+                    if (m.HasProperty("_WaveSpeed")) m.SetFloat("_WaveSpeed", weather == WeatherType.Bagyo ? 2.8f : (weather == WeatherType.Habagat ? 1.9f : 1.0f));
+                    if (m.HasProperty("_WaveAmp")) m.SetFloat("_WaveAmp", weather == WeatherType.Bagyo ? 0.022f : (weather == WeatherType.Habagat ? 0.014f : 0.007f));
+                    if (m.HasProperty("_FoamAmount")) m.SetFloat("_FoamAmount", weather == WeatherType.Bagyo ? 0.30f : (weather == WeatherType.Habagat ? 0.22f : 0.14f));
+                    if (m.HasProperty("_ShallowColor"))
+                        m.SetColor("_ShallowColor", weather == WeatherType.Bagyo ? new Color(0.14f, 0.44f, 0.62f, 1f) : new Color(0.18f, 0.58f, 0.78f, 1f));
                 }
             }
         }
@@ -426,42 +427,14 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Ilog:
-                    // Hexagonal River Water using Simple Water Shader tuned for calm, serene, natural river water
+                    // Hexagonal River Water using orthographic-safe Dangal/OrthoWater shader
                     _waterPlane = new GameObject("RiverWater");
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.025f, 0);
                     var rFilter = _waterPlane.AddComponent<MeshFilter>();
                     rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 0.99f);
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
-                    Material wMat;
-                    if (cat != null && cat.SimpleWaterMat != null)
-                    {
-                        wMat = new Material(cat.SimpleWaterMat);
-                        if (wMat.HasProperty("_WavesSpeed")) wMat.SetFloat("_WavesSpeed", 9f);
-                        if (wMat.HasProperty("_WaveIntensity")) wMat.SetFloat("_WaveIntensity", 0.005f);
-                        if (wMat.HasProperty("_Scale")) wMat.SetFloat("_Scale", 14f);
-                        if (wMat.HasProperty("_Transparency")) wMat.SetFloat("_Transparency", 0.22f);
-                        if (wMat.HasProperty("_Emission")) wMat.SetFloat("_Emission", 0.015f);
-                        if (wMat.HasProperty("_FoamAmount")) wMat.SetFloat("_FoamAmount", 0.03f);
-                        if (wMat.HasProperty("_WaterFoamAmount")) wMat.SetFloat("_WaterFoamAmount", 0.03f);
-                        if (wMat.HasProperty("_ShoreFoamAmount")) wMat.SetFloat("_ShoreFoamAmount", 0.04f);
-                        if (wMat.HasProperty("_FoamSpeed")) wMat.SetFloat("_FoamSpeed", 0.002f);
-                        if (wMat.HasProperty("_WaterFoamSpeed")) wMat.SetFloat("_WaterFoamSpeed", 0.003f);
-                        // Harmonious consistent river blue-teal across all hex angles/depths
-                        if (wMat.HasProperty("_WaterBrightColor")) wMat.SetColor("_WaterBrightColor", new Color(0.16f, 0.54f, 0.74f, 0.96f));
-                        if (wMat.HasProperty("_WaterNearColor")) wMat.SetColor("_WaterNearColor", new Color(0.15f, 0.50f, 0.70f, 0.96f));
-                        if (wMat.HasProperty("_WaterDarkColor")) wMat.SetColor("_WaterDarkColor", new Color(0.11f, 0.42f, 0.62f, 0.98f));
-                        if (wMat.HasProperty("_WaterDeepColor")) wMat.SetColor("_WaterDeepColor", new Color(0.09f, 0.36f, 0.56f, 0.98f));
-                    }
-                    else
-                    {
-                        wMat = DangalMaterials.CreateLitTextured(
-                            new Color(0.18f, 0.50f, 0.70f),
-                            DangalTextures.GetWaterRippleTexture(),
-                            0.42f,
-                            new Vector2(1.5f, 1.5f));
-                    }
-                    rMr.sharedMaterial = wMat;
+                    rMr.sharedMaterial = DangalMaterials.CreateOrthoWater(isRiver: true);
 
                     for (int s = 0; s < 2; s++)
                     {
@@ -509,10 +482,27 @@ namespace Dangal.Grid
             }
             _bridgeObj.SetActive(HasBridge);
 
-            // Trap visual (hidden unless owner)
-            _trapObj = CreatePropSphere("BalatikTrap", new Vector3(0.22f, 0.08f, 0.22f),
-                new Color(0.85f, 0.25f, 0.15f), shader);
-            _trapObj.transform.localPosition = new Vector3(0.35f, SurfaceHeight + 0.04f, 0.35f);
+            // Custom 3D Filipino Balatik spring-spear trap model (hidden unless owner)
+            _trapObj = new GameObject("BalatikTrap");
+            _trapObj.transform.SetParent(_propsRoot.transform, false);
+            _trapObj.transform.localPosition = new Vector3(0.32f, SurfaceHeight, 0.32f);
+            var stakeL = CreatePropCube("TrapStakeL", new Vector3(0.035f, 0.22f, 0.035f),
+                new Color(0.46f, 0.32f, 0.16f), shader, _trapObj.transform, DangalTextures.GetWoodGrainTexture());
+            stakeL.transform.localPosition = new Vector3(-0.06f, 0.09f, 0f);
+            stakeL.transform.localRotation = Quaternion.Euler(0, 0, -24f);
+            var stakeR = CreatePropCube("TrapStakeR", new Vector3(0.035f, 0.22f, 0.035f),
+                new Color(0.46f, 0.32f, 0.16f), shader, _trapObj.transform, DangalTextures.GetWoodGrainTexture());
+            stakeR.transform.localPosition = new Vector3(0.06f, 0.09f, 0f);
+            stakeR.transform.localRotation = Quaternion.Euler(0, 0, 24f);
+            var bowArc = CreatePropCube("TrapBow", new Vector3(0.28f, 0.025f, 0.025f),
+                new Color(0.56f, 0.42f, 0.20f), shader, _trapObj.transform, DangalTextures.GetWoodGrainTexture());
+            bowArc.transform.localPosition = new Vector3(0f, 0.12f, -0.05f);
+            var spear = CreatePropCube("TrapSpear", new Vector3(0.03f, 0.03f, 0.34f),
+                new Color(0.68f, 0.56f, 0.28f), shader, _trapObj.transform, DangalTextures.GetWoodGrainTexture());
+            spear.transform.localPosition = new Vector3(0f, 0.13f, 0.04f);
+            var tip = CreatePropCube("TrapSpearTip", new Vector3(0.045f, 0.045f, 0.08f),
+                new Color(0.86f, 0.24f, 0.16f), shader, _trapObj.transform);
+            tip.transform.localPosition = new Vector3(0f, 0.13f, 0.22f);
             _trapObj.SetActive(false);
         }
 

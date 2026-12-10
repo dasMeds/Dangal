@@ -131,13 +131,13 @@ namespace Dangal.UI
             {
                 var s1 = p1?.IsSignatureCard == true ? p1.CommanderSignature?.ArtworkSprite : p1?.DiskarteCard?.ArtworkSprite;
                 _p1RevealImg.sprite = s1;
-                _p1RevealImg.color = s1 != null ? Color.white : UITheme.PanelDark;
+                _p1RevealImg.color = s1 != null ? Color.white : new Color(0.18f, 0.13f, 0.10f, 0.92f);
             }
             if (_p2RevealImg != null)
             {
                 var s2 = p2?.IsSignatureCard == true ? p2.CommanderSignature?.ArtworkSprite : p2?.DiskarteCard?.ArtworkSprite;
                 _p2RevealImg.sprite = s2;
-                _p2RevealImg.color = s2 != null ? Color.white : UITheme.PanelDark;
+                _p2RevealImg.color = s2 != null ? Color.white : new Color(0.18f, 0.13f, 0.10f, 0.92f);
             }
             if (_revealInfoText != null)
             {

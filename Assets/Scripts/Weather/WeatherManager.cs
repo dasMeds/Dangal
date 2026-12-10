@@ -39,7 +39,7 @@ namespace Dangal.Weather
             _grid = grid;
             RefillAndShuffle();
             SetupParticleSystems();
-            _nextWeatherChangeRound = 1;
+            _nextWeatherChangeRound = 11; // Clear skies for at least 10 rounds from match start
 
             // Start clear before Round 1 draw
             var clear = _allWeather.Find(w => w.Type == WeatherType.Maaliwalas) ?? _allWeather[0];
@@ -83,8 +83,8 @@ namespace Dangal.Weather
 
         public WeatherCardDefinition DrawWeatherForRound(int round)
         {
-            // Weather changes only after a random interval of at least 8 rounds
-            if (round > 1 && round < _nextWeatherChangeRound)
+            // Keep Maaliwalas clear for Rounds 1-10, then minimum 8 rounds between subsequent changes
+            if (round < _nextWeatherChangeRound)
                 return CurrentWeather;
 
             if (_deck.Count == 0)
@@ -92,7 +92,13 @@ namespace Dangal.Weather
 
             var drawn = _deck[0];
             _deck.RemoveAt(0);
-            _nextWeatherChangeRound = round + Random.Range(8, 13);
+            if (drawn.Type == CurrentWeatherType && _deck.Count > 0)
+            {
+                _deck.Add(drawn);
+                drawn = _deck[0];
+                _deck.RemoveAt(0);
+            }
+            _nextWeatherChangeRound = round + Random.Range(8, 12);
             ApplyWeatherVisuals(drawn);
             return drawn;
         }
@@ -137,7 +143,7 @@ namespace Dangal.Weather
                     RenderSettings.fogDensity = 0.012f;
                     if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(82f, 15f, 12f);
                     SetParticles(rain: true, dust: false, heat: false, fog: true, splash: true, wind: true, sunbeam: false,
-                        rainRate: 210f, dustRate: 0f, heatRate: 0f, fogRate: 12f, windRate: 22f, sunRate: 0f);
+                        rainRate: 380f, dustRate: 0f, heatRate: 0f, fogRate: 14f, windRate: 34f, sunRate: 0f);
                     break;
 
                 case WeatherType.MatindingInit:
@@ -203,6 +209,7 @@ namespace Dangal.Weather
         {
             var softMat = CreateParticleMaterial(null);
             var rainMat = CreateParticleMaterial(DangalTextures.GetRainStreakTexture());
+            var splashMat = CreateParticleMaterial(DangalTextures.GetRainSplashRingTexture());
             var fogMat = CreateParticleMaterial(DangalTextures.GetFogWispyTexture());
             var sunMat = CreateParticleMaterial(DangalTextures.GetSunbeamDustTexture());
 
@@ -236,16 +243,16 @@ namespace Dangal.Weather
                 spGo.transform.position = new Vector3(0f, 0.25f, 0f);
                 _rainSplashParticles = spGo.AddComponent<ParticleSystem>();
                 var main = _rainSplashParticles.main;
-                main.startLifetime = 0.35f;
-                main.startSpeed = 0.1f;
-                main.startSize = 0.28f;
-                main.startColor = new Color(0.75f, 0.88f, 1f, 0.45f);
+                main.startLifetime = 0.42f;
+                main.startSpeed = 0.08f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
+                main.startColor = new Color(0.84f, 0.94f, 1f, 0.72f);
                 var shape = _rainSplashParticles.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(40f, 0.1f, 40f);
+                shape.scale = new Vector3(44f, 0.25f, 44f);
                 var psr = spGo.GetComponent<ParticleSystemRenderer>();
                 psr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-                psr.sharedMaterial = softMat;
+                psr.sharedMaterial = splashMat;
                 _rainSplashParticles.Stop();
             }
 

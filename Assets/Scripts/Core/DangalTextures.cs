@@ -284,6 +284,32 @@ namespace Dangal.Core
             return tex;
         }
 
+        public static Texture2D GetRainSplashRingTexture()
+        {
+            const string key = "WeatherRainSplashRing";
+            if (_cache.TryGetValue(key, out var tex) && tex != null) return tex;
+
+            const int sz = 64;
+            tex = CreateTex(sz, sz, FilterMode.Bilinear, TextureWrapMode.Clamp);
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = Mathf.Exp(-Mathf.Pow((d - 0.68f) / 0.14f, 2f));
+                    float centerDrop = Mathf.Exp(-Mathf.Pow(d / 0.18f, 2f)) * 0.85f;
+                    float a = Mathf.Clamp01(ring + centerDrop);
+                    tex.SetPixel(x, y, new Color(0.88f, 0.96f, 1f, a));
+                }
+            }
+            tex.Apply();
+            _cache[key] = tex;
+            return tex;
+        }
+
         public static Texture2D GetFogWispyTexture()
         {
             const string key = "WeatherFogWispy";

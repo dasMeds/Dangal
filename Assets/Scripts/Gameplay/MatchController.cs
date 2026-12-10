@@ -1165,6 +1165,11 @@ namespace Dangal.Gameplay
 
             if (sel.DiskarteCard == null) return;
 
+            var cardVfx = GetComponent<CardPlayVfx>() ?? gameObject.AddComponent<CardPlayVfx>();
+            var anchorUnit = Units.GetCommandUnit(faction);
+            Vector3 vfxPos = anchorUnit != null ? Grid.GetTile(anchorUnit.Coord).GetUnitAnchorPosition() : Vector3.zero;
+            cardVfx.PlayCardEffect(vfxPos, sel.DiskarteCard.Type);
+
             switch (sel.DiskarteCard.Type)
             {
                 case DiskarteType.Ambush:

@@ -17,6 +17,15 @@ namespace Dangal.UI
         public static readonly Color TextLight = new Color(0.94f, 0.90f, 0.81f, 1f);
         public static readonly Color TextDark = new Color(0.13f, 0.11f, 0.09f, 1f);
 
+        private static TMP_FontAsset _displayFont;
+        private static TMP_FontAsset _bodyFont;
+        private static TMP_FontAsset _uiBoldFont;
+
+        // 3 cohesive readable fonts max: Oswald Bold (Display/Title), LiberationSans (Body), Roboto-Bold (Buttons/Stats)
+        public static TMP_FontAsset DisplayFont => _displayFont ??= Resources.Load<TMP_FontAsset>("Fonts & Materials/Oswald Bold SDF") ?? BodyFont;
+        public static TMP_FontAsset BodyFont => _bodyFont ??= Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        public static TMP_FontAsset UiBoldFont => _uiBoldFont ??= Resources.Load<TMP_FontAsset>("Fonts & Materials/Roboto-Bold SDF") ?? BodyFont;
+
         public static GameObject CreatePanel(string name, Transform parent, Color bgColor, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
             var go = new GameObject(name);
@@ -46,6 +55,7 @@ namespace Dangal.UI
             rt.offsetMax = new Vector2(-8, -4);
 
             var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (BodyFont != null) tmp.font = BodyFont;
             tmp.text = text;
             tmp.fontSize = fontSize;
             tmp.color = color;
@@ -74,6 +84,7 @@ namespace Dangal.UI
             btn.colors = colors;
 
             var txt = CreateText("Label", go.transform, label, fontSize, TextLight, TextAlignmentOptions.Center);
+            if (UiBoldFont != null) txt.font = UiBoldFont;
             txt.fontStyle = FontStyles.Bold;
             return btn;
         }

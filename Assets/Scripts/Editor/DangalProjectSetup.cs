@@ -165,6 +165,13 @@ namespace Dangal.Editor
                 AssetDatabase.CreateAsset(new Material(unlitShader), unlitPath);
             }
 
+            string waterPath = "Assets/Resources/Materials/Dangal_OrthoWater.mat";
+            var orthoWaterShader = Shader.Find("Dangal/OrthoWater");
+            if (orthoWaterShader != null && AssetDatabase.LoadAssetAtPath<Material>(waterPath) == null)
+            {
+                AssetDatabase.CreateAsset(new Material(orthoWaterShader), waterPath);
+            }
+
             PopulateEnvironmentCatalog();
         }
 

@@ -9,11 +9,44 @@ namespace Dangal.UI
     public class CommanderSelectionController : MonoBehaviour
     {
         private TextMeshProUGUI _summaryText;
+        private Transform _camRig;
 
         private void Start()
         {
             DangalDataRegistry.EnsureInitialized();
+
+            // Retain live 3D battlefield diorama background
+            var gridGo = new GameObject("CmdDioramaGrid");
+            var grid = gridGo.AddComponent<Dangal.Grid.GridManager>();
+            grid.GenerateMap(MapMode.Skirmish37, 1898);
+
+            var camGo = new GameObject("CmdCameraRig");
+            _camRig = camGo.transform;
+            _camRig.rotation = Quaternion.Euler(32f, 35f, 0f);
+            var cam = UnityEngine.Camera.main;
+            if (cam == null)
+            {
+                cam = new GameObject("Main Camera").AddComponent<UnityEngine.Camera>();
+                cam.tag = "MainCamera";
+                cam.gameObject.AddComponent<AudioListener>();
+            }
+            cam.transform.SetParent(_camRig, false);
+            cam.transform.localPosition = new Vector3(0, 0, -14f);
+            cam.transform.localRotation = Quaternion.identity;
+            cam.orthographic = true;
+            cam.orthographicSize = 5.4f;
+
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
+            RenderSettings.fogDensity = 0.02f;
+
             BuildUI();
+        }
+
+        private void Update()
+        {
+            if (_camRig != null)
+                _camRig.Rotate(Vector3.up, 3.5f * Time.deltaTime, Space.World);
         }
 
         private void BuildUI()
@@ -33,8 +66,9 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            UITheme.CreatePanel("BG", canvas.transform, new Color(0.10f, 0.08f, 0.07f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var header = UITheme.CreateText("Header", canvas.transform, "<color=#E0A840><b>COMMANDER & BATTLEFIELD SETUP</b></color>", 30, UITheme.TextLight, TextAlignmentOptions.Center);
+            // Keep live 3D background visible (no opaque menu backdrop)
+            var header = UITheme.CreateText("Header", canvas.transform, "<color=#E0A840><b>COMMANDER & BATTLEFIELD SETUP</b></color>", 32, UITheme.TextLight, TextAlignmentOptions.Center);
+            if (UITheme.DisplayFont != null) header.font = UITheme.DisplayFont;
             header.rectTransform.anchorMin = new Vector2(0, 0.88f);
             header.rectTransform.anchorMax = new Vector2(1, 0.98f);
 
