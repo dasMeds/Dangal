@@ -20,6 +20,8 @@ namespace Dangal.Units
         private TextMeshPro _hpText;
         private TextMeshPro _attritionText;
         private TextMeshPro _labelText;
+        private TextMeshPro _ownerBadge;
+        private bool _hideHudLabels;
 
         private Vector3 _targetWorldPos;
         private bool _isSelected;
@@ -36,9 +38,16 @@ namespace Dangal.Units
             // For Kampamento structures, float cleanly above the 3D stronghold so there is zero clipping
             var discRoot = new GameObject("TokenDisc");
             discRoot.transform.SetParent(transform, false);
-            discRoot.transform.localPosition = unit.IsStructure ? new Vector3(0f, 0.92f, 0f) : new Vector3(0f, 0.18f, 0f);
+            bool isCommander = unit.Definition.Type == UnitType.CommandUnit;
+            discRoot.transform.localPosition = unit.IsStructure
+                ? new Vector3(0f, 0.92f, 0f)
+                : (isCommander ? new Vector3(0f, 0.78f, 0f) : new Vector3(0f, 0.18f, 0f));
             discRoot.transform.localRotation = Quaternion.Euler(48f, 45f, 0f);
             if (unit.IsStructure) discRoot.transform.localScale = Vector3.one * 0.68f;
+            else if (isCommander) discRoot.transform.localScale = Vector3.one * 0.60f;
+
+            if (isCommander)
+                BuildCommander3DModel(unit.Owner);
 
             // Selection ring
             // Hexagonal selection outline (matches flat-top hex troop cutout)
@@ -82,8 +91,8 @@ namespace Dangal.Units
                 ? (GameSessionConfig.Mode == GameMode.Campaign2v2 ? "P1-A" : "P1")
                 : (GameSessionConfig.Mode == GameMode.SinglePlayerAI ? "P2 (AI)" : (GameSessionConfig.Mode == GameMode.Campaign2v2 ? "P2-A" : "P2"));
             Color ownerColor = unit.Owner == Faction.Player1 ? new Color(1f, 0.86f, 0.35f) : new Color(0.55f, 0.92f, 1f);
-            var ownerBadge = CreateWorldLabel("OwnerBadge", discRoot.transform, new Vector3(-0.34f, 0.44f, -0.02f), 1.85f, ownerColor);
-            ownerBadge.text = ownerTag;
+            _ownerBadge = CreateWorldLabel("OwnerBadge", discRoot.transform, new Vector3(-0.34f, 0.44f, -0.02f), 1.85f, ownerColor);
+            _ownerBadge.text = ownerTag;
 
             // Short Unit Code / Name badge
             _labelText = CreateWorldLabel("UnitBadge", discRoot.transform, new Vector3(0f, -0.44f, -0.02f), 2.1f, Color.white);
@@ -95,6 +104,74 @@ namespace Dangal.Units
             _attritionText = CreateWorldLabel("AttritionBadge", discRoot.transform, new Vector3(-0.36f, 0.36f, -0.02f), 2.3f, new Color(1f, 0.45f, 0.25f));
 
             RefreshVisuals();
+        }
+
+        public void SetShowHudLabels(bool show)
+        {
+            _hideHudLabels = !show;
+            if (_ownerBadge != null) _ownerBadge.gameObject.SetActive(show);
+            if (_labelText != null) _labelText.gameObject.SetActive(show);
+            if (_hpText != null) _hpText.gameObject.SetActive(show);
+            if (_attritionText != null) _attritionText.gameObject.SetActive(show && Unit != null && Unit.AttritionTokens > 0);
+        }
+
+        private void BuildCommander3DModel(Faction owner)
+        {
+            var shader = DangalMaterials.GetLitTemplate().shader;
+            var root = new GameObject("CommanderMiniature3D");
+            root.transform.SetParent(transform, false);
+            root.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+
+            Color factionCol = owner == Faction.Player1 ? new Color(0.82f, 0.16f, 0.16f) : new Color(0.16f, 0.38f, 0.74f);
+            Color gold = new Color(0.92f, 0.74f, 0.24f);
+            Color horseCol = owner == Faction.Player1 ? new Color(0.42f, 0.24f, 0.14f) : new Color(0.20f, 0.20f, 0.22f);
+            Color uniform = owner == Faction.Player1 ? new Color(0.86f, 0.82f, 0.72f) : new Color(0.24f, 0.34f, 0.48f);
+
+            // Gold-rimmed Command Pedestal
+            var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(plinth.GetComponent<Collider>());
+            plinth.transform.SetParent(root.transform, false);
+            plinth.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            plinth.transform.localScale = new Vector3(0.56f, 0.03f, 0.56f);
+            plinth.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(gold);
+
+            var innerPlinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(innerPlinth.GetComponent<Collider>());
+            innerPlinth.transform.SetParent(root.transform, false);
+            innerPlinth.transform.localPosition = new Vector3(0f, 0.048f, 0f);
+            innerPlinth.transform.localScale = new Vector3(0.48f, 0.02f, 0.48f);
+            innerPlinth.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(factionCol);
+
+            // Warhorse body, neck, head, legs
+            SpawnPart(root.transform, "HorseBody", new Vector3(0.18f, 0.16f, 0.36f), new Vector3(0f, 0.21f, 0f), Quaternion.identity, horseCol, shader);
+            SpawnPart(root.transform, "HorseNeck", new Vector3(0.11f, 0.18f, 0.12f), new Vector3(0f, 0.31f, 0.16f), Quaternion.Euler(26f, 0f, 0f), horseCol, shader);
+            SpawnPart(root.transform, "HorseHead", new Vector3(0.09f, 0.09f, 0.16f), new Vector3(0f, 0.38f, 0.24f), Quaternion.Euler(18f, 0f, 0f), horseCol, shader);
+            for (int lx = -1; lx <= 1; lx += 2)
+                for (int lz = -1; lz <= 1; lz += 2)
+                    SpawnPart(root.transform, "HorseLeg", new Vector3(0.045f, 0.15f, 0.045f), new Vector3(lx * 0.06f, 0.11f, lz * 0.12f), Quaternion.identity, horseCol, shader);
+
+            // Officer Rider (Torso, Hat, Raised Saber)
+            SpawnPart(root.transform, "RiderTorso", new Vector3(0.14f, 0.19f, 0.12f), new Vector3(0f, 0.37f, -0.01f), Quaternion.identity, uniform, shader);
+            SpawnPart(root.transform, "RiderSash", new Vector3(0.15f, 0.06f, 0.13f), new Vector3(0f, 0.36f, -0.01f), Quaternion.Euler(0f, 0f, 12f), factionCol, shader);
+            SpawnPart(root.transform, "RiderHead", new Vector3(0.10f, 0.10f, 0.10f), new Vector3(0f, 0.50f, -0.01f), Quaternion.identity, new Color(0.84f, 0.68f, 0.54f), shader);
+            SpawnPart(root.transform, "RiderHat", new Vector3(0.18f, 0.05f, 0.18f), new Vector3(0f, 0.56f, -0.01f), Quaternion.identity, gold, shader);
+            SpawnPart(root.transform, "RiderSaber", new Vector3(0.025f, 0.24f, 0.025f), new Vector3(0.11f, 0.49f, 0.06f), Quaternion.Euler(22f, 0f, -18f), new Color(0.88f, 0.90f, 0.94f), shader);
+
+            // Command Standard Flagpole behind rider
+            SpawnPart(root.transform, "CmdPole", new Vector3(0.025f, 0.56f, 0.025f), new Vector3(-0.14f, 0.34f, -0.14f), Quaternion.identity, gold, shader);
+            SpawnPart(root.transform, "CmdPennant", new Vector3(0.02f, 0.13f, 0.22f), new Vector3(-0.14f, 0.54f, -0.25f), Quaternion.identity, factionCol, shader);
+        }
+
+        private static void SpawnPart(Transform parent, string name, Vector3 scale, Vector3 pos, Quaternion rot, Color col, Shader shader)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = scale;
+            go.transform.localPosition = pos;
+            go.transform.localRotation = rot;
+            go.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitInstance(col);
         }
 
         public void SetSelected(bool selected)

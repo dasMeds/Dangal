@@ -254,7 +254,7 @@ namespace Dangal.UI
             }
         }
 
-        private static Sprite GetTerrainIconSprite(TerrainType t)
+        public static Sprite GetTerrainIconSprite(TerrainType t)
         {
             if (_terrainIcons.TryGetValue(t, out var cached) && cached != null)
                 return cached;

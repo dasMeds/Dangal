@@ -280,7 +280,7 @@ namespace Dangal.UI
                 p2Units.Add((v2, p2Types[i], t2));
             }
 
-            yield return new WaitForSeconds(1.0f);
+            yield return new WaitForSeconds(2.0f);
 
             int step = 0;
             while (this != null && gameObject.activeInHierarchy)
@@ -302,7 +302,7 @@ namespace Dangal.UI
                         var dest = landTiles[Random.Range(0, landTiles.Count)];
                         Vector3 destPos = dest.transform.position + Vector3.up * 0.25f;
                         actor.view.MoveToPosition(destPos, dest.Terrain);
-                        yield return new WaitForSeconds(0.95f);
+                        yield return new WaitForSeconds(1.85f);
                     }
 
                     Vector3 from = actor.view.transform.position + Vector3.up * 0.25f;
@@ -320,7 +320,7 @@ namespace Dangal.UI
                 }
 
                 step++;
-                yield return new WaitForSeconds(1.8f);
+                yield return new WaitForSeconds(3.6f);
             }
         }
 
@@ -331,6 +331,7 @@ namespace Dangal.UI
             var view = go.AddComponent<UnitTokenView>();
             var sprite = DangalDataRegistry.GetTeamUnitSprite(def.Type, owner) ?? def.TokenSprite;
             view.Initialize(new UnitInstance(id, def, owner, tile.Coord), sprite, DangalDataRegistry.CircleTokenSprite, go.transform.position);
+            view.SetShowHudLabels(false);
             return view;
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Core;
 
@@ -56,6 +57,9 @@ namespace Dangal.Grid
         private GameObject _propsRoot;
         private GameObject _baryoFlagObj;
         private MeshRenderer _baryoFlagRenderer;
+        private readonly List<MeshRenderer> _baryoFlagRenderers = new List<MeshRenderer>();
+        private readonly List<Transform> _flagSegments = new List<Transform>();
+        private readonly List<Transform> _hqFlagSegments = new List<Transform>();
         private GameObject _trenchObj;
         private GameObject _bridgeObj;
         private GameObject _trapObj;
@@ -234,8 +238,11 @@ namespace Dangal.Grid
             {
                 _flagBounceTimer -= Time.deltaTime;
                 float s = 1f + Mathf.Sin(Mathf.Clamp01(_flagBounceTimer / 0.45f) * Mathf.PI) * 0.45f;
-                _baryoFlagObj.transform.localScale = new Vector3(0.24f * s, 0.15f * s, 0.03f);
+                _baryoFlagObj.transform.localScale = new Vector3(s, s, s);
             }
+
+            AnimateFlagSegments(_flagSegments);
+            AnimateFlagSegments(_hqFlagSegments);
 
             if (_swayingProps.Count > 0 && !GameSessionConfig.ReduceMotion)
             {
@@ -281,6 +288,9 @@ namespace Dangal.Grid
 
             _waterPlane = null;
             _baryoFlagObj = null;
+            _baryoFlagRenderers.Clear();
+            _flagSegments.Clear();
+            _hqFlagSegments.Clear();
 
             float height = Terrain switch
             {
@@ -302,7 +312,7 @@ namespace Dangal.Grid
                 TerrainType.Kapatagan => new Color(0.50f, 0.68f, 0.32f),
                 TerrainType.Burol => new Color(0.46f, 0.54f, 0.34f),     // Distinct grassy-olive highland hill
                 TerrainType.Kasukalan => new Color(0.20f, 0.42f, 0.22f),
-                TerrainType.Ilog => new Color(0.22f, 0.38f, 0.40f),
+                TerrainType.Ilog => new Color(0.42f, 0.36f, 0.28f), // Natural earthen/sandy riverbank rim
                 TerrainType.Baryo => new Color(0.72f, 0.56f, 0.38f),     // Warm terracotta village earth
                 TerrainType.Wasteland => new Color(0.32f, 0.26f, 0.24f),
                 _ => Color.gray
@@ -428,11 +438,40 @@ namespace Dangal.Grid
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
                     rMr.sharedMaterial = DangalMaterials.CreateOrthoWater(isRiver: true);
 
-                    for (int s = 0; s < 2; s++)
+                    // Natural riverbank boulders & pebbles along the edges
+                    for (int s = 0; s < 4; s++)
                     {
-                        Vector3 spos = RandomOffset(rng, 0.50f, SurfaceHeight);
+                        float ang = (s * 90f + rng.Next(-25, 25)) * Mathf.Deg2Rad;
+                        float rad = 0.62f + (float)rng.NextDouble() * 0.18f;
+                        Vector3 spos = new Vector3(Mathf.Cos(ang) * rad, SurfaceHeight + 0.01f, Mathf.Sin(ang) * rad);
                         if (cat != null && cat.Rocks.Count > 0)
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.14f, rng.Next(0, 360));
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.14f + (float)rng.NextDouble() * 0.08f, rng.Next(0, 360));
+                    }
+
+                    // Swaying river reeds along the bank
+                    for (int r = 0; r < 5; r++)
+                    {
+                        float ang = (r * 72f + rng.Next(-20, 20)) * Mathf.Deg2Rad;
+                        float rad = 0.68f + (float)rng.NextDouble() * 0.12f;
+                        var reed = CreatePropCube($"RiverReed_{r}", new Vector3(0.025f, 0.18f + (float)rng.NextDouble() * 0.10f, 0.025f),
+                            new Color(0.28f, 0.50f, 0.22f), shader);
+                        reed.transform.localPosition = new Vector3(Mathf.Cos(ang) * rad, SurfaceHeight + 0.08f, Mathf.Sin(ang) * rad);
+                        reed.transform.localRotation = Quaternion.Euler(rng.Next(-8, 8), rng.Next(0, 360), rng.Next(-8, 8));
+                        _swayingProps.Add((reed.transform, reed.transform.localRotation, 1.3f));
+                    }
+
+                    // Floating lily pads on the river surface
+                    for (int lp = 0; lp < 3; lp++)
+                    {
+                        Vector3 lpos = RandomOffset(rng, 0.45f, SurfaceHeight + 0.032f);
+                        var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        DestroyImmediate(pad.GetComponent<Collider>());
+                        pad.name = $"LilyPad_{lp}";
+                        pad.transform.SetParent(_propsRoot.transform, false);
+                        pad.transform.localPosition = lpos;
+                        pad.transform.localScale = new Vector3(0.11f, 0.008f, 0.11f);
+                        var lmr = pad.GetComponent<MeshRenderer>();
+                        lmr.sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.24f, 0.52f, 0.22f));
                     }
                     break;
 
@@ -577,15 +616,32 @@ namespace Dangal.Grid
             bool useStoneWalls = BaryoStyle == BaryoVariant.PoblacionTier3 || BaryoStyle == BaryoVariant.PuebloTier2 || BaryoStyle == BaryoVariant.Puerto;
             BuildBaryoPerimeterWallsAndFences(shader, useStoneWalls);
 
-            // Ownership Flag Pole + Banner
-            var pole = CreatePropCube("FlagPole", new Vector3(0.03f, 0.55f, 0.03f),
-                new Color(0.28f, 0.22f, 0.16f), shader);
-            pole.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.27f, -0.25f);
+            // Ownership Flag Pole + Wind-Animated Segmented Banner
+            var pole = CreatePropCube("FlagPole", new Vector3(0.032f, 0.62f, 0.032f),
+                new Color(0.28f, 0.22f, 0.16f), shader, null, DangalTextures.GetWoodGrainTexture());
+            pole.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.31f, -0.25f);
 
-            _baryoFlagObj = CreatePropCube("BaryoFlag", new Vector3(0.24f, 0.15f, 0.03f),
-                new Color(0.8f, 0.8f, 0.8f), shader);
-            _baryoFlagObj.transform.localPosition = new Vector3(0.54f, SurfaceHeight + 0.48f, -0.25f);
-            _baryoFlagRenderer = _baryoFlagObj.GetComponent<MeshRenderer>();
+            _baryoFlagObj = new GameObject("BaryoFlagPivot");
+            _baryoFlagObj.transform.SetParent(_propsRoot.transform, false);
+            _baryoFlagObj.transform.localPosition = new Vector3(0.435f, SurfaceHeight + 0.53f, -0.25f);
+
+            _baryoFlagRenderers.Clear();
+            _flagSegments.Clear();
+            Transform prevSeg = _baryoFlagObj.transform;
+            for (int seg = 0; seg < 3; seg++)
+            {
+                var segPivot = new GameObject($"FlagSegPivot_{seg}");
+                segPivot.transform.SetParent(prevSeg, false);
+                segPivot.transform.localPosition = seg == 0 ? Vector3.zero : new Vector3(0.09f, 0f, 0f);
+                var cloth = CreatePropCube($"BaryoFlagSeg_{seg}", new Vector3(0.092f, 0.15f - seg * 0.012f, 0.018f),
+                    new Color(0.8f, 0.8f, 0.8f), shader, segPivot.transform, DangalTextures.GetCanvasClothTexture());
+                cloth.transform.localPosition = new Vector3(0.046f, 0f, 0f);
+                var mr = cloth.GetComponent<MeshRenderer>();
+                _baryoFlagRenderers.Add(mr);
+                if (seg == 0) _baryoFlagRenderer = mr;
+                _flagSegments.Add(segPivot.transform);
+                prevSeg = segPivot.transform;
+            }
             UpdateBaryoFlagVisual();
         }
 
@@ -727,48 +783,150 @@ namespace Dangal.Grid
             _kampamentoObj.transform.localPosition = new Vector3(0, SurfaceHeight, 0);
 
             Color factionColor = owner == Faction.Player1
-                ? new Color(0.78f, 0.16f, 0.16f)
-                : new Color(0.16f, 0.38f, 0.68f);
+                ? new Color(0.80f, 0.16f, 0.16f)
+                : new Color(0.16f, 0.38f, 0.72f);
 
-            // Palisade / sandbag perimeter
-            Color timber = new Color(0.44f, 0.31f, 0.19f);
+            Color timber = new Color(0.42f, 0.28f, 0.16f);
+            Color stone = new Color(0.48f, 0.45f, 0.40f);
+            Color adobe = new Color(0.74f, 0.68f, 0.56f);
+            Color tileRoof = new Color(0.56f, 0.22f, 0.16f);
+            Texture2D woodTex = DangalTextures.GetWoodGrainTexture();
+            Texture2D stoneTex = DangalTextures.GetStoneTexture();
+            Texture2D clothTex = DangalTextures.GetCanvasClothTexture();
+
+            // Stone & Timber Fortification Walls (leaving front entrance open)
             for (int i = 0; i < 4; i++)
             {
                 float angle = i * 90f;
-                var wall = CreatePropCube($"Palisade_{i}", new Vector3(0.78f, 0.14f, 0.08f), timber, shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
-                wall.transform.localRotation = Quaternion.Euler(0, angle, 0);
-                wall.transform.localPosition = Quaternion.Euler(0, angle, 0) * new Vector3(0, 0.07f, 0.42f);
+                if (i == 2)
+                {
+                    // Front gate: two flanking walls + overhead wooden arch
+                    var leftWall = CreatePropCube("GateWallL", new Vector3(0.30f, 0.16f, 0.09f), stone, shader, _kampamentoObj.transform, stoneTex);
+                    leftWall.transform.localPosition = new Vector3(-0.31f, 0.08f, -0.48f);
+                    var rightWall = CreatePropCube("GateWallR", new Vector3(0.30f, 0.16f, 0.09f), stone, shader, _kampamentoObj.transform, stoneTex);
+                    rightWall.transform.localPosition = new Vector3(0.31f, 0.08f, -0.48f);
+                    var postL = CreatePropCube("GatePostL", new Vector3(0.06f, 0.30f, 0.06f), timber, shader, _kampamentoObj.transform, woodTex);
+                    postL.transform.localPosition = new Vector3(-0.15f, 0.15f, -0.48f);
+                    var postR = CreatePropCube("GatePostR", new Vector3(0.06f, 0.30f, 0.06f), timber, shader, _kampamentoObj.transform, woodTex);
+                    postR.transform.localPosition = new Vector3(0.15f, 0.15f, -0.48f);
+                    var arch = CreatePropCube("GateArch", new Vector3(0.38f, 0.05f, 0.07f), timber, shader, _kampamentoObj.transform, woodTex);
+                    arch.transform.localPosition = new Vector3(0f, 0.31f, -0.48f);
+                }
+                else
+                {
+                    var wall = CreatePropCube($"Palisade_{i}", new Vector3(0.92f, 0.16f, 0.09f), stone, shader, _kampamentoObj.transform, stoneTex);
+                    wall.transform.localRotation = Quaternion.Euler(0, angle, 0);
+                    wall.transform.localPosition = Quaternion.Euler(0, angle, 0) * new Vector3(0, 0.08f, 0.48f);
+
+                    var parapet = CreatePropCube($"Parapet_{i}", new Vector3(0.90f, 0.06f, 0.05f), timber, shader, _kampamentoObj.transform, woodTex);
+                    parapet.transform.localRotation = Quaternion.Euler(0, angle, 0);
+                    parapet.transform.localPosition = Quaternion.Euler(0, angle, 0) * new Vector3(0, 0.19f, 0.48f);
+                }
             }
 
-            // Central Command Pavilion
-            var tent = CreatePropCube("CommandPavilion", new Vector3(0.46f, 0.28f, 0.38f),
-                new Color(0.80f, 0.74f, 0.62f), shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
-            tent.transform.localPosition = new Vector3(-0.08f, 0.14f, 0.05f);
+            // 4 Corner Bastion Towers
+            Vector3[] corners =
+            {
+                new Vector3(-0.46f, 0f, -0.46f),
+                new Vector3( 0.46f, 0f, -0.46f),
+                new Vector3(-0.46f, 0f,  0.46f),
+                new Vector3( 0.46f, 0f,  0.46f)
+            };
+            for (int c = 0; c < corners.Length; c++)
+            {
+                var bastion = CreatePropCube($"Bastion_{c}", new Vector3(0.16f, 0.28f, 0.16f), stone, shader, _kampamentoObj.transform, stoneTex);
+                bastion.transform.localPosition = corners[c] + Vector3.up * 0.14f;
+                var cap = CreatePropCube($"BastionCap_{c}", new Vector3(0.19f, 0.05f, 0.19f), timber, shader, _kampamentoObj.transform, woodTex);
+                cap.transform.localPosition = corners[c] + Vector3.up * 0.30f;
+            }
 
-            var tentRoof = CreatePropCube("PavilionRoof", new Vector3(0.52f, 0.12f, 0.44f),
-                factionColor, shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
-            tentRoof.transform.localPosition = new Vector3(-0.08f, 0.32f, 0.05f);
+            // Central Bahay na Bato Command HQ (Adobe base + Timber upper + Pitched Roof + Lantern Windows)
+            var baseFloor = CreatePropCube("HQAdobeBase", new Vector3(0.46f, 0.18f, 0.36f), adobe, shader, _kampamentoObj.transform, stoneTex);
+            baseFloor.transform.localPosition = new Vector3(-0.08f, 0.09f, 0.06f);
 
-            // Watchtower & HQ Banner
-            var tower = CreatePropCube("Watchtower", new Vector3(0.18f, 0.48f, 0.18f), timber, shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
-            tower.transform.localPosition = new Vector3(0.32f, 0.24f, -0.22f);
+            var upperFloor = CreatePropCube("HQTimberUpper", new Vector3(0.50f, 0.16f, 0.40f), timber, shader, _kampamentoObj.transform, woodTex);
+            upperFloor.transform.localPosition = new Vector3(-0.08f, 0.26f, 0.06f);
 
-            var pole = CreatePropCube("HQPole", new Vector3(0.03f, 0.65f, 0.03f), new Color(0.28f, 0.22f, 0.16f), shader, _kampamentoObj.transform, DangalTextures.GetWoodGrainTexture());
-            pole.transform.localPosition = new Vector3(0.32f, 0.58f, -0.22f);
+            // Pitched 2-slope tiled roof
+            var roofL = CreatePropCube("HQRoofL", new Vector3(0.54f, 0.05f, 0.28f), tileRoof, shader, _kampamentoObj.transform, clothTex);
+            roofL.transform.localPosition = new Vector3(-0.08f, 0.39f, -0.05f);
+            roofL.transform.localRotation = Quaternion.Euler(24f, 0f, 0f);
 
-            var banner = CreatePropCube("HQBanner", new Vector3(0.28f, 0.18f, 0.03f), factionColor, shader, _kampamentoObj.transform, DangalTextures.GetCanvasClothTexture());
-            banner.transform.localPosition = new Vector3(0.46f, 0.80f, -0.22f);
+            var roofR = CreatePropCube("HQRoofR", new Vector3(0.54f, 0.05f, 0.28f), tileRoof, shader, _kampamentoObj.transform, clothTex);
+            roofR.transform.localPosition = new Vector3(-0.08f, 0.39f, 0.17f);
+            roofR.transform.localRotation = Quaternion.Euler(-24f, 0f, 0f);
+
+            var ridge = CreatePropCube("HQRidge", new Vector3(0.56f, 0.04f, 0.06f), factionColor, shader, _kampamentoObj.transform, clothTex);
+            ridge.transform.localPosition = new Vector3(-0.08f, 0.44f, 0.06f);
+
+            // Warm Capiz Window glow
+            var win = CreatePropCube("HQWindow", new Vector3(0.28f, 0.07f, 0.02f), new Color(1.0f, 0.84f, 0.42f), shader, _kampamentoObj.transform);
+            win.transform.localPosition = new Vector3(-0.08f, 0.26f, -0.145f);
+
+            // Supply Crates
+            var crate = CreatePropCube("SupplyCrate", new Vector3(0.11f, 0.09f, 0.11f), new Color(0.56f, 0.40f, 0.22f), shader, _kampamentoObj.transform, woodTex);
+            crate.transform.localPosition = new Vector3(0.22f, 0.045f, 0.16f);
+
+            // Tall Watchtower & Wind-Animated HQ Banner
+            var tower = CreatePropCube("Watchtower", new Vector3(0.18f, 0.46f, 0.18f), timber, shader, _kampamentoObj.transform, woodTex);
+            tower.transform.localPosition = new Vector3(0.32f, 0.23f, -0.20f);
+
+            var pole = CreatePropCube("HQPole", new Vector3(0.032f, 0.68f, 0.032f), new Color(0.26f, 0.20f, 0.14f), shader, _kampamentoObj.transform, woodTex);
+            pole.transform.localPosition = new Vector3(0.32f, 0.58f, -0.20f);
+
+            _hqFlagSegments.Clear();
+            Transform prevHq = _kampamentoObj.transform;
+            for (int seg = 0; seg < 3; seg++)
+            {
+                var segPivot = new GameObject($"HQFlagSegPivot_{seg}");
+                segPivot.transform.SetParent(prevHq, false);
+                segPivot.transform.localPosition = seg == 0 ? new Vector3(0.335f, 0.84f, -0.20f) : new Vector3(0.105f, 0f, 0f);
+                var cloth = CreatePropCube($"HQBannerSeg_{seg}", new Vector3(0.108f, 0.19f - seg * 0.015f, 0.02f), factionColor, shader, segPivot.transform, clothTex);
+                cloth.transform.localPosition = new Vector3(0.054f, 0f, 0f);
+                _hqFlagSegments.Add(segPivot.transform);
+                prevHq = segPivot.transform;
+            }
+        }
+
+        private void AnimateFlagSegments(List<Transform> segments)
+        {
+            if (segments == null || segments.Count == 0 || GameSessionConfig.ReduceMotion) return;
+            float amp = _currentWeather switch
+            {
+                WeatherType.Bagyo => 24f,
+                WeatherType.Habagat => 16f,
+                WeatherType.MakapalNaHamog => 5f,
+                WeatherType.MatindingInit => 6f,
+                _ => 10f
+            };
+            float speed = _currentWeather switch
+            {
+                WeatherType.Bagyo => 11.5f,
+                WeatherType.Habagat => 7.5f,
+                _ => 4.2f
+            };
+            float t = Time.time;
+            float phaseOffset = (Coord.q * 0.7f + Coord.r * 1.1f);
+            for (int i = 0; i < segments.Count; i++)
+            {
+                if (segments[i] == null) continue;
+                float wave = Mathf.Sin(t * speed + phaseOffset - i * 1.15f) * amp * (0.7f + i * 0.3f);
+                float droop = (_currentWeather == WeatherType.MatindingInit ? -8f : (_currentWeather == WeatherType.Bagyo ? 4f : -2f));
+                segments[i].localRotation = Quaternion.Euler(0f, wave, droop);
+            }
         }
 
         private void UpdateBaryoFlagVisual()
         {
-            if (_baryoFlagRenderer == null) return;
-            _baryoFlagRenderer.sharedMaterial.color = OwnerFaction switch
+            Color col = OwnerFaction switch
             {
                 Faction.Player1 => new Color(0.78f, 0.16f, 0.16f), // Revolutionary Crimson
                 Faction.Player2 => new Color(0.16f, 0.38f, 0.68f), // Opposing Cobalt
                 _ => new Color(0.85f, 0.82f, 0.72f)                // Neutral Parchment
             };
+            foreach (var mr in _baryoFlagRenderers)
+                if (mr != null) mr.sharedMaterial.color = col;
+            if (_baryoFlagRenderer != null) _baryoFlagRenderer.sharedMaterial.color = col;
         }
 
         private GameObject CreatePropCube(string propName, Vector3 scale, Color color, Shader shader, Transform parent = null, Texture2D tex = null)

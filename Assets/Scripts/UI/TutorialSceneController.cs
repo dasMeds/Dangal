@@ -1,4 +1,4 @@
-using System.Text;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -9,15 +9,14 @@ using Dangal.Grid;
 namespace Dangal.UI
 {
     /// <summary>
-    /// Comprehensive Field Manual & Integrated Tutorial with live 3D rotating diorama background
-    /// (matching CommanderSelection), covering every Troop, Diskarte Card, Commander, Weather,
-    /// Terrain, Attribute, Command Point, and Victory rule, plus Guided Tutorial launch.
+    /// Visual Field Manual & Integrated Tutorial with live 3D rotating diorama background
+    /// and illustrated reference cards for every Troop, Diskarte Card, Commander, Weather, and Terrain.
     /// </summary>
     public class TutorialSceneController : MonoBehaviour
     {
         private Transform _camRig;
         private TextMeshProUGUI _headerTitle;
-        private TextMeshProUGUI _bodyText;
+        private Transform _contentRoot;
         private ScrollRect _scrollRect;
         private readonly Button[] _tabButtons = new Button[6];
         private int _activeTab;
@@ -25,8 +24,8 @@ namespace Dangal.UI
         private static readonly string[] TabNames =
         {
             "OVERVIEW & CP",
-            "TROOPS (ALL 10)",
-            "DISKARTE (ALL 24)",
+            "TROOPS (10)",
+            "DISKARTE (24)",
             "COMMANDERS (4)",
             "WEATHER & TERRAIN",
             "GUIDED TUTORIAL"
@@ -36,7 +35,20 @@ namespace Dangal.UI
         {
             DangalDataRegistry.EnsureInitialized();
 
-            // Live 3D Rotating Diorama Background (same logic as CommanderSelection & MainMenu)
+            // Ensure scene has warm directional light so the 3D diorama is clearly visible
+            var light = FindAnyObjectByType<Light>();
+            if (light == null)
+            {
+                var lGo = new GameObject("DioramaSun");
+                light = lGo.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.color = new Color(1.0f, 0.94f, 0.84f);
+                light.intensity = 1.4f;
+                lGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            }
+            RenderSettings.ambientLight = new Color(0.55f, 0.56f, 0.60f);
+
+            // Live 3D Rotating Diorama Background (matching MainMenu & CommanderSelection)
             var gridGo = new GameObject("FieldManualDioramaGrid");
             var grid = gridGo.AddComponent<GridManager>();
             grid.GenerateMap(MapMode.Skirmish37, 1898);
@@ -55,7 +67,7 @@ namespace Dangal.UI
             cam.transform.localPosition = new Vector3(0, 0, -14f);
             cam.transform.localRotation = Quaternion.identity;
             cam.orthographic = true;
-            cam.orthographicSize = 4.6f;
+            cam.orthographicSize = 4.9f;
 
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
@@ -88,17 +100,17 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            // Translucent glass panel over the live 3D diorama
+            // Translucent glass panel so the live 3D rotating island remains clearly visible
             var panel = PixelUITheme.CreatePixelPanel(
                 "FieldManualPanel", canvas.transform,
-                new Color(0.08f, 0.10f, 0.12f, 0.80f), PixelUITheme.GoldTrim,
-                new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f),
+                new Color(0.06f, 0.08f, 0.11f, 0.54f), PixelUITheme.GoldTrim,
+                new Vector2(0.08f, 0.06f), new Vector2(0.92f, 0.94f),
                 Vector2.zero, Vector2.zero);
 
             // Header
             var header = PixelUITheme.CreatePixelPanel(
                 "Header", panel.transform,
-                new Color(0.14f, 0.16f, 0.20f, 0.94f), PixelUITheme.GoldTrim,
+                new Color(0.12f, 0.15f, 0.20f, 0.88f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(12f, -54f), new Vector2(-12f, -10f));
 
@@ -124,15 +136,15 @@ namespace Dangal.UI
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int idx = i;
-                var btn = PixelUITheme.CreatePixelButton($"Tab_{i}", tabBar.transform, TabNames[i], PixelUITheme.PlaqueDark, 12.5f);
+                var btn = PixelUITheme.CreatePixelButton($"Tab_{i}", tabBar.transform, TabNames[i], PixelUITheme.PlaqueDark, 13f);
                 btn.onClick.AddListener(() => SelectTab(idx));
                 _tabButtons[i] = btn;
             }
 
-            // Scrollable Body
+            // Scrollable Body (see-through container holding clean high-contrast cards)
             var bodyFrame = PixelUITheme.CreatePixelPanel(
                 "BodyFrame", panel.transform,
-                new Color(0.10f, 0.12f, 0.15f, 0.78f), PixelUITheme.GoldTrim,
+                new Color(0.05f, 0.07f, 0.09f, 0.36f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 0f), new Vector2(1f, 1f),
                 new Vector2(12f, 68f), new Vector2(-12f, -106f));
 
@@ -147,7 +159,7 @@ namespace Dangal.UI
             _scrollRect = scrollGo.AddComponent<ScrollRect>();
             _scrollRect.horizontal = false;
             _scrollRect.vertical = true;
-            _scrollRect.scrollSensitivity = 36f;
+            _scrollRect.scrollSensitivity = 40f;
 
             var contentGo = new GameObject("Content");
             contentGo.transform.SetParent(scrollGo.transform, false);
@@ -159,17 +171,15 @@ namespace Dangal.UI
             cRt.offsetMax = Vector2.zero;
 
             var cVlg = contentGo.AddComponent<VerticalLayoutGroup>();
-            cVlg.padding = new RectOffset(8, 8, 6, 12);
+            cVlg.padding = new RectOffset(6, 6, 8, 16);
+            cVlg.spacing = 12f;
             cVlg.childControlWidth = true;
             cVlg.childControlHeight = true;
             cVlg.childForceExpandWidth = true;
             cVlg.childForceExpandHeight = false;
             contentGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _bodyText = PixelUITheme.CreatePixelText("BodyTxt", contentGo.transform, "", 15f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
-            _bodyText.textWrappingMode = TextWrappingModes.Normal;
-            _bodyText.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
+            _contentRoot = contentGo.transform;
             _scrollRect.viewport = sRt;
             _scrollRect.content = cRt;
 
@@ -212,81 +222,137 @@ namespace Dangal.UI
             for (int i = 0; i < _tabButtons.Length; i++)
             {
                 var img = _tabButtons[i]?.GetComponent<Image>();
-                if (img != null) img.color = (i == _activeTab) ? PixelUITheme.CobaltBtn : new Color(0.20f, 0.22f, 0.26f, 1f);
+                if (img != null) img.color = (i == _activeTab) ? PixelUITheme.CobaltBtn : new Color(0.18f, 0.21f, 0.26f, 0.94f);
             }
 
             if (_headerTitle != null)
                 _headerTitle.text = $"<b>FIELD MANUAL — {TabNames[_activeTab]}</b>";
 
-            if (_bodyText != null)
+            for (int i = _contentRoot.childCount - 1; i >= 0; i--)
+                Destroy(_contentRoot.GetChild(i).gameObject);
+
+            switch (_activeTab)
             {
-                _bodyText.text = _activeTab switch
-                {
-                    0 => BuildOverviewText(),
-                    1 => BuildTroopsText(),
-                    2 => BuildDiskarteText(),
-                    3 => BuildCommandersText(),
-                    4 => BuildWeatherAndTerrainText(),
-                    _ => BuildGuidedTutorialText()
-                };
+                case 0: PopulateOverviewCards(); break;
+                case 1: PopulateTroopCards(); break;
+                case 2: PopulateDiskarteCards(); break;
+                case 3: PopulateCommanderCards(); break;
+                case 4: PopulateWeatherAndTerrainCards(); break;
+                default: PopulateGuidedTutorialCards(); break;
             }
 
             if (_scrollRect != null)
                 _scrollRect.verticalNormalizedPosition = 1f;
         }
 
-        private static string BuildOverviewText()
+        private void AddSectionBanner(string title, string subtitle = null)
         {
-            return
-                "<color=#FFD766><b>1. CORE GAMEPLAY & UNCAPPED ROUNDS</b></color>\n" +
-                "• <b>Simultaneous Turn-Based Tactics:</b> Both sides plan moves, attacks, and Diskarte cards in secret during the Lock-In phase, then resolve simultaneously!\n" +
-                "• <b>Uncapped Rounds:</b> Matches continue dynamically until one side achieves Victory — there is no artificial round cap.\n\n" +
-
-                "<color=#FFD766><b>2. COMMAND POINTS (CP) & ACTION POINTS (AP)</b></color>\n" +
-                "• <b>Command Points (CP):</b> Used to recruit new troops around your Kampamento (deploy within 1 hex of Kampamento, or anywhere in Sandbox). Starting CP is <b>4 CP</b> (99 CP in Sandbox). Each controlled <b>Baryo</b> grants <b>+1 CP</b> income every round.\n" +
-                "• <b>Action Points (AP):</b> You receive <b>4 AP per round</b> (12 AP in Sandbox). Each unit can spend at most <b>2 AP per round</b> (e.g. 1 Move + 1 Attack/Setup).\n" +
-                "• <b>Troop Cap:</b> Starts at 4 units in Round 1 and scales up to <b>8 active combat units</b>.\n\n" +
-
-                "<color=#FFD766><b>3. UNIT ATTRIBUTES</b></color>\n" +
-                "• <b>HP:</b> Health Points. Unit is eliminated at 0 HP.\n" +
-                "• <b>MOV:</b> Hex movement allowance per Move order (Hills/Jungle/Rivers cost 2 MOV unless bridged).\n" +
-                "• <b>RNG:</b> Attack range in hexes (1 = Melee, 2–3 = Ranged / Artillery).\n" +
-                "• <b>DMG:</b> Base damage. Combat is 100% deterministic: <color=#8BE8A5><b>Final DMG = max(1, Base + Bonuses - Cover - Ironclad - Attrition)</b></color>.\n" +
-                "• <b>ATTR (Attrition):</b> Unsupplied or card-afflicted units gain Attrition tokens (-1 DMG dealt per token). At <b>2 ATTR</b>, a unit becomes <b>Broken</b> next round (0 AP).\n" +
-                "• <b>Dangal Meter (0–5):</b> Gain +1 Dangal when capturing a Baryo, eliminating an enemy, or losing a unit. At 5 Dangal, unleash your Commander's Signature Card!\n\n" +
-
-                "<color=#FFD766><b>4. VICTORY CONDITIONS</b></color>\n" +
-                "• <b>Supremacy:</b> Destroy the enemy Kampamento (10 HP).\n" +
-                "• <b>Decapitation:</b> Eliminate the enemy Heneral (Command Unit, 6 HP).\n" +
-                "• <b>Dominance:</b> Control the majority threshold of Baryos at the end of a round.\n\n" +
-
-                "<color=#FFD766><b>5. GAME MODES (INCLUDING SANDBOX)</b></color>\n" +
-                "• <b>Single Player vs AI:</b> Tactical duel against Easy, Normal, or Hard AI.\n" +
-                "• <b>Local Hotseat 1v1 & 2v2:</b> Pass-and-play or 4-player team command.\n" +
-                "• <b>Sandbox Mode:</b> Free-play testing mode with <b>99 CP</b>, <b>12 AP/round</b>, 10-card starting hand, and full manual control of both Player 1 and Player 2.";
+            var card = CreateEntryCard(null, 0f, 0f,
+                $"<color=#FFD766><b>{title}</b></color>" + (string.IsNullOrEmpty(subtitle) ? "" : $"\n<size=14><color=#E2DDD0>{subtitle}</color></size>"),
+                new Color(0.16f, 0.20f, 0.26f, 0.92f));
         }
 
-        private static string BuildTroopsText()
+        private void CreateEntryCard(Sprite icon, float iconW, float iconH, string richText, Color? bgColor = null)
         {
-            var sb = new StringBuilder();
-            sb.AppendLine("<color=#FFD766><b>ALL TROOPS & STRUCTURES (10 TOTAL)</b></color>");
-            sb.AppendLine("Click any unit card at the bottom bar during a match to inspect its stats before deploying.\n");
+            var cardGo = new GameObject("EntryCard");
+            cardGo.transform.SetParent(_contentRoot, false);
+            var bg = cardGo.AddComponent<Image>();
+            bg.color = bgColor ?? new Color(0.11f, 0.14f, 0.18f, 0.88f);
+            var outl = cardGo.AddComponent<Outline>();
+            outl.effectColor = new Color(0.86f, 0.67f, 0.28f, 0.65f);
+            outl.effectDistance = new Vector2(1f, -1f);
 
+            var hlg = cardGo.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(14, 14, 12, 12);
+            hlg.spacing = 16f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+
+            if (icon != null && iconW > 0f && iconH > 0f)
+            {
+                var frameGo = new GameObject("IconFrame");
+                frameGo.transform.SetParent(cardGo.transform, false);
+                var fLe = frameGo.AddComponent<LayoutElement>();
+                fLe.preferredWidth = iconW;
+                fLe.preferredHeight = iconH;
+                fLe.minWidth = iconW;
+                fLe.minHeight = iconH;
+
+                var fBg = frameGo.AddComponent<Image>();
+                fBg.color = new Color(0.06f, 0.08f, 0.10f, 0.92f);
+                var fOut = frameGo.AddComponent<Outline>();
+                fOut.effectColor = PixelUITheme.GoldTrim;
+                fOut.effectDistance = new Vector2(1f, -1f);
+
+                var imgGo = new GameObject("Icon");
+                imgGo.transform.SetParent(frameGo.transform, false);
+                var irt = imgGo.AddComponent<RectTransform>();
+                irt.anchorMin = Vector2.zero;
+                irt.anchorMax = Vector2.one;
+                irt.offsetMin = new Vector2(4f, 4f);
+                irt.offsetMax = new Vector2(-4f, -4f);
+                var img = imgGo.AddComponent<Image>();
+                img.sprite = icon;
+                img.preserveAspect = true;
+                img.color = Color.white;
+            }
+
+            var txt = PixelUITheme.CreatePixelText("Text", cardGo.transform, richText, 15.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+            txt.textWrappingMode = TextWrappingModes.Normal;
+            var tLe = txt.gameObject.AddComponent<LayoutElement>();
+            tLe.flexibleWidth = 1f;
+            txt.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        private GameObject CreateEntryCard(Sprite icon, float w, float h, string text, Color bg)
+        {
+            CreateEntryCard(icon, w, h, text, (Color?)bg);
+            return _contentRoot.GetChild(_contentRoot.childCount - 1).gameObject;
+        }
+
+        private void PopulateOverviewCards()
+        {
+            AddSectionBanner("CORE GAMEPLAY & UNCAPPED ROUNDS", "Simultaneous turn-based tactics — matches run until a Victory Condition is met.");
+            CreateEntryCard(null, 0f, 0f,
+                "<color=#FFD766><b>COMMAND POINTS (CP) & ACTION POINTS (AP)</b></color>\n" +
+                "• <b>Command Points (CP):</b> Used to recruit troops around your Kampamento (start with <b>4 CP</b>; <b>99 CP</b> in Sandbox). Each controlled <b>Baryo</b> grants <b>+1 CP</b> every round.\n" +
+                "• <b>Action Points (AP):</b> You have <b>4 AP per round</b> (<b>12 AP</b> in Sandbox). Each unit can spend up to <b>2 AP per round</b> (e.g., 1 Move + 1 Attack/Setup).\n" +
+                "• <b>Troop Cap:</b> Starts at 4 units in Round 1 and grows up to <b>8 active combat units</b>.");
+
+            CreateEntryCard(null, 0f, 0f,
+                "<color=#FFD766><b>UNIT ATTRIBUTES & DETERMINISTIC COMBAT</b></color>\n" +
+                "• <b>HP:</b> Health Points (0 HP = eliminated)   |   <b>MOV:</b> Hexes moved per order   |   <b>RNG:</b> Attack range   |   <b>DMG:</b> Base damage.\n" +
+                "• <b>Deterministic Formula:</b> <color=#8BE8A5><b>Final DMG = max(1, Base + Bonuses - Cover - Ironclad - Attrition)</b></color>.\n" +
+                "• <b>ATTR (Attrition):</b> Reduces damage dealt by 1 per token. At <b>2 ATTR</b>, a unit becomes <b>Broken</b> next round (0 AP).\n" +
+                "• <b>Dangal Meter (0–5):</b> Gain +1 Dangal per Baryo capture, enemy kill, or unit loss. Spend 5 Dangal for your Commander's Signature Card!");
+
+            CreateEntryCard(null, 0f, 0f,
+                "<color=#FFD766><b>VICTORY CONDITIONS & GAME MODES</b></color>\n" +
+                "• <b>Supremacy:</b> Destroy the enemy Kampamento (10 HP).   • <b>Decapitation:</b> Eliminate the enemy Heneral (6 HP).\n" +
+                "• <b>Dominance:</b> Control the majority Baryo threshold at the end of a round.\n" +
+                "• <b>Game Modes:</b> Play <b>1v1 vs AI</b>, <b>Local Hotseat 1v1</b>, <b>Campaign 2v2</b>, or <b>Sandbox Mode</b> (99 CP, 12 AP, control both sides).");
+        }
+
+        private void PopulateTroopCards()
+        {
+            AddSectionBanner("ALL TROOPS & STRUCTURES (10 TOTAL)", "Visual unit tokens, CP cost, combat stats, and special battlefield traits.");
             foreach (var u in DangalDataRegistry.Units)
             {
-                sb.AppendLine($"<color=#FFD766><b>{u.DisplayName}</b></color>  <color=#8BE8A5>[{u.CpCost} CP]</color>  •  <color=#C8C2B4>{u.Class}</color>");
-                sb.AppendLine($"  <b>HP:</b> {u.MaxHp}   |   <b>MOV:</b> {u.Move}   |   <b>RNG:</b> {u.Range}   |   <b>DMG:</b> {u.BaseDamage}");
-                sb.AppendLine($"  <i>{u.SpecialAbilityDescription}</i>\n");
+                var spr = DangalDataRegistry.GetTeamUnitSprite(u.Type, Faction.Player1) ?? u.TokenSprite;
+                string body =
+                    $"<color=#FFD766><b>{u.DisplayName}</b></color>   <color=#8BE8A5><b>[{u.CpCost} CP]</b></color>   <color=#C8C2B4>• {u.Class}</color>\n" +
+                    $"<color=#62E28A><b>HP:</b> {u.MaxHp}</color>   |   <color=#6CB6FF><b>MOV:</b> {u.Move}</color>   |   <color=#FFD766><b>RNG:</b> {u.Range}</color>   |   <color=#FF7A70><b>DMG:</b> {u.BaseDamage}</color>\n" +
+                    $"<size=14><color=#EFE7D6>{u.SpecialAbilityDescription}</color></size>";
+                CreateEntryCard(spr, 88f, 88f, body);
             }
-            return sb.ToString();
         }
 
-        private static string BuildDiskarteText()
+        private void PopulateDiskarteCards()
         {
-            var sb = new StringBuilder();
-            sb.AppendLine("<color=#FFD766><b>ALL DISKARTE CARDS (24 TOTAL)</b></color>");
-            sb.AppendLine("Click a Diskarte card in your hand to inspect its Initiative and effect, then click <b>USE THIS CARD</b> to lock it in (stack up to 2 cards per round).\n");
-
+            AddSectionBanner("ALL DISKARTE CARDS (24 TOTAL)", "Click a card in your hand to inspect it, then click USE THIS CARD (stack up to 2 per round).");
             foreach (var c in DangalDataRegistry.DiskarteCards)
             {
                 string catCol = c.Category.ToString() switch
@@ -296,66 +362,72 @@ namespace Dangal.UI
                     "Sabotage" or "Trap" => "#FFAA55",
                     _ => "#8BE8A5"
                 };
-                sb.AppendLine($"<color=#FFD766><b>{c.CardName}</b></color>  <color={catCol}>[{c.Category} | Init {c.Initiative}]</color>");
-                sb.AppendLine($"  {c.EffectDescription}\n");
+                string body =
+                    $"<color=#FFD766><b>{c.CardName}</b></color>   <color={catCol}><b>[{c.Category} • Init {c.Initiative}]</b></color>\n" +
+                    $"<size=14.5><color=#EFE7D6>{c.EffectDescription}</color></size>";
+                CreateEntryCard(c.ArtworkSprite, 74f, 102f, body);
             }
-            return sb.ToString();
         }
 
-        private static string BuildCommandersText()
+        private void PopulateCommanderCards()
         {
-            var sb = new StringBuilder();
-            sb.AppendLine("<color=#FFD766><b>ALL COMMANDERS (4 TOTAL)</b></color>");
-            sb.AppendLine("Choose your Commander before battle. Each grants a permanent Passive aura and a 5-Dangal Signature Card.\n");
-
+            AddSectionBanner("ALL COMMANDERS (4 TOTAL)", "Each Commander provides a permanent Passive aura and a 5-Dangal Signature Card.");
             foreach (var cmd in DangalDataRegistry.Commanders)
             {
-                sb.AppendLine($"<color=#FFD766><b>{cmd.CommanderName}</b></color>  <color=#8BE8A5>({cmd.RoleFocus})</color>");
-                sb.AppendLine($"  • <b>Passive:</b> {cmd.PassiveDescription}");
-                sb.AppendLine($"  • <b>Signature Card [{cmd.SignatureInitiative}]: {cmd.SignatureCardName}</b> — {cmd.SignatureDescription}\n");
+                string body =
+                    $"<color=#FFD766><b>{cmd.CommanderName}</b></color>   <color=#8BE8A5>({cmd.RoleFocus})</color>\n" +
+                    $"• <b>Passive:</b> <color=#EFE7D6>{cmd.PassiveDescription}</color>\n" +
+                    $"• <b>Signature [{cmd.SignatureInitiative}]: <color=#7AD0FF>{cmd.SignatureCardName}</color></b> — <color=#EFE7D6>{cmd.SignatureDescription}</color>";
+                CreateEntryCard(cmd.ArtworkSprite, 92f, 114f, body);
             }
-            return sb.ToString();
         }
 
-        private static string BuildWeatherAndTerrainText()
+        private void PopulateWeatherAndTerrainCards()
         {
-            var sb = new StringBuilder();
-            sb.AppendLine("<color=#FFD766><b>WEATHER SYSTEM (5 STATES)</b></color>");
-            sb.AppendLine("Matches start in <b>Maaliwalas (Clear Skies)</b> for at least 10 rounds, then shift at intervals of 8+ rounds:\n");
-
+            AddSectionBanner("WEATHER SYSTEM (5 STATES)", "Matches begin in Maaliwalas for at least 10 rounds, then shift at intervals of 8+ rounds.");
             foreach (var w in DangalDataRegistry.WeatherCards)
             {
-                sb.AppendLine($"<color=#7AD0FF><b>{w.WeatherName}</b></color> <i>({w.Subtitle})</i>");
-                sb.AppendLine($"  • <b>Terrain:</b> {w.TerrainModifiersText}");
-                sb.AppendLine($"  • <b>Combat:</b> {w.CombatUnitEffectsText}\n");
+                string body =
+                    $"<color=#7AD0FF><b>{w.WeatherName}</b></color>  <color=#C8C2B4><i>({w.Subtitle})</i></color>\n" +
+                    $"• <b>Terrain:</b> {w.TerrainModifiersText}\n" +
+                    $"• <b>Combat:</b> {w.CombatUnitEffectsText}";
+                CreateEntryCard(w.ArtworkSprite, 74f, 102f, body);
             }
 
-            sb.AppendLine("\n<color=#FFD766><b>TERRAIN & ENVIRONMENT (6 TYPES)</b></color>");
-            sb.AppendLine("• <b>Kapatagan (Plains):</b> 1 MOV, no cover. Open ground for cavalry charges.");
-            sb.AppendLine("• <b>Burol (Hills):</b> 2 MOV, +1 range/high-ground advantage for ranged units.");
-            sb.AppendLine("• <b>Kasukalan (Dense Jungle):</b> 2 MOV, <b>-1 Ranged/Artillery Cover</b>. Conceals ambushes.");
-            sb.AppendLine("• <b>Ilog (River):</b> 2 MOV (1 MOV if bridged by Inhinyero). Flowing current slows heavy advances.");
-            sb.AppendLine("• <b>Baryo (Village):</b> 1 MOV, <b>-1 Ranged/Artillery Cover</b>, grants <b>+1 CP/round</b> when controlled.");
-            sb.AppendLine("• <b>Wasteland (Scorched Earth):</b> 1 MOV, no cover, scorched by Alas ng Lupa.");
-            sb.AppendLine("• <b>Trintsera (Trench) & Bridge:</b> Built by Inhinyero for -1 Cover or fast river crossings.");
-            return sb.ToString();
+            AddSectionBanner("TERRAIN & ENVIRONMENT (6 TYPES)", "Click any hex on the battlefield to inspect its live cover and movement cost.");
+            (TerrainType type, string name, string rules)[] terrains =
+            {
+                (TerrainType.Kapatagan, "Kapatagan (Plains)", "<b>Move Cost:</b> 1 MOV   |   <b>Cover:</b> None\nOpen terraced rice fields ideal for fast maneuvers and cavalry charges."),
+                (TerrainType.Burol, "Burol (Hills)", "<b>Move Cost:</b> 2 MOV   |   <b>Cover:</b> High Ground\nElevated limestone ridges; grants Mangangaso sharpshooters cover-piercing sightlines."),
+                (TerrainType.Kasukalan, "Kasukalan (Dense Jungle)", "<b>Move Cost:</b> 2 MOV   |   <b>Cover:</b> <color=#62E28A>-1 Ranged / Artillery</color>\nDense tropical foliage that conceals Macabebe Scouts and empowers Sandatahan."),
+                (TerrainType.Ilog, "Ilog (River)", "<b>Move Cost:</b> 2 MOV (1 if Bridged)   |   <b>Cover:</b> None\nFlowing river channel. Build a Bridge with Inhinyero for rapid crossings."),
+                (TerrainType.Baryo, "Baryo (Village)", "<b>Move Cost:</b> 1 MOV   |   <b>Cover:</b> <color=#62E28A>-1 Ranged / Artillery</color>\nFortified settlements granting <b>+1 CP/round</b> income while your flag flies above them."),
+                (TerrainType.Wasteland, "Wasteland (Scorched Earth)", "<b>Move Cost:</b> 1 MOV   |   <b>Cover:</b> None\nCharred ground left behind by the Alas ng Lupa card.")
+            };
+
+            foreach (var (type, name, rules) in terrains)
+            {
+                var spr = TerrainInspectorView.GetTerrainIconSprite(type);
+                CreateEntryCard(spr, 86f, 86f, $"<color=#FFD766><b>{name}</b></color>\n<size=14.5><color=#EFE7D6>{rules}</color></size>");
+            }
         }
 
-        private static string BuildGuidedTutorialText()
+        private void PopulateGuidedTutorialCards()
         {
-            return
-                "<color=#8BE8A5><b>INTEGRATED HISTORICAL GUIDED TUTORIAL</b></color>\n\n" +
-                "Ready to experience the 1896–1898 battlefield first-hand? Click <b>START GUIDED TUTORIAL MATCH</b> below!\n\n" +
-                "<color=#FFD766><b>What the Guided Tutorial Covers Step-by-Step:</b></color>\n" +
-                "  1. <b>Opening Story Briefing:</b> Sets the historical stage of the valley defense with pre-deployed forces.\n" +
-                "  2. <b>Top HUD & Economy:</b> Explains Round counter, Phase, CP, and AP Left.\n" +
-                "  3. <b>Weather Panel:</b> Shows how active weather modifies movement and ranged combat.\n" +
-                "  4. <b>Deployment & Kampamento:</b> Hands-on troop recruitment around your Kampamento.\n" +
-                "  5. <b>Command Dial & Diskarte Cards:</b> Inspecting card details, stacking up to 2 cards, and using Signature Skills.\n" +
-                "  6. <b>Move (Blue) & Attack (Red) Orders:</b> Queueing persistent arrows and locking in your turn to win!\n\n" +
-                "<color=#FFD766><b>Camera & Controls Quick Reference:</b></color>\n" +
-                "• <b>Left Click:</b> Select Unit / Hex / Target  |  <b>Right Click:</b> Cancel Selection\n" +
-                "• <b>WASD / Arrow Keys / Right-Drag:</b> Pan  |  <b>Scroll Wheel:</b> Zoom  |  <b>Q / E:</b> Rotate  |  <b>R:</b> Reset";
+            AddSectionBanner("INTEGRATED HISTORICAL GUIDED TUTORIAL", "Click START GUIDED TUTORIAL MATCH below to play the interactive step-by-step campaign.");
+            CreateEntryCard(null, 0f, 0f,
+                "<color=#8BE8A5><b>WHAT YOU WILL LEARN IN THE GUIDED MATCH:</b></color>\n" +
+                "  1. <b>Opening Story Briefing:</b> Historical valley defense with pre-deployed troops.\n" +
+                "  2. <b>Top HUD & Economy:</b> Understanding Round, Phase, CP, and AP Left.\n" +
+                "  3. <b>Weather & Terrain:</b> Reading weather modifiers and hex cover.\n" +
+                "  4. <b>Recruitment & Kampamento:</b> Deploying reinforcements around your HQ.\n" +
+                "  5. <b>Command Dial & Diskarte Cards:</b> Inspecting details, stacking 2 cards, and Signature Skills.\n" +
+                "  6. <b>Move (Blue) & Attack (Red) Orders:</b> Queueing persistent arrows and locking in to win!");
+
+            CreateEntryCard(null, 0f, 0f,
+                "<color=#FFD766><b>CAMERA & CONTROLS QUICK REFERENCE</b></color>\n" +
+                "• <b>Left Click:</b> Select Unit / Hex / Target   |   <b>Right Click:</b> Cancel Deployment\n" +
+                "• <b>WASD / Arrow Keys / Right-Drag:</b> Pan   |   <b>Scroll Wheel:</b> Zoom   |   <b>Q / E:</b> Rotate   |   <b>R:</b> Reset");
         }
     }
 }
