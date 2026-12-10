@@ -1,14 +1,10 @@
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using Dangal.Combat;
 using Dangal.Core;
 using Dangal.Grid;
 using Dangal.SaveSystem;
-using Dangal.Units;
 
 namespace Dangal.UI
 {
@@ -47,9 +43,6 @@ namespace Dangal.UI
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
             RenderSettings.fogDensity = 0.015f;
-
-            var vfx = gameObject.AddComponent<CombatVFXController>();
-            StartCoroutine(RunDioramaSkirmish(grid, vfx));
 
             BuildMenuUI();
         }
@@ -248,91 +241,6 @@ namespace Dangal.UI
                     12.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
                 labelTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             }
-        }
-
-        private IEnumerator RunDioramaSkirmish(GridManager grid, CombatVFXController vfx)
-        {
-            if (grid == null || vfx == null) yield break;
-
-            var allTiles = new List<HexTile>(grid.Tiles.Values);
-            var landTiles = new List<HexTile>();
-            foreach (var t in allTiles)
-                if (t != null && t.Terrain != TerrainType.Ilog)
-                    landTiles.Add(t);
-            if (landTiles.Count < 6) yield break;
-
-            var p1Types = new[] { UnitType.Tiradores, UnitType.Sandatahan, UnitType.Lantaka };
-            var p2Types = new[] { UnitType.GuwardiyaSibil, UnitType.Kabalyero, UnitType.Mangangaso };
-
-            var p1Units = new List<(UnitTokenView view, UnitType type, HexTile tile)>();
-            var p2Units = new List<(UnitTokenView view, UnitType type, HexTile tile)>();
-
-            for (int i = 0; i < 3; i++)
-            {
-                var t1 = landTiles[(i * 3) % landTiles.Count];
-                var d1 = DangalDataRegistry.GetUnit(p1Types[i]);
-                var v1 = SpawnDioramaToken(i + 1, d1, Faction.Player1, t1);
-                p1Units.Add((v1, p1Types[i], t1));
-
-                var t2 = landTiles[(landTiles.Count - 1 - i * 3) % landTiles.Count];
-                var d2 = DangalDataRegistry.GetUnit(p2Types[i]);
-                var v2 = SpawnDioramaToken(i + 10, d2, Faction.Player2, t2);
-                p2Units.Add((v2, p2Types[i], t2));
-            }
-
-            yield return new WaitForSeconds(2.0f);
-
-            int step = 0;
-            while (this != null && gameObject.activeInHierarchy)
-            {
-                bool p1Turn = (step % 2 == 0);
-                var actors = p1Turn ? p1Units : p2Units;
-                var targets = p1Turn ? p2Units : p1Units;
-
-                int aIdx = step % actors.Count;
-                int tIdx = (step + 1) % targets.Count;
-                var actor = actors[aIdx];
-                var target = targets[tIdx];
-
-                if (actor.view != null && target.view != null)
-                {
-                    // Move actor to a random nearby land tile occasionally
-                    if (step % 3 == 0)
-                    {
-                        var dest = landTiles[Random.Range(0, landTiles.Count)];
-                        Vector3 destPos = dest.transform.position + Vector3.up * 0.25f;
-                        actor.view.MoveToPosition(destPos, dest.Terrain);
-                        yield return new WaitForSeconds(1.85f);
-                    }
-
-                    Vector3 from = actor.view.transform.position + Vector3.up * 0.25f;
-                    Vector3 to = target.view.transform.position + Vector3.up * 0.25f;
-
-                    if (actor.type == UnitType.Lantaka)
-                        vfx.PlayLantakaBlast(from, to);
-                    else if (actor.type == UnitType.Tiradores || actor.type == UnitType.GuwardiyaSibil || actor.type == UnitType.Mangangaso)
-                        vfx.PlayRifleShot(from, to);
-                    else
-                    {
-                        actor.view.PlayAttackLunge(to);
-                        vfx.PlayMeleeStrike(from, to);
-                    }
-                }
-
-                step++;
-                yield return new WaitForSeconds(3.6f);
-            }
-        }
-
-        private static UnitTokenView SpawnDioramaToken(int id, UnitDefinition def, Faction owner, HexTile tile)
-        {
-            var go = new GameObject($"Diorama_{owner}_{def.Type}");
-            go.transform.position = tile.transform.position + Vector3.up * 0.25f;
-            var view = go.AddComponent<UnitTokenView>();
-            var sprite = DangalDataRegistry.GetTeamUnitSprite(def.Type, owner) ?? def.TokenSprite;
-            view.Initialize(new UnitInstance(id, def, owner, tile.Coord), sprite, DangalDataRegistry.CircleTokenSprite, go.transform.position);
-            view.SetShowHudLabels(false);
-            return view;
         }
 
         private static void AddMenuButton(Transform parent, string label, Color col, UnityEngine.Events.UnityAction onClick)

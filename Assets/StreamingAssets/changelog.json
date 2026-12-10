@@ -1,6 +1,30 @@
 {
   "versions": [
     {
+      "version": "Release 1.2.2",
+      "date": "2026-12-10",
+      "title": "Minor Patch — Sandbox, Visual Manual & 3D Polish",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Features & Modes",
+          "items": [
+            "Added Sandbox Mode (99 CP, 12 AP/round, 10-card starting hand, full dual-side manual control).",
+            "Rebuilt Settings into a 4-tab menu (Display, Graphics, Audio, Gameplay) with volume sliders and no clipping.",
+            "Integrated Guided Tutorial into the Field Manual with illustrated reference cards for all Troops, Diskarte cards, Commanders, Weather, and Terrain."
+          ]
+        },
+        {
+          "name": "Visuals & UI",
+          "items": [
+            "Upgraded Kampamento (Kuta/Cuartel fort), Heneral (mounted 3D commander miniature), and wind-animated Baryo/HQ flags.",
+            "Added flowing directional river shader for Ilog with earthen riverbanks and minimal reeds/stones, plus movement ripple/dust VFX.",
+            "Enlarged Troop/Terrain Inspector previews, color-coded the Turn Log, and made the Credits modal translucent."
+          ]
+        }
+      ]
+    },
+    {
       "version": "Release 1.2.1",
       "date": "2026-12-10",
       "title": "Minor Patch — Beach, Water & 6-Baryo Polish",

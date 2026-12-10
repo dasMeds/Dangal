@@ -438,38 +438,33 @@ namespace Dangal.Grid
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
                     rMr.sharedMaterial = DangalMaterials.CreateOrthoWater(isRiver: true);
 
-                    // Natural riverbank boulders & pebbles along the edges
-                    for (int s = 0; s < 4; s++)
+                    // Light riverbank accents (minimal stones & reeds so river stays clean)
+                    if (rng.Next(2) == 0 && cat != null && cat.Rocks.Count > 0)
                     {
-                        float ang = (s * 90f + rng.Next(-25, 25)) * Mathf.Deg2Rad;
-                        float rad = 0.62f + (float)rng.NextDouble() * 0.18f;
-                        Vector3 spos = new Vector3(Mathf.Cos(ang) * rad, SurfaceHeight + 0.01f, Mathf.Sin(ang) * rad);
-                        if (cat != null && cat.Rocks.Count > 0)
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.14f + (float)rng.NextDouble() * 0.08f, rng.Next(0, 360));
+                        float ang = rng.Next(0, 360) * Mathf.Deg2Rad;
+                        Vector3 spos = new Vector3(Mathf.Cos(ang) * 0.66f, SurfaceHeight + 0.01f, Mathf.Sin(ang) * 0.66f);
+                        EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.13f, rng.Next(0, 360));
                     }
 
-                    // Swaying river reeds along the bank
-                    for (int r = 0; r < 5; r++)
+                    for (int r = 0; r < 2; r++)
                     {
-                        float ang = (r * 72f + rng.Next(-20, 20)) * Mathf.Deg2Rad;
-                        float rad = 0.68f + (float)rng.NextDouble() * 0.12f;
-                        var reed = CreatePropCube($"RiverReed_{r}", new Vector3(0.025f, 0.18f + (float)rng.NextDouble() * 0.10f, 0.025f),
+                        float ang = (r * 165f + rng.Next(-25, 25)) * Mathf.Deg2Rad;
+                        var reed = CreatePropCube($"RiverReed_{r}", new Vector3(0.024f, 0.17f, 0.024f),
                             new Color(0.28f, 0.50f, 0.22f), shader);
-                        reed.transform.localPosition = new Vector3(Mathf.Cos(ang) * rad, SurfaceHeight + 0.08f, Mathf.Sin(ang) * rad);
-                        reed.transform.localRotation = Quaternion.Euler(rng.Next(-8, 8), rng.Next(0, 360), rng.Next(-8, 8));
+                        reed.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.72f, SurfaceHeight + 0.08f, Mathf.Sin(ang) * 0.72f);
+                        reed.transform.localRotation = Quaternion.Euler(rng.Next(-6, 6), rng.Next(0, 360), rng.Next(-6, 6));
                         _swayingProps.Add((reed.transform, reed.transform.localRotation, 1.3f));
                     }
 
-                    // Floating lily pads on the river surface
-                    for (int lp = 0; lp < 3; lp++)
+                    if (rng.Next(2) == 0)
                     {
-                        Vector3 lpos = RandomOffset(rng, 0.45f, SurfaceHeight + 0.032f);
+                        Vector3 lpos = RandomOffset(rng, 0.36f, SurfaceHeight + 0.032f);
                         var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                         DestroyImmediate(pad.GetComponent<Collider>());
-                        pad.name = $"LilyPad_{lp}";
+                        pad.name = "LilyPad_0";
                         pad.transform.SetParent(_propsRoot.transform, false);
                         pad.transform.localPosition = lpos;
-                        pad.transform.localScale = new Vector3(0.11f, 0.008f, 0.11f);
+                        pad.transform.localScale = new Vector3(0.10f, 0.008f, 0.10f);
                         var lmr = pad.GetComponent<MeshRenderer>();
                         lmr.sharedMaterial = DangalMaterials.CreateLitInstance(new Color(0.24f, 0.52f, 0.22f));
                     }
