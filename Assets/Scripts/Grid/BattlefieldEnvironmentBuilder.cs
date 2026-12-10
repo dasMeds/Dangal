@@ -36,7 +36,7 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea (ShoreLine Stylized Water for URP) & Dynamic Undulating Shoreline Sea Foam
+            // 1. Calm ShoreLine Coastal Sea
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
@@ -45,36 +45,20 @@ namespace Dangal.Grid
             if (cat != null && cat.ShoreLineOceanMat != null)
             {
                 _seaMat = new Material(cat.ShoreLineOceanMat);
+                // Calm down ShoreLine wave physics & shoreline splash so it frames the island gently
+                if (_seaMat.HasProperty("_WaveSpeed")) _seaMat.SetFloat("_WaveSpeed", 0.30f);
+                if (_seaMat.HasProperty("_WaveA")) _seaMat.SetVector("_WaveA", new Vector4(1f, 0f, 0.025f, 16f));
+                if (_seaMat.HasProperty("_ShoreWaveSpeed")) _seaMat.SetFloat("_ShoreWaveSpeed", 0.10f);
+                if (_seaMat.HasProperty("_ShoreWaveRange")) _seaMat.SetFloat("_ShoreWaveRange", 0.30f);
+                if (_seaMat.HasProperty("_ShoreWaveWidth")) _seaMat.SetFloat("_ShoreWaveWidth", 0.12f);
+                if (_seaMat.HasProperty("_IntersectionFoamWidth")) _seaMat.SetFloat("_IntersectionFoamWidth", 0.16f);
+                if (_seaMat.HasProperty("_SurfaceFoamAmount")) _seaMat.SetFloat("_SurfaceFoamAmount", 0.02f);
+                if (_seaMat.HasProperty("_NormalSpeed")) _seaMat.SetFloat("_NormalSpeed", 0.03f);
                 sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
             }
             else
             {
                 _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
-            }
-
-            var foamMat = DangalMaterials.CreateUnlitTextured(
-                new Color(0.76f, 0.94f, 1.0f, 0.72f),
-                DangalTextures.GetSeaFoamTexture(),
-                transparent: true);
-
-            for (int f = 0; f < 60; f++)
-            {
-                float angle = (f / 60f) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.09f;
-                float rx = boardRadius * 1.66f + (float)rng.NextDouble() * 1.6f;
-                float rz = boardRadius * 1.44f + (float)rng.NextDouble() * 1.4f;
-                Vector3 fPos = new Vector3(Mathf.Cos(angle) * rx, -0.77f, Mathf.Sin(angle) * rz);
-                Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
-
-                var foam = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                DestroyImmediate(foam.GetComponent<Collider>());
-                foam.name = $"SeaFoam_{f}";
-                foam.transform.SetParent(_envRoot.transform, false);
-                foam.transform.position = fPos;
-                float rScale = 1.6f + (float)rng.NextDouble() * 2.4f;
-                foam.transform.localScale = new Vector3(rScale, rScale * (0.65f + (float)rng.NextDouble() * 0.35f), 1f);
-                foam.transform.rotation = Quaternion.Euler(90f, angle * Mathf.Rad2Deg, 0f);
-                foam.GetComponent<MeshRenderer>().sharedMaterial = foamMat;
-                _seaFoamWaves.Add((foam.transform, fPos, dir));
             }
 
             // 2. Sandy Shore, Brass Trim, & Lush Valley Ground
@@ -118,25 +102,34 @@ namespace Dangal.Grid
                 _lanternLights.Add(l);
             }
 
-            // 4. Perimeter Trees (SimpleNaturePack / Village Trees)
-            int treeCount = 14;
-            for (int i = 0; i < treeCount; i++)
+            // 4. Dense Perimeter Tropical Forests (68 trees grouped in natural wooded groves)
+            if (cat != null && cat.Trees.Count > 0)
             {
-                float angle = (i / (float)treeCount) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.18f;
-                float dist = boardRadius * (1.28f + (float)rng.NextDouble() * 0.26f);
-                Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, -0.44f, Mathf.Sin(angle) * dist);
-                if (Mathf.Abs(pos.x + cardZoneX) < 2.8f && Mathf.Abs(pos.z) < 4.2f) continue;
-
-                if (cat != null && cat.Trees.Count > 0)
+                int groveCenters = 12;
+                for (int g = 0; g < groveCenters; g++)
                 {
-                    var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
-                    var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 1.65f + (float)rng.NextDouble() * 0.75f, rng.Next(0, 360));
-                    if (spawned != null) _swayingFoliage.Add((spawned.transform, pos));
+                    float angle = (g / (float)groveCenters) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.25f;
+                    float cx = Mathf.Cos(angle) * boardRadius * (1.22f + (float)rng.NextDouble() * 0.26f);
+                    float cz = Mathf.Sin(angle) * boardRadius * (1.08f + (float)rng.NextDouble() * 0.22f);
+                    int treesInGrove = 4 + rng.Next(4);
+                    for (int t = 0; t < treesInGrove; t++)
+                    {
+                        float tx = cx + ((float)rng.NextDouble() - 0.5f) * 3.4f;
+                        float tz = cz + ((float)rng.NextDouble() - 0.5f) * 3.0f;
+                        if (Mathf.Abs(tx) < boardRadius * 0.96f && Mathf.Abs(tz) < boardRadius * 0.84f) continue;
+                        if (Mathf.Abs(tx) > boardRadius * 1.54f || Mathf.Abs(tz) > boardRadius * 1.34f) continue;
+                        if (Mathf.Abs(tx + cardZoneX) < 2.8f && Mathf.Abs(tz) < 4.0f) continue;
+
+                        Vector3 pos = new Vector3(tx, -0.44f, tz);
+                        var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
+                        var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 1.45f + (float)rng.NextDouble() * 1.05f, rng.Next(0, 360));
+                        if (spawned != null) _swayingFoliage.Add((spawned.transform, pos));
+                    }
                 }
             }
 
-            // 5. Scattered Low-Poly Bushes, Grass, Flowers & Rocks across the Valley
-            int natureClusters = 140;
+            // 5. Dense Valley Undergrowth: 360 Bushes, Tall Grasses, Wildflowers & Stylized Boulders
+            int natureClusters = 360;
             for (int g = 0; g < natureClusters; g++)
             {
                 float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.56f;
@@ -150,10 +143,10 @@ namespace Dangal.Grid
                     GameObject prefab = null;
                     float sz = 0.55f;
                     int roll = rng.Next(100);
-                    if (roll < 35 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.65f + (float)rng.NextDouble() * 0.35f; }
-                    else if (roll < 75 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.25f; }
-                    else if (roll < 90 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.40f + (float)rng.NextDouble() * 0.20f; }
-                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.50f + (float)rng.NextDouble() * 0.30f; }
+                    if (roll < 36 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.55f + (float)rng.NextDouble() * 0.45f; }
+                    else if (roll < 76 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.42f + (float)rng.NextDouble() * 0.30f; }
+                    else if (roll < 91 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.38f + (float)rng.NextDouble() * 0.24f; }
+                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.35f; }
 
                     if (prefab != null)
                         EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, sz, rng.Next(0, 360));

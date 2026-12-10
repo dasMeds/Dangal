@@ -252,7 +252,7 @@ namespace Dangal.Grid
 
             float height = Terrain switch
             {
-                TerrainType.Burol => 0.48f,
+                TerrainType.Burol => 0.58f,
                 TerrainType.Ilog => 0.06f,
                 TerrainType.Kasukalan => 0.22f,
                 TerrainType.Baryo => 0.22f,
@@ -267,12 +267,12 @@ namespace Dangal.Grid
 
             Color baseColor = Terrain switch
             {
-                TerrainType.Kapatagan => new Color(0.56f, 0.70f, 0.36f),
-                TerrainType.Burol => new Color(0.66f, 0.58f, 0.40f),
-                TerrainType.Kasukalan => new Color(0.24f, 0.46f, 0.25f),
-                TerrainType.Ilog => new Color(0.32f, 0.48f, 0.43f),
-                TerrainType.Baryo => new Color(0.70f, 0.62f, 0.44f),
-                TerrainType.Wasteland => new Color(0.34f, 0.28f, 0.25f),
+                TerrainType.Kapatagan => new Color(0.50f, 0.68f, 0.32f),
+                TerrainType.Burol => new Color(0.46f, 0.54f, 0.34f),     // Distinct grassy-olive highland hill
+                TerrainType.Kasukalan => new Color(0.20f, 0.42f, 0.22f),
+                TerrainType.Ilog => new Color(0.22f, 0.38f, 0.40f),
+                TerrainType.Baryo => new Color(0.72f, 0.56f, 0.38f),     // Warm terracotta village earth
+                TerrainType.Wasteland => new Color(0.32f, 0.26f, 0.24f),
                 _ => Color.gray
             };
 
@@ -298,16 +298,16 @@ namespace Dangal.Grid
             switch (Terrain)
             {
                 case TerrainType.Kapatagan:
-                    // Clean lush plains with natural low-poly grass & occasional wildflower tufts
-                    for (int i = 0; i < 3; i++)
+                    // Lush plains with rich low-poly grass & wildflower tufts
+                    for (int i = 0; i < 5; i++)
                     {
-                        Vector3 pos = RandomOffset(rng, 0.50f, SurfaceHeight);
+                        Vector3 pos = RandomOffset(rng, 0.56f, SurfaceHeight);
                         if (cat != null && cat.Grasses.Count > 0)
                         {
-                            var gPrefab = (i == 0 && cat.Flowers.Count > 0 && rng.Next(3) == 0)
+                            var gPrefab = (i == 0 && cat.Flowers.Count > 0 && rng.Next(2) == 0)
                                 ? cat.Flowers[rng.Next(cat.Flowers.Count)]
                                 : cat.Grasses[rng.Next(cat.Grasses.Count)];
-                            EnvironmentAssetCatalog.SpawnFitted(gPrefab, _propsRoot.transform, pos, 0.22f, rng.Next(0, 360));
+                            EnvironmentAssetCatalog.SpawnFitted(gPrefab, _propsRoot.transform, pos, 0.24f, rng.Next(0, 360));
                         }
                         else
                         {
@@ -320,11 +320,13 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Burol:
-                    // Organic stylized rock outcrops (no flat rectangular slabs)
-                    for (int i = 0; i < 3; i++)
+                    // Distinct rocky highland hill: clustered stylized boulders + highland bushes & grass
+                    for (int i = 0; i < 4; i++)
                     {
-                        Vector3 pos = RandomOffset(rng, 0.44f, SurfaceHeight);
-                        float targetSize = 0.24f + (float)rng.NextDouble() * 0.14f;
+                        float ang = (i * 90f + rng.Next(-20, 20)) * Mathf.Deg2Rad;
+                        float r = 0.34f + (float)rng.NextDouble() * 0.20f;
+                        Vector3 pos = new Vector3(Mathf.Cos(ang) * r, SurfaceHeight, Mathf.Sin(ang) * r);
+                        float targetSize = 0.28f + (float)rng.NextDouble() * 0.16f;
                         if (cat != null && cat.Rocks.Count > 0)
                         {
                             EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, pos, targetSize, rng.Next(0, 360));
@@ -334,21 +336,25 @@ namespace Dangal.Grid
                             var rock = CreatePropSphere("LimestoneRock", new Vector3(targetSize, targetSize * 0.65f, targetSize * 0.85f),
                                 new Color(0.58f, 0.54f, 0.48f), shader, null, DangalTextures.GetStoneTexture());
                             rock.transform.localPosition = pos + new Vector3(0f, targetSize * 0.25f, 0f);
-                            rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
                         }
+                    }
+                    if (cat != null && cat.Bushes.Count > 0)
+                    {
+                        for (int b = 0; b < 2; b++)
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform, RandomOffset(rng, 0.48f, SurfaceHeight), 0.24f, rng.Next(0, 360));
                     }
                     break;
 
                 case TerrainType.Kasukalan:
-                    // Perimeter tropical trees, bushes, and mossy rocks so center stays readable for unit tokens
-                    for (int i = 0; i < 4; i++)
+                    // Dense perimeter forest (6 trees + 3 bushes) keeping center clear for units
+                    for (int i = 0; i < 6; i++)
                     {
-                        float angle = (i * 90f + rng.Next(-18, 18)) * Mathf.Deg2Rad;
-                        float dist = 0.50f + (float)rng.NextDouble() * 0.16f;
+                        float angle = (i * 60f + rng.Next(-14, 14)) * Mathf.Deg2Rad;
+                        float dist = 0.52f + (float)rng.NextDouble() * 0.16f;
                         Vector3 pos = new Vector3(Mathf.Cos(angle) * dist, SurfaceHeight, Mathf.Sin(angle) * dist);
                         if (cat != null && cat.Trees.Count > 0)
                         {
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Trees[rng.Next(cat.Trees.Count)], _propsRoot.transform, pos, 0.56f + (float)rng.NextDouble() * 0.14f, rng.Next(0, 360));
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Trees[rng.Next(cat.Trees.Count)], _propsRoot.transform, pos, 0.58f + (float)rng.NextDouble() * 0.16f, rng.Next(0, 360));
                         }
                         else
                         {
@@ -365,24 +371,47 @@ namespace Dangal.Grid
                     }
                     if (cat != null && cat.Bushes.Count > 0)
                     {
-                        EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform,
-                            new Vector3(-0.44f, SurfaceHeight, -0.32f), 0.26f, rng.Next(0, 360));
+                        for (int b = 0; b < 3; b++)
+                        {
+                            float ang = (b * 120f + 30f) * Mathf.Deg2Rad;
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Bushes[rng.Next(cat.Bushes.Count)], _propsRoot.transform,
+                                new Vector3(Mathf.Cos(ang) * 0.48f, SurfaceHeight, Mathf.Sin(ang) * 0.48f), 0.26f, rng.Next(0, 360));
+                        }
                     }
                     break;
 
                 case TerrainType.Ilog:
-                    // Animated turquoise river water surface (ShoreLine foam depth turns shallow 0.01 discs solid white)
+                    // Flowing ShoreLine URP Stylized River Water (calm waves, intersection foam disabled so it flows clearly)
                     _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     DestroyImmediate(_waterPlane.GetComponent<Collider>());
                     _waterPlane.name = "RiverWater";
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
-                    var wMat = DangalMaterials.CreateLitTextured(
-                        new Color(0.18f, 0.52f, 0.72f),
-                        DangalTextures.GetWaterRippleTexture(),
-                        0.72f,
-                        new Vector2(1.5f, 1.5f));
+                    Material wMat;
+                    if (cat != null && (cat.ShoreLineRiverMat != null || cat.ShoreLineOceanMat != null))
+                    {
+                        wMat = new Material(cat.ShoreLineOceanMat ?? cat.ShoreLineRiverMat);
+                        wMat.DisableKeyword("_HAW_INTERSECTION_FOAM");
+                        wMat.DisableKeyword("_HAW_SHORE_WAVES");
+                        if (wMat.HasProperty("_IntersectionFoamEnabled")) wMat.SetFloat("_IntersectionFoamEnabled", 0f);
+                        if (wMat.HasProperty("_ShoreWavesEnabled")) wMat.SetFloat("_ShoreWavesEnabled", 0f);
+                        if (wMat.HasProperty("_WaveSpeed")) wMat.SetFloat("_WaveSpeed", 0.55f);
+                        if (wMat.HasProperty("_WaveA")) wMat.SetVector("_WaveA", new Vector4(1f, 0.35f, 0.018f, 5f));
+                        if (wMat.HasProperty("_NormalSpeed")) wMat.SetFloat("_NormalSpeed", 0.12f);
+                        if (wMat.HasProperty("_FoamSpeed")) wMat.SetFloat("_FoamSpeed", 0.12f);
+                        if (wMat.HasProperty("_SurfaceFoamAmount")) wMat.SetFloat("_SurfaceFoamAmount", 0.035f);
+                        if (wMat.HasProperty("_DeepColor")) wMat.SetColor("_DeepColor", new Color(0.06f, 0.42f, 0.68f, 0.96f));
+                        if (wMat.HasProperty("_ShallowColor")) wMat.SetColor("_ShallowColor", new Color(0.18f, 0.66f, 0.82f, 0.88f));
+                    }
+                    else
+                    {
+                        wMat = DangalMaterials.CreateLitTextured(
+                            new Color(0.18f, 0.52f, 0.72f),
+                            DangalTextures.GetWaterRippleTexture(),
+                            0.72f,
+                            new Vector2(1.5f, 1.5f));
+                    }
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
 
                     for (int s = 0; s < 2; s++)
@@ -499,8 +528,9 @@ namespace Dangal.Grid
                     wRoof.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.24f, 0.24f);
                     break;
 
-                default: // BarrioTier1
-                    BuildBahayKubo(shader, new Vector3(-0.34f, SurfaceHeight, 0.28f), 1.0f);
+                default: // BarrioTier1 — unmistakably a Filipino Bahay Kubo village cluster
+                    BuildBahayKubo(shader, new Vector3(-0.34f, SurfaceHeight, 0.26f), 1.25f);
+                    BuildBahayKubo(shader, new Vector3(0.24f, SurfaceHeight, 0.32f), 1.05f);
                     break;
             }
 

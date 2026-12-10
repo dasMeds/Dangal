@@ -245,67 +245,146 @@ namespace Dangal.UI
             if (_terrainIcons.TryGetValue(t, out var cached) && cached != null)
                 return cached;
 
-            const int sz = 32;
+            const int sz = 64;
             var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
             {
-                filterMode = FilterMode.Point,
+                filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
-            };
-
-            Color sky = t switch
-            {
-                TerrainType.Burol => new Color(0.54f, 0.72f, 0.88f),
-                TerrainType.Ilog => new Color(0.45f, 0.76f, 0.94f),
-                TerrainType.Kasukalan => new Color(0.28f, 0.46f, 0.34f),
-                TerrainType.Baryo => new Color(0.62f, 0.78f, 0.92f),
-                TerrainType.Wasteland => new Color(0.28f, 0.22f, 0.20f),
-                _ => new Color(0.56f, 0.80f, 0.94f)
             };
 
             for (int y = 0; y < sz; y++)
             {
+                float fy = y / (float)(sz - 1);
                 for (int x = 0; x < sz; x++)
                 {
-                    Color c = sky;
+                    float fx = x / (float)(sz - 1);
+                    float n = Mathf.PerlinNoise(fx * 5f + (int)t * 3.1f, fy * 5f + 1.7f);
+                    float nFine = Mathf.PerlinNoise(fx * 14f + 2.3f, fy * 14f + 4.1f);
+
+                    // Painterly warm vintage sky gradient
+                    Color skyTop = t switch
+                    {
+                        TerrainType.Wasteland => new Color(0.24f, 0.16f, 0.15f),
+                        TerrainType.Kasukalan => new Color(0.20f, 0.36f, 0.30f),
+                        TerrainType.Ilog => new Color(0.24f, 0.56f, 0.80f),
+                        TerrainType.Baryo => new Color(0.36f, 0.54f, 0.76f),
+                        _ => new Color(0.30f, 0.60f, 0.84f)
+                    };
+                    Color skyBot = t switch
+                    {
+                        TerrainType.Wasteland => new Color(0.48f, 0.26f, 0.18f),
+                        TerrainType.Baryo => new Color(0.92f, 0.74f, 0.48f),
+                        _ => new Color(0.76f, 0.88f, 0.92f)
+                    };
+                    Color c = Color.Lerp(skyBot, skyTop, Mathf.Clamp01((fy - 0.35f) / 0.65f));
+
                     switch (t)
                     {
                         case TerrainType.Kapatagan:
-                            if (y < 14) c = ((x + y) % 5 == 0) ? new Color(0.48f, 0.72f, 0.30f) : new Color(0.36f, 0.58f, 0.24f);
-                            else if (x > 22 && y > 22) c = new Color(0.98f, 0.84f, 0.32f);
-                            if (y == 14 && (x % 4 == 0)) c = new Color(0.88f, 0.78f, 0.28f);
+                        {
+                            // Distant Sierra Madre ridge
+                            float ridge = 0.48f + Mathf.Sin(fx * 4.5f) * 0.06f + n * 0.05f;
+                            if (fy < ridge) c = new Color(0.28f, 0.44f, 0.36f);
+                            // Sunlit terraced rice valley
+                            float ground = 0.42f + Mathf.Sin(fx * 3.2f) * 0.03f;
+                            if (fy < ground)
+                            {
+                                float stripe = Mathf.Sin((fy * 18f + fx * 3f)) * 0.08f;
+                                c = new Color(0.28f + n * 0.14f + stripe, 0.50f + nFine * 0.14f + stripe, 0.18f + n * 0.06f);
+                            }
                             break;
+                        }
                         case TerrainType.Burol:
-                            int hillH = 12 + (int)(Mathf.Sin(x * 0.22f) * 6f + (x > 16 ? 5 : 0));
-                            if (y <= hillH) c = y > hillH - 3 ? new Color(0.72f, 0.60f, 0.42f) : new Color(0.50f, 0.40f, 0.28f);
-                            if (y < 7) c = new Color(0.38f, 0.30f, 0.22f);
+                        {
+                            // Layered grassy highland peaks with rocky cliff facets
+                            float backHill = 0.60f + Mathf.Sin(fx * 5.2f + 0.8f) * 0.12f;
+                            if (fy < backHill) c = new Color(0.32f, 0.42f, 0.28f);
+                            float frontHill = 0.48f + Mathf.Sin(fx * 4.0f - 0.6f) * 0.14f + n * 0.04f;
+                            if (fy < frontHill)
+                            {
+                                bool sunlit = fx < 0.55f && fy > frontHill - 0.12f;
+                                c = sunlit
+                                    ? new Color(0.46f + nFine * 0.10f, 0.58f + n * 0.08f, 0.26f)
+                                    : new Color(0.34f + n * 0.10f, 0.36f + nFine * 0.08f, 0.24f);
+                                if (fy < 0.20f) c = new Color(0.42f + nFine * 0.12f, 0.38f + nFine * 0.10f, 0.32f);
+                            }
                             break;
+                        }
                         case TerrainType.Ilog:
-                            if (y < 18) c = ((x + y * 2) % 7 == 0) ? new Color(0.65f, 0.88f, 0.98f) : new Color(0.16f, 0.46f, 0.76f);
-                            if (y < 5 || (y == 18 && x % 3 == 0)) c = new Color(0.68f, 0.58f, 0.40f);
+                        {
+                            // Lush green riverbanks framing a winding turquoise river
+                            if (fy < 0.56f)
+                            {
+                                float riverCenter = 0.50f + Mathf.Sin(fy * 6.5f) * 0.16f;
+                                float riverHalfW = Mathf.Lerp(0.34f, 0.12f, fy / 0.56f);
+                                float dist = Mathf.Abs(fx - riverCenter);
+                                if (dist < riverHalfW)
+                                {
+                                    float shimmer = Mathf.Pow(Mathf.Sin((fx * 18f + fy * 28f + n * 4f)) * 0.5f + 0.5f, 3f);
+                                    c = Color.Lerp(new Color(0.10f, 0.44f, 0.68f), new Color(0.48f, 0.84f, 0.94f), shimmer * 0.65f + (1f - dist / riverHalfW) * 0.25f);
+                                }
+                                else if (dist < riverHalfW + 0.05f)
+                                {
+                                    c = new Color(0.56f + n * 0.1f, 0.48f + n * 0.08f, 0.34f); // Sandy bank
+                                }
+                                else
+                                {
+                                    c = new Color(0.22f + n * 0.12f, 0.46f + nFine * 0.14f, 0.20f); // Lush riverbank
+                                }
+                            }
                             break;
+                        }
                         case TerrainType.Kasukalan:
-                            if (y < 10) c = new Color(0.16f, 0.34f, 0.16f);
-                            if ((x >= 5 && x <= 13 && y >= 10 && y <= 24) || (x >= 17 && x <= 27 && y >= 8 && y <= 26))
-                                c = ((x + y) % 3 == 0) ? new Color(0.14f, 0.48f, 0.20f) : new Color(0.10f, 0.36f, 0.14f);
-                            if ((x == 9 || x == 22) && y >= 4 && y < 11) c = new Color(0.36f, 0.24f, 0.14f);
+                        {
+                            // Layered emerald jungle canopy silhouettes
+                            float backCanopy = 0.72f + Mathf.Sin(fx * 9f) * 0.10f + n * 0.08f;
+                            if (fy < backCanopy) c = new Color(0.10f, 0.28f + n * 0.10f, 0.14f);
+                            float midCanopy = 0.54f + Mathf.Cos(fx * 11f + 1.2f) * 0.11f + nFine * 0.08f;
+                            if (fy < midCanopy) c = new Color(0.14f + n * 0.08f, 0.38f + nFine * 0.14f, 0.16f);
+                            if (fy < 0.20f) c = new Color(0.12f, 0.22f + n * 0.08f, 0.10f);
                             break;
+                        }
                         case TerrainType.Baryo:
-                            if (y < 10) c = new Color(0.56f, 0.48f, 0.34f);
-                            if (x >= 8 && x <= 23 && y >= 8 && y <= 17) c = new Color(0.66f, 0.50f, 0.32f);
-                            if (y >= 17 && y <= 24 && x >= 15 - (24 - y) && x <= 16 + (24 - y)) c = new Color(0.42f, 0.26f, 0.14f);
-                            if (x == 26 && y >= 10 && y <= 25) c = new Color(0.28f, 0.20f, 0.14f);
-                            if (x >= 27 && x <= 30 && y >= 21 && y <= 25) c = new Color(0.82f, 0.18f, 0.18f);
+                        {
+                            // Warm sunset village: Bahay Kubo silhouette + thatched roof + glowing window + courtyard
+                            if (fy < 0.32f) c = new Color(0.58f + n * 0.10f, 0.44f + nFine * 0.08f, 0.28f);
+                            // Stilts & bamboo hut walls
+                            if (fx >= 0.24f && fx <= 0.68f && fy >= 0.26f && fy <= 0.48f)
+                                c = new Color(0.66f + nFine * 0.08f, 0.50f + nFine * 0.06f, 0.30f);
+                            // Warm glowing lantern window
+                            if (fx >= 0.40f && fx <= 0.52f && fy >= 0.34f && fy <= 0.43f)
+                                c = new Color(0.98f, 0.80f, 0.32f);
+                            // Pitched nipa roof
+                            if (fy >= 0.48f && fy <= 0.72f)
+                            {
+                                float halfRoof = (0.72f - fy) * 1.15f;
+                                if (Mathf.Abs(fx - 0.46f) <= halfRoof)
+                                    c = new Color(0.42f + nFine * 0.08f, 0.25f + n * 0.06f, 0.13f);
+                            }
+                            // Flagpole & crimson banner
+                            if (Mathf.Abs(fx - 0.80f) < 0.02f && fy >= 0.28f && fy <= 0.78f) c = new Color(0.26f, 0.18f, 0.12f);
+                            if (fx >= 0.81f && fx <= 0.94f && fy >= 0.65f && fy <= 0.76f) c = new Color(0.82f, 0.18f, 0.18f);
                             break;
+                        }
                         case TerrainType.Wasteland:
-                            if (y < 14) c = ((x * y) % 11 == 0) ? new Color(0.88f, 0.36f, 0.12f) : new Color(0.26f, 0.22f, 0.20f);
-                            if (x == 10 && y >= 14 && y <= 21) c = new Color(0.16f, 0.14f, 0.12f);
+                        {
+                            if (fy < 0.48f + n * 0.08f)
+                            {
+                                bool ember = nFine > 0.78f && fy < 0.35f;
+                                c = ember ? new Color(0.92f, 0.40f, 0.12f) : new Color(0.22f + n * 0.10f, 0.18f + n * 0.08f, 0.17f);
+                            }
                             break;
+                        }
                     }
+
+                    // Subtle dark vignette frame edge
+                    if (x == 0 || y == 0 || x == sz - 1 || y == sz - 1)
+                        c = new Color(0.14f, 0.11f, 0.08f, 1f);
                     tex.SetPixel(x, y, c);
                 }
             }
             tex.Apply();
-            var sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+            var sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
             _terrainIcons[t] = sp;
             return sp;
         }
