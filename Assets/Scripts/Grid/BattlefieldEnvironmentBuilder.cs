@@ -37,13 +37,33 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Coastal Sea using clean URP Lit animated ripple texture (no third-party water shaders)
+            // 1. Calm, Still Coastal Sea using Simple Water Shader (softened colors & gentle slow ripples)
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
                 new Color(0.10f, 0.38f, 0.56f),
                 DangalTextures.GetWaterRippleTexture(), 0.42f, new Vector2(12f, 11f));
-            _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
+            if (cat != null && cat.SimpleWaterMat != null)
+            {
+                _seaMat = new Material(cat.SimpleWaterMat);
+                if (_seaMat.HasProperty("_WavesSpeed")) _seaMat.SetFloat("_WavesSpeed", 10f);
+                if (_seaMat.HasProperty("_WaveIntensity")) _seaMat.SetFloat("_WaveIntensity", 0.008f);
+                if (_seaMat.HasProperty("_Emission")) _seaMat.SetFloat("_Emission", 0.01f);
+                if (_seaMat.HasProperty("_FoamAmount")) _seaMat.SetFloat("_FoamAmount", 0.05f);
+                if (_seaMat.HasProperty("_WaterFoamAmount")) _seaMat.SetFloat("_WaterFoamAmount", 0.04f);
+                if (_seaMat.HasProperty("_ShoreFoamAmount")) _seaMat.SetFloat("_ShoreFoamAmount", 0.14f);
+                if (_seaMat.HasProperty("_FoamSpeed")) _seaMat.SetFloat("_FoamSpeed", 0.002f);
+                if (_seaMat.HasProperty("_WaterFoamSpeed")) _seaMat.SetFloat("_WaterFoamSpeed", 0.003f);
+                if (_seaMat.HasProperty("_WaterBrightColor")) _seaMat.SetColor("_WaterBrightColor", new Color(0.12f, 0.48f, 0.66f, 0.92f));
+                if (_seaMat.HasProperty("_WaterNearColor")) _seaMat.SetColor("_WaterNearColor", new Color(0.14f, 0.46f, 0.64f, 0.90f));
+                if (_seaMat.HasProperty("_WaterDarkColor")) _seaMat.SetColor("_WaterDarkColor", new Color(0.06f, 0.28f, 0.46f, 0.96f));
+                if (_seaMat.HasProperty("_WaterDeepColor")) _seaMat.SetColor("_WaterDeepColor", new Color(0.04f, 0.22f, 0.38f, 0.98f));
+                sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
+            }
+            else
+            {
+                _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
+            }
 
             // 2. Sandy Shore, Brass Trim, & Lush Valley Ground
             CreateBox("CampaignTableWood", new Vector3(0f, -0.64f, 0f),

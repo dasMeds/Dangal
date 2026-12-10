@@ -426,18 +426,38 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Ilog:
-                    // Hexagonal River Water using clean URP Lit animated ripple texture (no third-party water shaders)
+                    // Hexagonal River Water using Simple Water Shader tuned for calm, serene, natural river water
                     _waterPlane = new GameObject("RiverWater");
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
                     _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.025f, 0);
                     var rFilter = _waterPlane.AddComponent<MeshFilter>();
                     rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 0.99f);
                     var rMr = _waterPlane.AddComponent<MeshRenderer>();
-                    var wMat = DangalMaterials.CreateLitTextured(
-                        new Color(0.18f, 0.50f, 0.70f),
-                        DangalTextures.GetWaterRippleTexture(),
-                        0.42f,
-                        new Vector2(1.5f, 1.5f));
+                    Material wMat;
+                    if (cat != null && cat.SimpleWaterMat != null)
+                    {
+                        wMat = new Material(cat.SimpleWaterMat);
+                        if (wMat.HasProperty("_WavesSpeed")) wMat.SetFloat("_WavesSpeed", 8f);
+                        if (wMat.HasProperty("_WaveIntensity")) wMat.SetFloat("_WaveIntensity", 0.006f);
+                        if (wMat.HasProperty("_Emission")) wMat.SetFloat("_Emission", 0.01f);
+                        if (wMat.HasProperty("_FoamAmount")) wMat.SetFloat("_FoamAmount", 0.04f);
+                        if (wMat.HasProperty("_WaterFoamAmount")) wMat.SetFloat("_WaterFoamAmount", 0.03f);
+                        if (wMat.HasProperty("_ShoreFoamAmount")) wMat.SetFloat("_ShoreFoamAmount", 0.06f);
+                        if (wMat.HasProperty("_FoamSpeed")) wMat.SetFloat("_FoamSpeed", 0.002f);
+                        if (wMat.HasProperty("_WaterFoamSpeed")) wMat.SetFloat("_WaterFoamSpeed", 0.003f);
+                        if (wMat.HasProperty("_WaterBrightColor")) wMat.SetColor("_WaterBrightColor", new Color(0.16f, 0.54f, 0.72f, 0.92f));
+                        if (wMat.HasProperty("_WaterNearColor")) wMat.SetColor("_WaterNearColor", new Color(0.18f, 0.50f, 0.68f, 0.90f));
+                        if (wMat.HasProperty("_WaterDarkColor")) wMat.SetColor("_WaterDarkColor", new Color(0.08f, 0.34f, 0.54f, 0.95f));
+                        if (wMat.HasProperty("_WaterDeepColor")) wMat.SetColor("_WaterDeepColor", new Color(0.06f, 0.28f, 0.48f, 0.96f));
+                    }
+                    else
+                    {
+                        wMat = DangalMaterials.CreateLitTextured(
+                            new Color(0.18f, 0.50f, 0.70f),
+                            DangalTextures.GetWaterRippleTexture(),
+                            0.42f,
+                            new Vector2(1.5f, 1.5f));
+                    }
                     rMr.sharedMaterial = wMat;
 
                     for (int s = 0; s < 2; s++)

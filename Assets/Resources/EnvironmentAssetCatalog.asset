@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Dangal.Runtime::Dangal.Core.EnvironmentAssetCatalog
   ShoreLineOceanMat: {fileID: 0}
   ShoreLineRiverMat: {fileID: 0}
-  SimpleWaterMat: {fileID: 0}
+  SimpleWaterMat: {fileID: 2100000, guid: 4770c96617ae6931abc00b39e8255059, type: 2}
   Trees:
   - {fileID: 2222111361404534124, guid: 88f2fd29f58b9734683512546acec310, type: 3}
   - {fileID: 4661435515762455780, guid: e289bf5debb17f6459818c207d781953, type: 3}
