@@ -148,5 +148,89 @@ namespace Dangal.Grid
             tris.Add(idx + 2);
             tris.Add(idx + 3);
         }
+
+        /// <summary>
+        /// Flat hexagonal water cap mesh (matches hex edges seamlessly instead of a circular cylinder).
+        /// </summary>
+        public static Mesh CreateHexWaterCapMesh(float outerRadius)
+        {
+            Mesh mesh = new Mesh { name = "HexWaterCap" };
+            var vertices = new List<Vector3> { Vector3.zero };
+            var normals = new List<Vector3> { Vector3.up };
+            var uvs = new List<Vector2> { new Vector2(0.5f, 0.5f) };
+            var triangles = new List<int>();
+
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 c = GetCorner(i, outerRadius, 0f);
+                vertices.Add(c);
+                normals.Add(Vector3.up);
+                uvs.Add(new Vector2(0.5f + c.x / (outerRadius * 2f), 0.5f + c.z / (outerRadius * 2f)));
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                int next = (i + 1) % 6;
+                triangles.Add(0);
+                triangles.Add(1 + next);
+                triangles.Add(1 + i);
+            }
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Pitched Filipino gable/hip roof mesh for Bahay Kubo and Bahay na Bato buildings.
+        /// </summary>
+        public static Mesh CreatePitchedRoofMesh(float width, float height, float depth)
+        {
+            Mesh mesh = new Mesh { name = "PitchedRoof" };
+            float hw = width * 0.5f;
+            float hd = depth * 0.5f;
+            float ridgeHalf = width * 0.34f; // Hip-gable Filipino nipa roof profile
+
+            Vector3 fl = new Vector3(-hw, 0f, -hd);
+            Vector3 fr = new Vector3(hw, 0f, -hd);
+            Vector3 br = new Vector3(hw, 0f, hd);
+            Vector3 bl = new Vector3(-hw, 0f, hd);
+            Vector3 rl = new Vector3(-ridgeHalf, height, 0f);
+            Vector3 rr = new Vector3(ridgeHalf, height, 0f);
+
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddTri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                int idx = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c);
+                Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                norms.Add(n); norms.Add(n); norms.Add(n);
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(0.5f, 1));
+                tris.Add(idx); tris.Add(idx + 1); tris.Add(idx + 2);
+            }
+
+            // Front slope (fl -> fr -> rr -> rl)
+            AddTri(fl, rl, fr);
+            AddTri(fr, rl, rr);
+            // Back slope (br -> bl -> rl -> rr)
+            AddTri(br, rr, bl);
+            AddTri(bl, rr, rl);
+            // Left hip
+            AddTri(bl, rl, fl);
+            // Right hip
+            AddTri(fr, rr, br);
+
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
     }
 }

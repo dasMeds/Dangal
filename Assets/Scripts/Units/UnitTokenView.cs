@@ -33,10 +33,12 @@ namespace Dangal.Units
             transform.position = worldPos;
 
             // Tabletop flat-token disc tilted slightly toward isometric camera for crisp readability
+            // For Kampamento structures, float cleanly above the 3D stronghold so there is zero clipping
             var discRoot = new GameObject("TokenDisc");
             discRoot.transform.SetParent(transform, false);
-            discRoot.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+            discRoot.transform.localPosition = unit.IsStructure ? new Vector3(0f, 0.92f, 0f) : new Vector3(0f, 0.18f, 0f);
             discRoot.transform.localRotation = Quaternion.Euler(48f, 45f, 0f);
+            if (unit.IsStructure) discRoot.transform.localScale = Vector3.one * 0.68f;
 
             // Selection ring
             var selGo = new GameObject("SelectionRing");

@@ -426,28 +426,17 @@ namespace Dangal.Grid
                     break;
 
                 case TerrainType.Ilog:
-                    // Flowing ShoreLine URP Stylized River Water (calm waves, intersection foam disabled so it flows clearly)
-                    _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    DestroyImmediate(_waterPlane.GetComponent<Collider>());
-                    _waterPlane.name = "RiverWater";
+                    // Hexagonal River Water using Simple Water Shader (fills full hex cleanly, no circle corners)
+                    _waterPlane = new GameObject("RiverWater");
                     _waterPlane.transform.SetParent(_propsRoot.transform, false);
-                    _waterPlane.transform.localScale = new Vector3(OuterRadius * 1.62f, 0.02f, OuterRadius * 1.62f);
-                    _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.01f, 0);
+                    _waterPlane.transform.localPosition = new Vector3(0, SurfaceHeight + 0.025f, 0);
+                    var rFilter = _waterPlane.AddComponent<MeshFilter>();
+                    rFilter.sharedMesh = HexMeshGenerator.CreateHexWaterCapMesh(OuterRadius * 0.99f);
+                    var rMr = _waterPlane.AddComponent<MeshRenderer>();
                     Material wMat;
-                    if (cat != null && (cat.ShoreLineRiverMat != null || cat.ShoreLineOceanMat != null))
+                    if (cat != null && cat.SimpleWaterMat != null)
                     {
-                        wMat = new Material(cat.ShoreLineOceanMat ?? cat.ShoreLineRiverMat);
-                        wMat.DisableKeyword("_HAW_INTERSECTION_FOAM");
-                        wMat.DisableKeyword("_HAW_SHORE_WAVES");
-                        if (wMat.HasProperty("_IntersectionFoamEnabled")) wMat.SetFloat("_IntersectionFoamEnabled", 0f);
-                        if (wMat.HasProperty("_ShoreWavesEnabled")) wMat.SetFloat("_ShoreWavesEnabled", 0f);
-                        if (wMat.HasProperty("_WaveSpeed")) wMat.SetFloat("_WaveSpeed", 0.55f);
-                        if (wMat.HasProperty("_WaveA")) wMat.SetVector("_WaveA", new Vector4(1f, 0.35f, 0.018f, 5f));
-                        if (wMat.HasProperty("_NormalSpeed")) wMat.SetFloat("_NormalSpeed", 0.12f);
-                        if (wMat.HasProperty("_FoamSpeed")) wMat.SetFloat("_FoamSpeed", 0.12f);
-                        if (wMat.HasProperty("_SurfaceFoamAmount")) wMat.SetFloat("_SurfaceFoamAmount", 0.035f);
-                        if (wMat.HasProperty("_DeepColor")) wMat.SetColor("_DeepColor", new Color(0.06f, 0.42f, 0.68f, 0.96f));
-                        if (wMat.HasProperty("_ShallowColor")) wMat.SetColor("_ShallowColor", new Color(0.18f, 0.66f, 0.82f, 0.88f));
+                        wMat = new Material(cat.SimpleWaterMat);
                     }
                     else
                     {
@@ -457,13 +446,13 @@ namespace Dangal.Grid
                             0.72f,
                             new Vector2(1.5f, 1.5f));
                     }
-                    _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
+                    rMr.sharedMaterial = wMat;
 
                     for (int s = 0; s < 2; s++)
                     {
-                        Vector3 spos = RandomOffset(rng, 0.52f, SurfaceHeight);
+                        Vector3 spos = RandomOffset(rng, 0.50f, SurfaceHeight);
                         if (cat != null && cat.Rocks.Count > 0)
-                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.16f, rng.Next(0, 360));
+                            EnvironmentAssetCatalog.SpawnFitted(cat.Rocks[rng.Next(cat.Rocks.Count)], _propsRoot.transform, spos, 0.14f, rng.Next(0, 360));
                     }
                     break;
 
@@ -541,17 +530,25 @@ namespace Dangal.Grid
                     break;
 
                 case BaryoVariant.PoblacionTier3:
-                    // Colonial stucco church / municipio
-                    var church = CreatePropCube("MunicipioBody", new Vector3(0.36f, 0.28f, 0.44f),
-                        new Color(0.82f, 0.78f, 0.68f), shader);
-                    church.transform.localPosition = new Vector3(-0.28f, SurfaceHeight + 0.14f, 0.20f);
-                    var churchRoof = CreatePropCube("MunicipioRoof", new Vector3(0.40f, 0.08f, 0.48f),
-                        new Color(0.62f, 0.26f, 0.18f), shader);
-                    churchRoof.transform.localPosition = new Vector3(-0.28f, SurfaceHeight + 0.30f, 0.20f);
-                    var bellTower = CreatePropCube("BellTower", new Vector3(0.16f, 0.46f, 0.16f),
-                        new Color(0.86f, 0.82f, 0.72f), shader);
-                    bellTower.transform.localPosition = new Vector3(-0.12f, SurfaceHeight + 0.23f, 0.36f);
-                    BuildBahayKubo(shader, new Vector3(0.28f, SurfaceHeight, 0.25f), 0.8f);
+                    // Colonial Bahay na Bato / Municipio (adobe stone base, timber upper floor, pitched terracotta roof, bell tower)
+                    var adobeBase = CreatePropCube("AdobeBase", new Vector3(0.36f, 0.14f, 0.42f),
+                        new Color(0.76f, 0.72f, 0.64f), shader, null, DangalTextures.GetStoneTexture());
+                    adobeBase.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.07f, 0.18f);
+                    var upperTimber = CreatePropCube("TimberUpper", new Vector3(0.39f, 0.15f, 0.45f),
+                        new Color(0.46f, 0.30f, 0.18f), shader, null, DangalTextures.GetWoodGrainTexture());
+                    upperTimber.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.21f, 0.18f);
+                    var capizWin = CreatePropCube("CapizWindow", new Vector3(0.24f, 0.07f, 0.465f),
+                        new Color(0.95f, 0.84f, 0.52f), shader);
+                    capizWin.transform.localPosition = new Vector3(-0.26f, SurfaceHeight + 0.22f, 0.18f);
+                    CreatePitchedRoofProp("MunicipioRoof", _propsRoot.transform, new Vector3(-0.26f, SurfaceHeight + 0.28f, 0.18f),
+                        0.46f, 0.15f, 0.52f, new Color(0.66f, 0.24f, 0.16f), DangalTextures.GetWoodGrainTexture());
+
+                    var bellTower = CreatePropCube("BellTower", new Vector3(0.15f, 0.40f, 0.15f),
+                        new Color(0.84f, 0.79f, 0.69f), shader, null, DangalTextures.GetStoneTexture());
+                    bellTower.transform.localPosition = new Vector3(-0.08f, SurfaceHeight + 0.20f, 0.36f);
+                    CreatePitchedRoofProp("BellCupola", _propsRoot.transform, new Vector3(-0.08f, SurfaceHeight + 0.40f, 0.36f),
+                        0.20f, 0.12f, 0.20f, new Color(0.66f, 0.24f, 0.16f), DangalTextures.GetWoodGrainTexture());
+                    BuildBahayKubo(shader, new Vector3(0.26f, SurfaceHeight, 0.24f), 0.92f);
                     break;
 
                 case BaryoVariant.Waterside:
@@ -608,32 +605,59 @@ namespace Dangal.Grid
             hut.transform.localPosition = pos;
             hut.transform.localScale = Vector3.one * scale;
 
-            // Bahay Kubo on wooden stilts + clay banga jar + wooden fence
+            // Authentic Bahay Kubo: bamboo stilts, woven walls, glowing window, porch step, and true pitched nipa roof
             for (int st = 0; st < 4; st++)
             {
-                float sx = (st % 2 == 0) ? -0.10f : 0.10f;
-                float sz = (st < 2) ? -0.08f : 0.08f;
-                var stilt = CreatePropCube($"Stilt_{st}", new Vector3(0.035f, 0.10f, 0.035f),
+                float sx = (st % 2 == 0) ? -0.11f : 0.11f;
+                float sz = (st < 2) ? -0.09f : 0.09f;
+                var stilt = CreatePropCube($"Stilt_{st}", new Vector3(0.032f, 0.10f, 0.032f),
                     new Color(0.34f, 0.22f, 0.12f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
                 stilt.transform.localPosition = new Vector3(sx, 0.05f, sz);
             }
 
-            var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.18f, 0.24f),
-                new Color(0.72f, 0.56f, 0.36f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
-            walls.transform.localPosition = new Vector3(0, 0.16f, 0);
+            var floorDeck = CreatePropCube("BambooFloor", new Vector3(0.30f, 0.025f, 0.26f),
+                new Color(0.48f, 0.34f, 0.18f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            floorDeck.transform.localPosition = new Vector3(0, 0.10f, 0);
 
-            var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.13f, 0.30f),
-                new Color(0.54f, 0.36f, 0.20f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
-            roof.transform.localPosition = new Vector3(0, 0.31f, 0);
-            roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
+            var walls = CreatePropCube("HutWalls", new Vector3(0.26f, 0.16f, 0.22f),
+                new Color(0.76f, 0.62f, 0.40f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            walls.transform.localPosition = new Vector3(0, 0.19f, 0);
 
-            var banga = CreatePropSphere("ClayBanga", new Vector3(0.07f, 0.08f, 0.07f),
-                new Color(0.68f, 0.34f, 0.20f), shader, hut.transform, DangalTextures.GetStoneTexture());
+            var windowGlow = CreatePropCube("HutWindow", new Vector3(0.08f, 0.06f, 0.232f),
+                new Color(0.96f, 0.78f, 0.34f), shader, hut.transform);
+            windowGlow.transform.localPosition = new Vector3(0.03f, 0.20f, 0);
+
+            var step = CreatePropCube("BambooLadder", new Vector3(0.07f, 0.08f, 0.06f),
+                new Color(0.44f, 0.30f, 0.16f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            step.transform.localPosition = new Vector3(-0.06f, 0.05f, -0.14f);
+
+            // True pitched overhanging nipa thatch roof + bamboo ridge cap
+            CreatePitchedRoofProp("NipaRoof", hut.transform, new Vector3(0, 0.265f, 0),
+                0.38f, 0.17f, 0.34f, new Color(0.50f, 0.34f, 0.17f), DangalTextures.GetWoodGrainTexture());
+
+            var ridgeBeam = CreatePropCube("RidgeCap", new Vector3(0.26f, 0.025f, 0.03f),
+                new Color(0.36f, 0.23f, 0.11f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            ridgeBeam.transform.localPosition = new Vector3(0, 0.435f, 0);
+
+            var banga = CreatePropSphere("ClayBanga", new Vector3(0.065f, 0.075f, 0.065f),
+                new Color(0.72f, 0.34f, 0.18f), shader, hut.transform, DangalTextures.GetStoneTexture());
             banga.transform.localPosition = new Vector3(0.18f, 0.04f, -0.10f);
 
-            var fence = CreatePropCube("WoodenFence", new Vector3(0.26f, 0.06f, 0.03f),
+            var fence = CreatePropCube("WoodenFence", new Vector3(0.24f, 0.05f, 0.025f),
                 new Color(0.45f, 0.31f, 0.18f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
             fence.transform.localPosition = new Vector3(-0.04f, 0.03f, -0.18f);
+        }
+
+        private GameObject CreatePitchedRoofProp(string propName, Transform parent, Vector3 localPos, float w, float h, float d, Color color, Texture2D tex)
+        {
+            var go = new GameObject(propName);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = HexMeshGenerator.CreatePitchedRoofMesh(w, h, d);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = DangalMaterials.CreateLitTextured(color, tex, 0.12f);
+            return go;
         }
 
         /// <summary>

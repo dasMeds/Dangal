@@ -37,29 +37,38 @@ namespace Dangal.Grid
                 UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
             }
 
-            // 1. Calm ShoreLine Coastal Sea
+            // 1. Coastal Sea using Simple Water Shader + Shoreline Foam/Wave Physics retained via ShoreLine
             var cat = EnvironmentAssetCatalog.Load();
             var sea = CreateBox("CoastalSea", new Vector3(0f, -0.84f, 0f),
                 new Vector3(boardRadius * 6.8f, 0.08f, boardRadius * 6.2f),
                 new Color(0.10f, 0.36f, 0.54f),
                 DangalTextures.GetWaterRippleTexture(), 0.72f, new Vector2(12f, 11f));
-            if (cat != null && cat.ShoreLineOceanMat != null)
+            if (cat != null && cat.SimpleWaterMat != null)
             {
-                _seaMat = new Material(cat.ShoreLineOceanMat);
-                // Calm down ShoreLine wave physics & shoreline splash so it frames the island gently
-                if (_seaMat.HasProperty("_WaveSpeed")) _seaMat.SetFloat("_WaveSpeed", 0.30f);
-                if (_seaMat.HasProperty("_WaveA")) _seaMat.SetVector("_WaveA", new Vector4(1f, 0f, 0.025f, 16f));
-                if (_seaMat.HasProperty("_ShoreWaveSpeed")) _seaMat.SetFloat("_ShoreWaveSpeed", 0.10f);
-                if (_seaMat.HasProperty("_ShoreWaveRange")) _seaMat.SetFloat("_ShoreWaveRange", 0.30f);
-                if (_seaMat.HasProperty("_ShoreWaveWidth")) _seaMat.SetFloat("_ShoreWaveWidth", 0.12f);
-                if (_seaMat.HasProperty("_IntersectionFoamWidth")) _seaMat.SetFloat("_IntersectionFoamWidth", 0.16f);
-                if (_seaMat.HasProperty("_SurfaceFoamAmount")) _seaMat.SetFloat("_SurfaceFoamAmount", 0.02f);
-                if (_seaMat.HasProperty("_NormalSpeed")) _seaMat.SetFloat("_NormalSpeed", 0.03f);
+                _seaMat = new Material(cat.SimpleWaterMat);
                 sea.GetComponent<MeshRenderer>().sharedMaterial = _seaMat;
             }
             else
             {
                 _seaMat = sea.GetComponent<MeshRenderer>().sharedMaterial;
+            }
+
+            // Retain ShoreLine wave physics & shoreline foaming right along the island's sandy coast
+            if (cat != null && cat.ShoreLineOceanMat != null)
+            {
+                var shoreMat = new Material(cat.ShoreLineOceanMat);
+                if (shoreMat.HasProperty("_WaveSpeed")) shoreMat.SetFloat("_WaveSpeed", 0.30f);
+                if (shoreMat.HasProperty("_WaveA")) shoreMat.SetVector("_WaveA", new Vector4(1f, 0f, 0.025f, 16f));
+                if (shoreMat.HasProperty("_ShoreWaveSpeed")) shoreMat.SetFloat("_ShoreWaveSpeed", 0.14f);
+                if (shoreMat.HasProperty("_ShoreWaveRange")) shoreMat.SetFloat("_ShoreWaveRange", 0.45f);
+                if (shoreMat.HasProperty("_ShoreWaveWidth")) shoreMat.SetFloat("_ShoreWaveWidth", 0.16f);
+                if (shoreMat.HasProperty("_IntersectionFoamWidth")) shoreMat.SetFloat("_IntersectionFoamWidth", 0.22f);
+                if (shoreMat.HasProperty("_SurfaceFoamAmount")) shoreMat.SetFloat("_SurfaceFoamAmount", 0.02f);
+                if (shoreMat.HasProperty("_NormalSpeed")) shoreMat.SetFloat("_NormalSpeed", 0.03f);
+                var shoreBand = CreateBox("CoastalShorelineFoam", new Vector3(0f, -0.78f, 0f),
+                    new Vector3(boardRadius * 3.82f, 0.03f, boardRadius * 3.38f),
+                    Color.white);
+                shoreBand.GetComponent<MeshRenderer>().sharedMaterial = shoreMat;
             }
 
             // 2. Sandy Shore, Brass Trim, & Lush Valley Ground
@@ -123,7 +132,7 @@ namespace Dangal.Grid
 
                         Vector3 pos = new Vector3(tx, -0.44f, tz);
                         var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
-                        var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 1.45f + (float)rng.NextDouble() * 1.05f, rng.Next(0, 360));
+                        var spawned = EnvironmentAssetCatalog.SpawnFitted(tPrefab, _envRoot.transform, pos, 0.68f + (float)rng.NextDouble() * 0.40f, rng.Next(0, 360));
                         if (spawned != null) _swayingFoliage.Add((spawned.transform, pos, spawned.transform.localRotation, 0.72f));
                     }
                 }
@@ -145,10 +154,10 @@ namespace Dangal.Grid
                     float sz = 0.55f;
                     int roll = rng.Next(100);
                     bool isRock = false;
-                    if (roll < 36 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.55f + (float)rng.NextDouble() * 0.45f; }
-                    else if (roll < 76 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.42f + (float)rng.NextDouble() * 0.30f; }
-                    else if (roll < 91 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.38f + (float)rng.NextDouble() * 0.24f; }
-                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.45f + (float)rng.NextDouble() * 0.35f; isRock = true; }
+                    if (roll < 36 && cat.Bushes.Count > 0) { prefab = cat.Bushes[rng.Next(cat.Bushes.Count)]; sz = 0.28f + (float)rng.NextDouble() * 0.16f; }
+                    else if (roll < 76 && cat.Grasses.Count > 0) { prefab = cat.Grasses[rng.Next(cat.Grasses.Count)]; sz = 0.22f + (float)rng.NextDouble() * 0.14f; }
+                    else if (roll < 91 && cat.Flowers.Count > 0) { prefab = cat.Flowers[rng.Next(cat.Flowers.Count)]; sz = 0.20f + (float)rng.NextDouble() * 0.12f; }
+                    else if (cat.Rocks.Count > 0) { prefab = cat.Rocks[rng.Next(cat.Rocks.Count)]; sz = 0.24f + (float)rng.NextDouble() * 0.16f; isRock = true; }
 
                     if (prefab != null)
                     {

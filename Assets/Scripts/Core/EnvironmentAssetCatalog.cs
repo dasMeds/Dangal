@@ -12,6 +12,7 @@ namespace Dangal.Core
     {
         public Material ShoreLineOceanMat;
         public Material ShoreLineRiverMat;
+        public Material SimpleWaterMat;
 
         public List<GameObject> Trees = new List<GameObject>();
         public List<GameObject> Bushes = new List<GameObject>();
