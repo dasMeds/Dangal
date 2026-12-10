@@ -148,6 +148,7 @@ namespace Dangal.Core
         InhinyeroDestroyTrench,
         InhinyeroBuildBridge,
         InhinyeroClearTrap,
+        InhinyeroFieldRepair,
         AngHeneralBuildTrench,
         ClearAttritionAtBaryo
     }

@@ -12,6 +12,7 @@ namespace Dangal.Units
         public int CpCost;
         public int MaxHp;
         public int Move;
+        public int MinRange = 1;
         public int Range;
         public int BaseDamage;
         public int SpeedChevrons = 1;

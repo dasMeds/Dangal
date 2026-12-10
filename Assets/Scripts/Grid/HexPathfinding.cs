@@ -36,7 +36,10 @@ namespace Dangal.Grid
             if (unit == null || unit.CannotMoveNextRound || availableAP < 1)
                 return results;
 
-            int maxSteps = unit.Definition.Move + bonusMove;
+            int baseMove = unit.Definition.Move > 0
+                ? System.Math.Max(1, unit.Definition.Move - unit.MovePenaltyThisRound)
+                : 0;
+            int maxSteps = baseMove + bonusMove;
             if (maxSteps <= 0) return results;
 
             // BFS state: (coord, stepsUsed, actionApCost)

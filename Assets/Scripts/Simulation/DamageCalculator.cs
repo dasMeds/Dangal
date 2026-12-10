@@ -39,8 +39,12 @@ namespace Dangal.Simulation
 
             if (!isLantakaSplash)
             {
-                // Tiradores: +1 from Burol
-                if (attacker.Type == UnitType.Tiradores && atkHex.BaseTerrain == TerrainType.Burol)
+                // Tiradores: Disciplined Volley (+1 if not moved this round)
+                if (attacker.Type == UnitType.Tiradores && attacker.HexesMovedThisRound == 0)
+                    bonus += 1;
+
+                // Mga Tulisan: Opportunist (+1 vs wounded)
+                if (attacker.Type == UnitType.MgaTulisan && defender.Hp < defender.MaxHp)
                     bonus += 1;
 
                 // Sandatahan: +1 from Kasukalan
@@ -84,16 +88,17 @@ namespace Dangal.Simulation
             // Cover applies only to Ranged and Artillery attacks, never stacks
             int coverReduction = 0;
             bool isRangedOrArtillery = atkRule.HasKeyword(UnitKeyword.Ranged) || atkRule.HasKeyword(UnitKeyword.Artillery);
+            bool ignoredBySharpshooter = attacker.Type == UnitType.Mangangaso &&
+                (atkHex.BaseTerrain == TerrainType.Burol || atkHex.BaseTerrain == TerrainType.Baryo);
+            bool ignoredByKabalyeroCharge = attacker.Type == UnitType.Kabalyero && attacker.HexesMovedThisRound >= 2;
             if (isRangedOrArtillery && defHex.ProvidesCover())
             {
-                bool ignoredBySharpshooter = attacker.Type == UnitType.Mangangaso &&
-                    (atkHex.BaseTerrain == TerrainType.Burol || atkHex.BaseTerrain == TerrainType.Baryo);
-                if (!ignoredBySharpshooter)
+                if (!ignoredBySharpshooter && !ignoredByKabalyeroCharge)
                     coverReduction = GameConstants.CoverDamageReduction;
             }
 
-            // Ironclad: Guwardiya Sibil takes -1 incoming damage
-            int ironcladReduction = defender.Type == UnitType.GuwardiyaSibil
+            // Ironclad: Guwardiya Sibil takes -1 incoming damage (ignored by Mangangaso Sharpshooter)
+            int ironcladReduction = (defender.Type == UnitType.GuwardiyaSibil && !ignoredBySharpshooter)
                 ? GameConstants.IroncladDamageReduction
                 : 0;
 

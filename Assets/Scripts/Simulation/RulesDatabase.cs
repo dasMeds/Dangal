@@ -159,7 +159,7 @@ namespace Dangal.Simulation
                     UnitType.MakabebeScouts, "Macabebe Scouts", UnitClass.Light,
                     maxHp: 3, move: 3, minRange: 2, maxRange: 2, baseDamage: 1, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder | UnitKeyword.Skirmisher,
-                    "Stealth in Kasukalan until attacking (stays Revealed until end of round); ignores Ilog/Kasukalan stops.")
+                    "Ambush: +1 Dmg from Stealth. Pinning Fire: Target gets -1 Move next round (min 1). Stealth in Kasukalan; ignores Ilog/Kasukalan stops.")
             },
             {
                 UnitType.MgaTulisan,
@@ -167,15 +167,15 @@ namespace Dangal.Simulation
                     UnitType.MgaTulisan, "Mga Tulisan", UnitClass.Light,
                     maxHp: 3, move: 3, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
-                    "Raid: Steal 1 CP on kill. Vulnerable: Takes +1 damage from Artillery.")
+                    "Opportunist: +1 Dmg vs wounded enemies. Raid: Steal 1 CP on kill. Vulnerable: +1 Dmg from Artillery.")
             },
             {
                 UnitType.Mangangaso,
                 new UnitRule(
                     UnitType.Mangangaso, "Mangangaso", UnitClass.Light,
-                    maxHp: 2, move: 2, minRange: 3, maxRange: 3, baseDamage: 3, costCp: 3,
+                    maxHp: 3, move: 2, minRange: 3, maxRange: 3, baseDamage: 2, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder,
-                    "Sharpshooter: Ignores Cover when firing from Burol or Baryo.")
+                    "Sharpshooter: Ignores Cover & Ironclad when firing from Burol or Baryo.")
             },
             {
                 UnitType.Lantaka,
@@ -183,7 +183,7 @@ namespace Dangal.Simulation
                     UnitType.Lantaka, "Lantaka", UnitClass.Artillery,
                     maxHp: 3, move: 1, minRange: 2, maxRange: 3, baseDamage: 3, costCp: 4,
                     UnitKeyword.Artillery | UnitKeyword.Gunpowder,
-                    "Setup (1 AP, persists until Move). AoE: 3 dmg to target + 1 dmg to adjacent enemies only. Deploy at Kampamento only.")
+                    "Setup (1 AP, persists until Move). Range 2-3 (cannot fire at adjacent). AoE: 3 Dmg + 1 splash to adjacent enemies.")
             },
             {
                 UnitType.Tiradores,
@@ -191,7 +191,7 @@ namespace Dangal.Simulation
                     UnitType.Tiradores, "Tiradores", UnitClass.Medium,
                     maxHp: 4, move: 2, minRange: 2, maxRange: 2, baseDamage: 2, costCp: 3,
                     UnitKeyword.Infantry | UnitKeyword.Ranged | UnitKeyword.Gunpowder,
-                    "High Ground: +1 damage when firing from Burol.")
+                    "Disciplined Volley: +1 Dmg if it did not move this round.")
             },
             {
                 UnitType.Sandatahan,
@@ -207,15 +207,15 @@ namespace Dangal.Simulation
                     UnitType.Inhinyero, "Inhinyero", UnitClass.Medium,
                     maxHp: 4, move: 2, minRange: 1, maxRange: 1, baseDamage: 1, costCp: 2,
                     UnitKeyword.Infantry | UnitKeyword.Melee,
-                    "Utility (1 AP Special on self/adjacent): Build Trench (Kapatagan), Build Bridge (Ilog), or Clear Trench/Bridge/Wasteland/Balatik.")
+                    "Utility (1 AP Special): Build Trench/Bridge, Clear Trench/Bridge/Balatik, or Field Repair (+1 HP to adjacent ally).")
             },
             {
                 UnitType.GuwardiyaSibil,
                 new UnitRule(
                     UnitType.GuwardiyaSibil, "Guwardiya Sibil", UnitClass.Heavy,
-                    maxHp: 6, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
+                    maxHp: 5, move: 2, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
                     UnitKeyword.Infantry | UnitKeyword.Melee | UnitKeyword.Heavy,
-                    "Ironclad: -1 incoming damage (min 1). Steadfast: Immune to Broken.")
+                    "Ironclad: -1 incoming Dmg (min 1). Steadfast: Immune to Broken.")
             },
             {
                 UnitType.Kabalyero,
@@ -223,7 +223,7 @@ namespace Dangal.Simulation
                     UnitType.Kabalyero, "Kabalyero", UnitClass.Heavy,
                     maxHp: 5, move: 3, minRange: 1, maxRange: 1, baseDamage: 2, costCp: 4,
                     UnitKeyword.Cavalry | UnitKeyword.Melee | UnitKeyword.Heavy,
-                    "Charge: +1 damage if moved 2+ hexes this round. Cannot enter Kasukalan.")
+                    "Charge: If moved 2+ hexes this round, +1 Dmg and ignores Cover/Trench. Cannot enter Kasukalan.")
             }
         };
 

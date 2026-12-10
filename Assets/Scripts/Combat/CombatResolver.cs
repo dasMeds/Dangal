@@ -49,8 +49,9 @@ namespace Dangal.Combat
                 return false;
 
             int dist = attacker.Coord.DistanceTo(target.Coord);
+            int minRange = Mathf.Max(1, attacker.Definition.MinRange);
             int maxRange = GetEffectiveAttackRange(attacker, weather);
-            if (dist < 1 || dist > maxRange)
+            if (dist < minRange || dist > maxRange)
                 return false;
 
             var targetTile = grid.GetTile(target.Coord);
@@ -122,6 +123,16 @@ namespace Dangal.Combat
                 if (attacker.Definition.Type == UnitType.Kabalyero && attacker.MovedHexesThisTurn >= 2)
                     dmg += 1;
 
+                if (attacker.Definition.Type == UnitType.Tiradores && attacker.MovedHexesThisTurn == 0)
+                    dmg += 1;
+
+                if (attacker.Definition.Type == UnitType.MgaTulisan && defender.CurrentHp < defender.EffectiveMaxHp)
+                    dmg += 1;
+
+                if (attacker.Definition.Type == UnitType.MakabebeScouts && !attacker.HasAttackedThisRoundForStealth && attackerTile != null &&
+                    (attackerTile.Terrain == TerrainType.Kasukalan || (weather == WeatherType.MakapalNaHamog && attackerTile.Terrain == TerrainType.Kapatagan)))
+                    dmg += 1;
+
                 if (sigawNgPugadLawinActive && attacker.Definition.IsMelee)
                     dmg += 1;
 
@@ -149,25 +160,29 @@ namespace Dangal.Combat
             if (attacker.Definition.Type == UnitType.Lantaka && defender.Definition.Type == UnitType.MgaTulisan)
                 dmg += 1;
 
-            // Cover & Damage Reduction check (Mangangaso ignores cover/reduction when firing from Burol or Baryo)
+            // Cover & Damage Reduction check (Mangangaso ignores cover/Ironclad from Burol or Baryo; Kabalyero Charge ignores Cover/Trench)
             bool ignoresCover = attacker.Definition.Type == UnitType.Mangangaso &&
                                 attackerTile != null &&
                                 (attackerTile.Terrain == TerrainType.Burol || attackerTile.Terrain == TerrainType.Baryo);
+            bool ignoresTerrainCover = ignoresCover || (attacker.Definition.Type == UnitType.Kabalyero && attacker.MovedHexesThisTurn >= 2);
 
-            if (!ignoresCover && defenderTile != null)
+            if (defenderTile != null)
             {
                 bool isRangedAttack = attacker.Definition.IsRangedOrArtillery || attacker.Coord.DistanceTo(defender.Coord) >= 2;
 
-                if (defenderTile.Terrain == TerrainType.Kasukalan && isRangedAttack && !attacker.Definition.IsArtillery)
-                    dmg -= 1;
+                if (!ignoresTerrainCover)
+                {
+                    if (defenderTile.Terrain == TerrainType.Kasukalan && isRangedAttack && !attacker.Definition.IsArtillery)
+                        dmg -= 1;
 
-                if (defenderTile.Terrain == TerrainType.Baryo && isRangedAttack)
-                    dmg -= 1;
+                    if (defenderTile.Terrain == TerrainType.Baryo && isRangedAttack)
+                        dmg -= 1;
 
-                if (defenderTile.HasTrench)
-                    dmg -= 1;
+                    if (defenderTile.HasTrench)
+                        dmg -= 1;
+                }
 
-                if (defender.Definition.Type == UnitType.GuwardiyaSibil)
+                if (!ignoresCover && defender.Definition.Type == UnitType.GuwardiyaSibil)
                     dmg -= 1;
             }
 
@@ -221,6 +236,9 @@ namespace Dangal.Combat
             result.PrimaryDamage = primaryDmg;
             result.PrimaryKilled = !target.IsAlive;
             result.Executed = true;
+
+            if (attacker.Definition.Type == UnitType.MakabebeScouts && target.IsAlive && !target.IsStructure)
+                target.MovePenaltyNextRound = Mathf.Max(target.MovePenaltyNextRound, 1);
 
             if (target.View != null)
             {

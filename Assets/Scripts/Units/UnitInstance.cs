@@ -31,6 +31,8 @@ namespace Dangal.Units
         public bool NextAttackNegated;
         public bool NightRaidBuffActive;
         public bool HeavyRiverAutoCrossActive;
+        public int MovePenaltyThisRound;
+        public int MovePenaltyNextRound;
 
         public UnitTokenView View { get; set; }
 

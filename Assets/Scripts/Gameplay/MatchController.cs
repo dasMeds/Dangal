@@ -1010,6 +1010,17 @@ namespace Dangal.Gameplay
                         Log($"Trap cleared at {action.TargetCoord}.");
                     break;
 
+                case ActionType.InhinyeroFieldRepair:
+                    var repairTarget = Units.GetUnitAt(action.TargetCoord);
+                    if (repairTarget != null && repairTarget.IsAlive && !repairTarget.IsStructure &&
+                        repairTarget.Owner == faction && repairTarget.CurrentHp < repairTarget.EffectiveMaxHp)
+                    {
+                        repairTarget.Heal(1);
+                        repairTarget.View?.PlayHealPopup("+1 HP");
+                        Log($"{unit.Definition.DisplayName} repaired {repairTarget.Definition.DisplayName} (+1 HP).");
+                    }
+                    break;
+
                 case ActionType.ClearAttritionAtBaryo:
                     var tile = Grid.GetTile(unit.Coord);
                     if (tile != null && tile.Terrain == TerrainType.Baryo && tile.OwnerFaction == faction && unit.AttritionTokens > 0)
@@ -1386,6 +1397,8 @@ namespace Dangal.Gameplay
             {
                 u.CannotMoveNextRound = false;
                 u.CannotReceiveApNextRound = false;
+                u.MovePenaltyThisRound = u.MovePenaltyNextRound;
+                u.MovePenaltyNextRound = 0;
                 if (u.Definition.Type == UnitType.Lantaka && u.IsAlive && u.PowderShotsRemaining < GameConstants.LantakaMaxPowder)
                 {
                     if (IsAdjacentToFriendlySupply(u))

@@ -58,7 +58,7 @@ namespace Dangal.Core
                 var r = kvp.Value;
                 bool recruitable = r.Type != UnitType.CommandUnit && r.Type != UnitType.Kampamento;
                 AddUnit(
-                    r.Type, r.DisplayName, r.UnitClass, r.CostCp, r.MaxHp, r.Move, r.MaxRange, r.BaseDamage,
+                    r.Type, r.DisplayName, r.UnitClass, r.CostCp, r.MaxHp, r.Move, r.MinRange, r.MaxRange, r.BaseDamage,
                     r.Move, r.UnitClass.ToString(), r.AbilitySummary,
                     ignoresIlog: r.Type == UnitType.MakabebeScouts,
                     ignoresKasukalan: r.Type == UnitType.MakabebeScouts || r.Type == UnitType.Sandatahan,
@@ -71,13 +71,13 @@ namespace Dangal.Core
                     recruitable: recruitable);
             }
 
-            AddUnit(UnitType.Kampamento, "Kampamento", UnitClass.Command, 0, GameConstants.KampamentoMaxHp, 0, 0, 0, 0, "HQ",
+            AddUnit(UnitType.Kampamento, "Kampamento", UnitClass.Command, 0, GameConstants.KampamentoMaxHp, 0, 0, 0, 0, 0, "HQ",
                 "Headquarters (10 HP). Counts as Cover; cannot attack; enemies cannot enter. Loss triggers Supremacy defeat.",
                 isInfantry: false, recruitable: false);
         }
 
         private static void AddUnit(
-            UnitType type, string name, UnitClass cls, int cp, int hp, int move, int range, int dmg,
+            UnitType type, string name, UnitClass cls, int cp, int hp, int move, int minRange, int range, int dmg,
             int chevrons, string iconLabel, string ability,
             bool ignoresIlog = false, bool ignoresKasukalan = false, bool isInfantry = true,
             bool isGunpowder = false, bool isArtillery = false, bool needsSetup = false,
@@ -90,6 +90,7 @@ namespace Dangal.Core
             def.CpCost = cp;
             def.MaxHp = hp;
             def.Move = move;
+            def.MinRange = minRange;
             def.Range = range;
             def.BaseDamage = dmg;
             def.SpeedChevrons = chevrons;

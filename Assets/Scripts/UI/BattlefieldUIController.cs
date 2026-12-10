@@ -579,6 +579,9 @@ namespace Dangal.UI
                                 AddUtilityBtn($"Destroy Trench {n.Coord}", ActionType.InhinyeroDestroyTrench, n.Coord, f);
                             if (n.HasTrap)
                                 AddUtilityBtn($"Clear Trap {n.Coord}", ActionType.InhinyeroClearTrap, n.Coord, f);
+                            var adjUnit = Match.Units.GetUnitAt(n.Coord);
+                            if (adjUnit != null && adjUnit.IsAlive && !adjUnit.IsStructure && adjUnit.Owner == f && adjUnit.CurrentHp < adjUnit.EffectiveMaxHp)
+                                AddUtilityBtn($"Repair {adjUnit.Definition.DisplayName} (1 AP)", ActionType.InhinyeroFieldRepair, n.Coord, f);
                         }
                     }
                 }
