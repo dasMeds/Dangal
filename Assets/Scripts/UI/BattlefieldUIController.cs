@@ -32,6 +32,9 @@ namespace Dangal.UI
         private RecruitmentBarView _recruitBar;
         private DeckDiscardView _deckDiscard;
         private RoundTransitionAnimator _roundTransition;
+        private DisplaySettingsView _displaySettings;
+        private ChangelogPanelView _changelogView;
+        private GameObject _gameMenuModal;
 
         private GameObject _revealOverlay;
         private Image _p1RevealImg;
@@ -154,6 +157,19 @@ namespace Dangal.UI
 
         private void Update()
         {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (_displaySettings != null && _displaySettings.IsOpen) { _displaySettings.Hide(); return; }
+                if (_changelogView != null && _changelogView.IsOpen) { _changelogView.Hide(); return; }
+                ToggleGameMenu();
+                return;
+            }
+
+            if ((_gameMenuModal != null && _gameMenuModal.activeSelf) ||
+                (_displaySettings != null && _displaySettings.IsOpen) ||
+                (_changelogView != null && _changelogView.IsOpen))
+                return;
+
             if (_roundTransition != null && _roundTransition.IsTransitioning) return;
             HandleBoardClick();
             HandleHoverForecast();
@@ -643,7 +659,7 @@ namespace Dangal.UI
             _topHud = gameObject.AddComponent<TopHudView>();
             _topHud.Build(_canvas.transform,
                 onToggleGuide: () => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); },
-                onMenu: () => SceneManager.LoadScene("MainMenu"));
+                onMenu: ToggleGameMenu);
 
             _weatherPanel = gameObject.AddComponent<WeatherPanelView>();
             _weatherPanel.Build(_canvas.transform, () => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
@@ -751,6 +767,88 @@ namespace Dangal.UI
             _revealInfoText.rectTransform.anchorMin = new Vector2(0.05f, 0.02f);
             _revealInfoText.rectTransform.anchorMax = new Vector2(0.95f, 0.22f);
             _revealOverlay.SetActive(false);
+
+            DisplaySettingsManager.LoadAndApply();
+            _displaySettings = gameObject.AddComponent<DisplaySettingsView>();
+            _displaySettings.Build(_canvas.transform);
+            _changelogView = gameObject.AddComponent<ChangelogPanelView>();
+            _changelogView.Build(_canvas.transform);
+            BuildGameMenuModal();
+        }
+
+        private void ToggleGameMenu()
+        {
+            if (_gameMenuModal == null) return;
+            bool next = !_gameMenuModal.activeSelf;
+            _gameMenuModal.SetActive(next);
+            if (next) _gameMenuModal.transform.SetAsLastSibling();
+        }
+
+        private void BuildGameMenuModal()
+        {
+            _gameMenuModal = new GameObject("GameMenuBackdrop");
+            _gameMenuModal.transform.SetParent(_canvas.transform, false);
+            var bgRt = _gameMenuModal.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
+            _gameMenuModal.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.02f, 0.68f);
+
+            var panel = PixelUITheme.CreatePixelPanel(
+                "GameMenuPanel", _gameMenuModal.transform,
+                PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
+                new Vector2(0.36f, 0.22f), new Vector2(0.64f, 0.78f),
+                Vector2.zero, Vector2.zero);
+
+            var header = PixelUITheme.CreatePixelPanel(
+                "Header", panel.transform,
+                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(12f, -48f), new Vector2(-12f, -10f));
+            var hTxt = PixelUITheme.CreatePixelText("Title", header.transform,
+                "<b>GAME MENU</b>", 15f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineLeft);
+            hTxt.rectTransform.offsetMin = new Vector2(12f, 2f);
+
+            var verBtn = PixelUITheme.CreatePixelButton("VerBadge", header.transform, $"v{Application.version}", PixelUITheme.CobaltBtn, 11.5f);
+            var vRt = verBtn.GetComponent<RectTransform>();
+            vRt.anchorMin = new Vector2(1f, 0.5f);
+            vRt.anchorMax = new Vector2(1f, 0.5f);
+            vRt.pivot = new Vector2(1f, 0.5f);
+            vRt.sizeDelta = new Vector2(68f, 26f);
+            vRt.anchoredPosition = new Vector2(-8f, 0f);
+            verBtn.onClick.AddListener(() => { _gameMenuModal.SetActive(false); _changelogView?.Show(); });
+
+            var list = new GameObject("MenuList");
+            list.transform.SetParent(panel.transform, false);
+            var lRt = list.AddComponent<RectTransform>();
+            lRt.anchorMin = Vector2.zero;
+            lRt.anchorMax = Vector2.one;
+            lRt.offsetMin = new Vector2(20f, 18f);
+            lRt.offsetMax = new Vector2(-20f, -62f);
+            var vlg = list.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 10f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+
+            AddGameMenuBtn(list.transform, "RESUME MATCH", PixelUITheme.CobaltBtn, () => _gameMenuModal.SetActive(false));
+            AddGameMenuBtn(list.transform, "DISPLAY & GAME SETTINGS", PixelUITheme.PlaqueDark, () => { _gameMenuModal.SetActive(false); _displaySettings?.Show(); });
+            AddGameMenuBtn(list.transform, $"CHANGELOG (v{Application.version})", PixelUITheme.PlaqueDark, () => { _gameMenuModal.SetActive(false); _changelogView?.Show(); });
+            AddGameMenuBtn(list.transform, "HOW TO PLAY / GUIDE", PixelUITheme.PlaqueDark, () =>
+            {
+                _gameMenuModal.SetActive(false);
+                _tutorialGuideVisible = true;
+                RefreshTutorialGuide();
+            });
+            AddGameMenuBtn(list.transform, "RESTART MATCH", PixelUITheme.PlaqueDark, () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
+            AddGameMenuBtn(list.transform, "EXIT TO TITLE", PixelUITheme.CrimsonBtn, () => SceneManager.LoadScene("MainMenu"));
+
+            _gameMenuModal.SetActive(false);
+        }
+
+        private static void AddGameMenuBtn(Transform parent, string label, Color fill, UnityEngine.Events.UnityAction onClick)
+        {
+            var btn = PixelUITheme.CreatePixelButton($"Menu_{label}", parent, label, fill, 13.5f);
+            btn.onClick.AddListener(onClick);
         }
     }
 }

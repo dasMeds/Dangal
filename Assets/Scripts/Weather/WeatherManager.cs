@@ -165,6 +165,9 @@ namespace Dangal.Weather
                         rainRate: 65f, dustRate: 0f, heatRate: 0f, fogRate: 4f, windRate: 6f, sunRate: 0f);
                     break;
             }
+
+            var envCtrl = GetComponent<WeatherEnvironmentController>() ?? gameObject.AddComponent<WeatherEnvironmentController>();
+            envCtrl.ApplyWeatherMood(CurrentWeatherType);
         }
 
         private void SetLight(Color color, float intensity)
@@ -191,7 +194,7 @@ namespace Dangal.Weather
         {
             if (ps == null) return;
             var em = ps.emission;
-            em.rateOverTime = active ? rate : 0f;
+            em.rateOverTime = active ? rate * DisplaySettingsManager.VfxDensityMultiplier : 0f;
             if (active && !ps.isPlaying) ps.Play();
             else if (!active && ps.isPlaying) ps.Stop();
         }

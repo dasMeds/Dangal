@@ -47,7 +47,7 @@ namespace Dangal.UI
             gle.preferredWidth = 88;
             guideBtn.onClick.AddListener(() => onToggleGuide?.Invoke());
 
-            var menuBtn = PixelUITheme.CreatePixelButton("MenuBtn", bar.transform, "MENU", PixelUITheme.CrimsonBtn, 12f);
+            var menuBtn = PixelUITheme.CreatePixelButton("MenuBtn", bar.transform, "≡ MENU", PixelUITheme.CrimsonBtn, 12f);
             var mle = menuBtn.gameObject.AddComponent<LayoutElement>();
             mle.preferredWidth = 80;
             menuBtn.onClick.AddListener(() => onMenu?.Invoke());

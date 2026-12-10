@@ -5,7 +5,7 @@ namespace Dangal.Core
     [CreateAssetMenu(fileName = "GameBalanceConfig", menuName = "Dangal/Config/Game Balance Config")]
     public class GameBalanceConfig : ScriptableObject
     {
-        [Header("Match Rules (DANGAL V1.1 Baseline)")]
+        [Header("Match Rules (DANGAL v1.2.0)")]
         public int MaxRounds = 12;
         public int StartingCP = 4;
         public int BaseCPPerRound = 0;

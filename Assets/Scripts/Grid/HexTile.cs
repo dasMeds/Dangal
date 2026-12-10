@@ -297,33 +297,45 @@ namespace Dangal.Grid
             switch (Terrain)
             {
                 case TerrainType.Kapatagan:
-                    // Subtle grass tufts
+                    // Terraced palayan rice-paddy pilapil dividers & cogon grass tufts
+                    for (int p = 0; p < 2; p++)
+                    {
+                        var pilapil = CreatePropCube($"Pilapil_{p}", new Vector3(0.76f, 0.045f, 0.06f),
+                            new Color(0.44f, 0.36f, 0.22f), shader, null, DangalTextures.GetWoodGrainTexture());
+                        pilapil.transform.localPosition = new Vector3(0f, SurfaceHeight + 0.02f, p == 0 ? 0.28f : -0.28f);
+                        pilapil.transform.localRotation = Quaternion.Euler(0, p == 0 ? 18f : -12f, 0);
+                    }
                     for (int i = 0; i < 4; i++)
                     {
-                        var tuft = CreatePropCube("GrassTuft", new Vector3(0.08f, 0.10f, 0.08f),
+                        var tuft = CreatePropCube("CogonTuft", new Vector3(0.08f, 0.11f, 0.08f),
                             new Color(0.42f, 0.60f, 0.25f), shader, null, DangalTextures.GetFoliageTexture());
-                        tuft.transform.localPosition = RandomOffset(rng, 0.45f, SurfaceHeight + 0.04f);
+                        tuft.transform.localPosition = RandomOffset(rng, 0.45f, SurfaceHeight + 0.05f);
                         tuft.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 360), 0);
                     }
                     break;
 
                 case TerrainType.Burol:
-                    // Stylized rocky outcrop
+                    // Stepped Sierra Madre / Cavite highland ridge & limestone outcrops
+                    var ridge = CreatePropCube("HighlandRidge", new Vector3(0.74f, 0.09f, 0.52f),
+                        new Color(0.58f, 0.52f, 0.38f), shader, null, DangalTextures.GetStoneTexture());
+                    ridge.transform.localPosition = new Vector3(-0.08f, SurfaceHeight + 0.04f, 0.06f);
+                    ridge.transform.localRotation = Quaternion.Euler(0, rng.Next(0, 180), 0);
+
                     for (int i = 0; i < 3; i++)
                     {
                         float s = 0.16f + (float)rng.NextDouble() * 0.14f;
-                        var rock = CreatePropCube("Rock", new Vector3(s, s * 0.7f, s * 0.9f),
-                            new Color(0.54f, 0.50f, 0.45f), shader, null, DangalTextures.GetStoneTexture());
-                        rock.transform.localPosition = RandomOffset(rng, 0.42f, SurfaceHeight + s * 0.25f);
+                        var rock = CreatePropCube("LimestoneRock", new Vector3(s, s * 0.7f, s * 0.9f),
+                            new Color(0.60f, 0.57f, 0.51f), shader, null, DangalTextures.GetStoneTexture());
+                        rock.transform.localPosition = RandomOffset(rng, 0.40f, SurfaceHeight + s * 0.32f);
                         rock.transform.localRotation = Quaternion.Euler(rng.Next(-12, 12), rng.Next(0, 360), rng.Next(-12, 12));
                     }
                     break;
 
                 case TerrainType.Kasukalan:
-                    // Tropical palm/jungle canopy around perimeter so center stays readable for unit tokens
-                    for (int i = 0; i < 5; i++)
+                    // Tropical broad-leaf trees, kawayan (bamboo) groves, and mossy boulders around perimeter
+                    for (int i = 0; i < 4; i++)
                     {
-                        float angle = (i * 72f + rng.Next(-15, 15)) * Mathf.Deg2Rad;
+                        float angle = (i * 90f + rng.Next(-15, 15)) * Mathf.Deg2Rad;
                         float dist = 0.48f + (float)rng.NextDouble() * 0.18f;
                         var tree = new GameObject($"JungleTree_{i}");
                         tree.transform.SetParent(_propsRoot.transform, false);
@@ -337,10 +349,24 @@ namespace Dangal.Grid
                             new Color(0.16f, 0.42f, 0.19f), shader, tree.transform, DangalTextures.GetFoliageTexture());
                         canopy.transform.localPosition = new Vector3(0, 0.36f, 0);
                     }
+                    // Kawayan (bamboo) grove cluster
+                    var bambooRoot = new GameObject("KawayanGrove");
+                    bambooRoot.transform.SetParent(_propsRoot.transform, false);
+                    bambooRoot.transform.localPosition = new Vector3(-0.44f, SurfaceHeight, -0.30f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var stalk = CreatePropCube($"BambooCulm_{k}", new Vector3(0.035f, 0.44f + k * 0.04f, 0.035f),
+                            new Color(0.46f, 0.64f, 0.24f), shader, bambooRoot.transform, DangalTextures.GetFoliageTexture());
+                        stalk.transform.localPosition = new Vector3((k - 1.5f) * 0.055f, 0.22f, (k % 2) * 0.05f);
+                        stalk.transform.localRotation = Quaternion.Euler(rng.Next(-7, 7), 0, rng.Next(-7, 7));
+                    }
+                    var mossyBoulder = CreatePropSphere("MossyBoulder", new Vector3(0.20f, 0.13f, 0.18f),
+                        new Color(0.32f, 0.42f, 0.28f), shader, null, DangalTextures.GetStoneTexture());
+                    mossyBoulder.transform.localPosition = new Vector3(0.42f, SurfaceHeight + 0.06f, -0.34f);
                     break;
 
                 case TerrainType.Ilog:
-                    // Animated river water surface
+                    // Animated river water surface, smooth river stones, and moored bamboo balsa raft
                     _waterPlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     DestroyImmediate(_waterPlane.GetComponent<Collider>());
                     _waterPlane.name = "RiverWater";
@@ -353,6 +379,20 @@ namespace Dangal.Grid
                         0.72f,
                         new Vector2(1.5f, 1.5f));
                     _waterPlane.GetComponent<MeshRenderer>().sharedMaterial = wMat;
+
+                    for (int s = 0; s < 3; s++)
+                    {
+                        var rStone = CreatePropSphere($"RiverStone_{s}", new Vector3(0.14f, 0.07f, 0.12f),
+                            new Color(0.46f, 0.48f, 0.46f), shader, null, DangalTextures.GetStoneTexture());
+                        rStone.transform.localPosition = RandomOffset(rng, 0.52f, SurfaceHeight + 0.03f);
+                    }
+                    if ((Coord.q + Coord.r) % 2 == 0)
+                    {
+                        var balsa = CreatePropCube("BambooBalsaRaft", new Vector3(0.32f, 0.035f, 0.18f),
+                            new Color(0.62f, 0.52f, 0.28f), shader, null, DangalTextures.GetWoodGrainTexture());
+                        balsa.transform.localPosition = new Vector3(-0.22f, SurfaceHeight + 0.035f, 0.16f);
+                        balsa.transform.localRotation = Quaternion.Euler(0, 28f, 0);
+                    }
                     break;
 
                 case TerrainType.Baryo:
@@ -476,14 +516,32 @@ namespace Dangal.Grid
             hut.transform.localPosition = pos;
             hut.transform.localScale = Vector3.one * scale;
 
-            var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.20f, 0.24f),
-                new Color(0.72f, 0.56f, 0.36f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
-            walls.transform.localPosition = new Vector3(0, 0.10f, 0);
+            // Bahay Kubo on wooden stilts + clay banga jar + wooden fence
+            for (int st = 0; st < 4; st++)
+            {
+                float sx = (st % 2 == 0) ? -0.10f : 0.10f;
+                float sz = (st < 2) ? -0.08f : 0.08f;
+                var stilt = CreatePropCube($"Stilt_{st}", new Vector3(0.035f, 0.10f, 0.035f),
+                    new Color(0.34f, 0.22f, 0.12f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+                stilt.transform.localPosition = new Vector3(sx, 0.05f, sz);
+            }
 
-            var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.14f, 0.30f),
+            var walls = CreatePropCube("HutWalls", new Vector3(0.28f, 0.18f, 0.24f),
+                new Color(0.72f, 0.56f, 0.36f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            walls.transform.localPosition = new Vector3(0, 0.16f, 0);
+
+            var roof = CreatePropCube("HutRoof", new Vector3(0.34f, 0.13f, 0.30f),
                 new Color(0.54f, 0.36f, 0.20f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
-            roof.transform.localPosition = new Vector3(0, 0.26f, 0);
+            roof.transform.localPosition = new Vector3(0, 0.31f, 0);
             roof.transform.localRotation = Quaternion.Euler(0, 45f, 0);
+
+            var banga = CreatePropSphere("ClayBanga", new Vector3(0.07f, 0.08f, 0.07f),
+                new Color(0.68f, 0.34f, 0.20f), shader, hut.transform, DangalTextures.GetStoneTexture());
+            banga.transform.localPosition = new Vector3(0.18f, 0.04f, -0.10f);
+
+            var fence = CreatePropCube("WoodenFence", new Vector3(0.26f, 0.06f, 0.03f),
+                new Color(0.45f, 0.31f, 0.18f), shader, hut.transform, DangalTextures.GetWoodGrainTexture());
+            fence.transform.localPosition = new Vector3(-0.04f, 0.03f, -0.18f);
         }
 
         /// <summary>

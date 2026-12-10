@@ -11,7 +11,8 @@ namespace Dangal.UI
     public class MainMenuController : MonoBehaviour
     {
         private Transform _camRig;
-        private GameObject _settingsPanel;
+        private DisplaySettingsView _displaySettings;
+        private ChangelogPanelView _changelogView;
         private GameObject _creditsPanel;
 
         private void Start()
@@ -131,34 +132,40 @@ namespace Dangal.UI
             AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () =>
             {
                 if (_creditsPanel != null) _creditsPanel.SetActive(false);
-                _settingsPanel.SetActive(!_settingsPanel.activeSelf);
+                _changelogView?.Hide();
+                _displaySettings?.Show();
             });
             AddMenuButton(btnBox.transform, "CREDITS", UITheme.PanelDark, () =>
             {
-                if (_settingsPanel != null) _settingsPanel.SetActive(false);
+                _displaySettings?.Hide();
+                _changelogView?.Hide();
                 _creditsPanel.SetActive(!_creditsPanel.activeSelf);
             });
             AddMenuButton(btnBox.transform, "EXIT", UITheme.PanelDark, Application.Quit);
 
-            // Visible Version & Studio Credits footer on Main Menu
-            var verTxt = UITheme.CreateText("VersionFooter", panel.transform,
-                $"<color=#C0B090>DANGAL v{Application.version}  •  LIKHA STUDIO (BSIT 3-5)</color>",
+            // Clickable Version & Studio Credits footer on Main Menu (opens Changelog)
+            var verBtnGo = new GameObject("VersionFooterBtn");
+            verBtnGo.transform.SetParent(panel.transform, false);
+            var verBtnRt = verBtnGo.AddComponent<RectTransform>();
+            verBtnRt.anchorMin = new Vector2(0.04f, 0.01f);
+            verBtnRt.anchorMax = new Vector2(0.96f, 0.055f);
+            verBtnRt.offsetMin = verBtnRt.offsetMax = Vector2.zero;
+            var verBtnImg = verBtnGo.AddComponent<Image>();
+            verBtnImg.color = new Color(0f, 0f, 0f, 0f);
+            var verBtn = verBtnGo.AddComponent<Button>();
+            verBtn.onClick.AddListener(() => _changelogView?.Show());
+            var verTxt = UITheme.CreateText("VersionFooter", verBtnGo.transform,
+                $"<color=#C0B090>DANGAL v{Application.version} (Changelog)  •  LIKHA STUDIO (BSIT 3-5)</color>",
                 12, UITheme.TextLight, TextAlignmentOptions.Center);
-            verTxt.rectTransform.anchorMin = new Vector2(0.04f, 0.01f);
-            verTxt.rectTransform.anchorMax = new Vector2(0.96f, 0.055f);
+            verTxt.rectTransform.anchorMin = Vector2.zero;
+            verTxt.rectTransform.anchorMax = Vector2.one;
             verTxt.rectTransform.offsetMin = verTxt.rectTransform.offsetMax = Vector2.zero;
 
-            _settingsPanel = UITheme.CreatePanel("SettingsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.3f), new Vector2(0.88f, 0.75f), Vector2.zero, Vector2.zero);
-            UITheme.CreateText("SetTxt", _settingsPanel.transform,
-                "<b>SETTINGS</b>\n\n• Controls: WASD / Right-Drag to Pan | Scroll to Zoom | Q/E to Rotate | R to Reset Camera\n• Resolution & URP Quality: Desktop Optimized\n• Optional Baryo Cap can be toggled in Commander Selection.",
-                18, UITheme.TextLight, TextAlignmentOptions.TopLeft);
-            var closeSet = UITheme.CreateStyledButton("CloseSet", _settingsPanel.transform, "CLOSE", UITheme.AccentCrimson, 14);
-            var csrt = closeSet.GetComponent<RectTransform>();
-            csrt.anchorMin = new Vector2(0.35f, 0.06f);
-            csrt.anchorMax = new Vector2(0.65f, 0.20f);
-            csrt.offsetMin = csrt.offsetMax = Vector2.zero;
-            closeSet.onClick.AddListener(() => _settingsPanel.SetActive(false));
-            _settingsPanel.SetActive(false);
+            Dangal.Core.DisplaySettingsManager.LoadAndApply();
+            _displaySettings = gameObject.AddComponent<DisplaySettingsView>();
+            _displaySettings.Build(canvas.transform);
+            _changelogView = gameObject.AddComponent<ChangelogPanelView>();
+            _changelogView.Build(canvas.transform);
 
             _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, UITheme.PanelDark, new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
             UITheme.CreateText("CredTxt", _creditsPanel.transform,

@@ -84,7 +84,9 @@ namespace Dangal.CameraControl
 
         public void TriggerMicroShake(float intensity = 0.12f, float duration = 0.25f)
         {
-            _shakeIntensity = intensity;
+            float scale = Dangal.Core.DisplaySettingsManager.ScreenShakeMultiplier;
+            if (scale <= 0.01f) return;
+            _shakeIntensity = intensity * scale;
             _shakeTimer = duration;
         }
 
