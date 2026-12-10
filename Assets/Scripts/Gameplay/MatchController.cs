@@ -1325,8 +1325,9 @@ namespace Dangal.Gameplay
                     Log($"{faction} played Putol-Suplay (0 Baryo CP to {opponent} next round)!");
                     break;
                 case DiskarteType.SigawNgPagkakaisa:
-                    if (faction == Faction.Player1) _p1ApModNextRound += 2; else _p2ApModNextRound += 2;
-                    Log($"{faction} played Sigaw ng Pagkakaisa (+2 AP next round)!");
+                    if (faction == Faction.Player1) _p1ApModNextRound += 1; else _p2ApModNextRound += 1;
+                    Economy.AddCP(faction, 1);
+                    Log($"{faction} played Sigaw ng Pagkakaisa (+1 AP next round, +1 CP)!");
                     break;
                 case DiskarteType.KutaNgBayan:
                     if (faction == Faction.Player1) _p1BarricadeActive = true; else _p2BarricadeActive = true;

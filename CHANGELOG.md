@@ -12,6 +12,7 @@
   - **Bawi ng Dangal (Init 12):** Removed the free `+1 CP` (now heals `1 HP` on Heneral only).
   - **Linlang (Init 11 → Init 5):** Moved to mid-Initiative so it no longer strips AP while guaranteeing first action.
   - **Putol-Suplay (Init 1):** Capped enemy Village income reduction at **up to 3 CP** instead of wiping all late-game CP.
+  - **Sigaw ng Pagkakaisa (Init 3):** Tuned from `+2 AP` next round to **`+1 AP` next round + `+1 CP` right away** so it cannot snowball into a 6-AP blowout.
 - **Placeholder Art Handling:**
   - Cards without artwork assets now display a **`PLACEHOLDER`** banner in the card frame instead of a blank colored box.
 
