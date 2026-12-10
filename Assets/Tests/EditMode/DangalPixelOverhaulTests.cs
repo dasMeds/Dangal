@@ -66,8 +66,15 @@ namespace Dangal.Tests.EditMode
         {
             Assert.AreEqual(24, RulesDatabase.AllDiskarte.Count);
             Assert.AreEqual(12, RulesDatabase.GetDiskarte(DiskarteType.BawiNgDangal).Initiative);
+            Assert.AreEqual(5, RulesDatabase.GetDiskarte(DiskarteType.Linlang).Initiative);
             Assert.AreEqual(1, RulesDatabase.GetDiskarte(DiskarteType.SabayangPutok).Initiative);
             Assert.AreEqual(4, RulesDatabase.GetDiskarte(DiskarteType.PagsalakaySaHatinggabi).Initiative);
+
+            DangalDataRegistry.EnsureInitialized();
+            var withArt = DangalDataRegistry.DiskarteCards.Find(c => c.Type == DiskarteType.PagEspiya);
+            var placeholder = DangalDataRegistry.DiskarteCards.Find(c => c.Type == DiskarteType.BawiNgDangal);
+            Assert.IsNotNull(withArt?.ArtworkSprite);
+            Assert.IsNull(placeholder?.ArtworkSprite);
         }
 
         [Test]

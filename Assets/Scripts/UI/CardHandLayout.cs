@@ -202,10 +202,17 @@ namespace Dangal.UI
             }
             else
             {
-                var body = PixelUITheme.CreatePixelText("Desc", parent, $"<b>{title}</b>\n<size=9>{desc}</size>", 10f,
-                    enabled ? PixelUITheme.TextLight : Color.gray, TextAlignmentOptions.Center);
-                body.rectTransform.anchorMin = new Vector2(0.05f, 0.18f);
-                body.rectTransform.anchorMax = new Vector2(0.95f, 0.85f);
+                var phTag = PixelUITheme.CreatePixelPanel("PlaceholderBanner", parent,
+                    new Color(0.22f, 0.16f, 0.12f, 0.95f), PixelUITheme.GoldTrim,
+                    new Vector2(0.08f, 0.62f), new Vector2(0.92f, 0.80f), Vector2.zero, Vector2.zero);
+                PixelUITheme.CreatePixelText("PhTxt", phTag.transform, "<b>PLACEHOLDER</b>", 9.5f,
+                    PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+                var body = PixelUITheme.CreatePixelText("Desc", parent, $"<size=8.5>{desc}</size>", 8.5f,
+                    enabled ? PixelUITheme.TextLight : Color.gray, TextAlignmentOptions.Top);
+                body.rectTransform.anchorMin = new Vector2(0.06f, 0.22f);
+                body.rectTransform.anchorMax = new Vector2(0.94f, 0.60f);
+                body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
             }
 
             var initBadge = PixelUITheme.CreatePixelPanel("InitBadge", parent,

@@ -177,7 +177,7 @@ namespace Dangal.Core
                 DiskarteCategory.Trap => new Color(0.62f, 0.44f, 0.18f),
                 _ => new Color(0.48f, 0.34f, 0.22f)
             };
-            d.ArtworkSprite = Resources.Load<Sprite>($"Art/Diskarte/{type}") ?? CreateCardBackdropSprite(accent);
+            d.ArtworkSprite = Resources.Load<Sprite>($"Art/Diskarte/{type}");
             DiskarteCards.Add(d);
         }
 

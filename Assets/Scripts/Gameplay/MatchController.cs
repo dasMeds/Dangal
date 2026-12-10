@@ -314,8 +314,20 @@ namespace Dangal.Gameplay
 
             if (CurrentRound > 1)
             {
-                int p1Inc = _p1CutSupplyNextRound ? 0 : Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
-                int p2Inc = _p2CutSupplyNextRound ? 0 : Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                int p1Inc = Economy.CollectRoundIncome(Faction.Player1, Grid, Config);
+                int p2Inc = Economy.CollectRoundIncome(Faction.Player2, Grid, Config);
+                if (_p1CutSupplyNextRound && p1Inc > 0)
+                {
+                    int cut = Mathf.Min(3, p1Inc);
+                    Economy.SpendCP(Faction.Player1, cut);
+                    p1Inc -= cut;
+                }
+                if (_p2CutSupplyNextRound && p2Inc > 0)
+                {
+                    int cut = Mathf.Min(3, p2Inc);
+                    Economy.SpendCP(Faction.Player2, cut);
+                    p2Inc -= cut;
+                }
                 _p1CutSupplyNextRound = _p2CutSupplyNextRound = false;
                 string incMsg = $"Income: P1 +{p1Inc} CP, P2 +{p2Inc} CP";
                 Log($"Income collected: Player 1 +{p1Inc} CP, Player 2 +{p2Inc} CP.");
@@ -773,14 +785,27 @@ namespace Dangal.Gameplay
                             unit.View?.SetStealthVisual(stealthed);
                         }
 
-                        // Alas ng Lupa: leaving Baryo or Kasukalan flips it to Wasteland
+                        // Alas ng Lupa: leaving Baryo or Kasukalan flips it to Wasteland, +1 CP, and 1 DMG to 1 adjacent enemy
                         bool alasActive = faction == Faction.Player1 ? _p1AlasNgLupaActive : _p2AlasNgLupaActive;
                         if (alasActive && originTile != null &&
                             (originTile.Terrain == TerrainType.Baryo || originTile.Terrain == TerrainType.Kasukalan))
                         {
                             TerrainManager.TransformToWasteland(originTile);
+                            Economy.AddCP(faction, 1);
+                            foreach (var nb in Grid.GetNeighbors(originCoord))
+                            {
+                                var adjEnemy = nb != null ? Units.GetUnitAt(nb.Coord) : null;
+                                if (adjEnemy != null && adjEnemy.Owner == enemy && adjEnemy.IsAlive)
+                                {
+                                    adjEnemy.CurrentHp = Mathf.Max(0, adjEnemy.CurrentHp - 1);
+                                    adjEnemy.View?.PlayDamagePopup(1, "SCORCH -1");
+                                    adjEnemy.View?.RefreshVisuals();
+                                    if (!adjEnemy.IsAlive) Units.RemoveUnit(adjEnemy);
+                                    break;
+                                }
+                            }
                             Vfx?.PlayEffectBurst(originTile.GetUnitAnchorPosition(), new Color(0.9f, 0.35f, 0.1f), 1.4f, 0.45f);
-                            Log($"Alas ng Lupa turned {originCoord} into Wasteland!");
+                            Log($"Alas ng Lupa scorched {originCoord} (+1 CP)!");
                         }
 
                         // Baryo Capture
@@ -836,7 +861,8 @@ namespace Dangal.Gameplay
                             {
                                 var ambusher = Units.GetUnitAt(n);
                                 var ambTile = Grid.GetTile(n);
-                                if (ambusher != null && ambusher.Owner == enemy && ambTile != null && ambTile.Terrain == TerrainType.Kasukalan)
+                                if (ambusher != null && ambusher.Owner == enemy && ambTile != null &&
+                                    (ambTile.Terrain == TerrainType.Kasukalan || ambTile.Terrain == TerrainType.Baryo))
                                 {
                                     unit.CurrentHp = Mathf.Max(0, unit.CurrentHp - 2);
                                     unit.View?.PlayDamagePopup(2, "AMBUSH -2");
@@ -1202,6 +1228,12 @@ namespace Dangal.Gameplay
                         if (u.IsStructure || u.Definition.ImmuneToHeatAndMoraleAttrition) continue;
                         u.AddAttritionToken(1);
                         u.CannotReceiveApNextRound = true;
+                        if (!IsUnitSupplied(u))
+                        {
+                            u.CurrentHp = Mathf.Max(0, u.CurrentHp - 1);
+                            u.View?.PlayDamagePopup(1, "STARVE -1");
+                            if (!u.IsAlive) Units.RemoveUnit(u);
+                        }
                         Log($"Kumakalam na Sikmura afflicted {u.Definition.DisplayName}!");
                         break;
                     }
@@ -1212,6 +1244,15 @@ namespace Dangal.Gameplay
                         if (t.Terrain == TerrainType.Baryo && t.OwnerFaction == opponent && !t.HasPoisonedWell)
                         {
                             t.SetPoisonedWell(true, faction);
+                            var occ = Units.GetUnitAt(t.Coord);
+                            if (occ != null && occ.Owner == opponent && !occ.IsStructure)
+                            {
+                                occ.CurrentHp = Mathf.Max(0, occ.CurrentHp - 1);
+                                occ.AddAttritionToken(1);
+                                occ.View?.PlayDamagePopup(1, "POISON -1");
+                                if (!occ.IsAlive) Units.RemoveUnit(occ);
+                            }
+                            Log($"Lason sa Balon poisoned Baryo at {t.Coord}!");
                             break;
                         }
                     }
@@ -1299,8 +1340,7 @@ namespace Dangal.Gameplay
                 case DiskarteType.BawiNgDangal:
                     var h = Units.GetCommandUnit(faction);
                     if (h != null) { h.Heal(1); h.View?.PlayHealPopup("+1 HP"); }
-                    Economy.AddCP(faction, 1);
-                    Log($"{faction} played Bawi ng Dangal (+1 HP Heneral, +1 CP)!");
+                    Log($"{faction} played Bawi ng Dangal (+1 HP Heneral)!");
                     break;
             }
         }
@@ -1377,6 +1417,21 @@ namespace Dangal.Gameplay
             {
                 EndMatch(winner, vType);
                 return true;
+            }
+            return false;
+        }
+
+        private bool IsUnitSupplied(UnitInstance unit)
+        {
+            if (unit == null) return false;
+            var kamp = Units.GetKampamento(unit.Owner);
+            if (kamp != null && unit.Coord.DistanceTo(kamp.Coord) <= GameConstants.SupplyMaxRange)
+                return true;
+            foreach (var t in Grid.Tiles.Values)
+            {
+                if (t.Terrain == TerrainType.Baryo && t.OwnerFaction == unit.Owner &&
+                    unit.Coord.DistanceTo(t.Coord) <= GameConstants.SupplyMaxRange)
+                    return true;
             }
             return false;
         }
