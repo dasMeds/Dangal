@@ -353,6 +353,17 @@ namespace Dangal.UI
 
                     if (availAp >= 1)
                     {
+                        // Show full attack range envelope (coral-orange) for all troops so players see reach even without an enemy inside
+                        int minRng = Mathf.Max(1, unit.Definition.MinRange);
+                        int maxRng = CombatResolver.GetEffectiveAttackRange(unit, Match.Weather.CurrentWeatherType);
+                        foreach (var kvp in Match.Grid.Tiles)
+                        {
+                            int d = plannedOrigin.DistanceTo(kvp.Key);
+                            if (d >= minRng && d <= maxRng && !_reachableMoves.ContainsKey(kvp.Key))
+                                kvp.Value.SetHighlight(TileHighlightState.AttackReach);
+                        }
+
+                        // Highlight valid live enemy targets in bright crimson
                         HexCoord savedCoord = unit.Coord;
                         unit.Coord = plannedOrigin;
                         var targets = CombatResolver.GetValidTargets(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType);
@@ -597,9 +608,6 @@ namespace Dangal.UI
                 if (canPlan && _selectedUnit.Owner == Match.ActivePlanningFaction && !_selectedUnit.IsStructure)
                 {
                     Faction f = Match.ActivePlanningFaction;
-                    if (_selectedUnit.Definition.Type == UnitType.Lantaka && !_selectedUnit.IsLantakaSetUp)
-                        AddUtilityBtn("Setup Lantaka (1 AP)", ActionType.LantakaSetup, _selectedUnit.Coord, f);
-
                     var uTile = Match.Grid.GetTile(_selectedUnit.Coord);
                     if (uTile != null && uTile.Terrain == TerrainType.Baryo && uTile.OwnerFaction == f && _selectedUnit.AttritionTokens > 0)
                         AddUtilityBtn("Clear Attrition (1 AP)", ActionType.ClearAttritionAtBaryo, _selectedUnit.Coord, f);

@@ -106,18 +106,20 @@ namespace Dangal.Combat
             Vector3 dir = (to - from).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, dir).normalized;
 
-            for (int i = 0; i < volleyCount; i++)
+            int shots = Mathf.Max(3, volleyCount) + Random.Range(0, 3);
+            for (int i = 0; i < shots; i++)
             {
-                float lat = (volleyCount == 1) ? 0f : ((i / (float)(volleyCount - 1)) - 0.5f) * 0.45f;
-                Vector3 muzzle = from + right * lat + Vector3.up * Random.Range(-0.04f, 0.06f);
-                Vector3 hitPoint = to + right * (lat * 0.6f) + new Vector3(Random.Range(-0.14f, 0.14f), Random.Range(-0.05f, 0.08f), Random.Range(-0.14f, 0.14f));
+                float lat = Random.Range(-0.34f, 0.34f);
+                float fwd = Random.Range(-0.10f, 0.14f);
+                Vector3 muzzle = from + right * lat + dir * fwd + Vector3.up * Random.Range(-0.04f, 0.08f);
+                Vector3 hitPoint = to + right * (lat * 0.55f) + new Vector3(Random.Range(-0.22f, 0.22f), Random.Range(-0.05f, 0.10f), Random.Range(-0.22f, 0.22f));
 
-                // Muzzle flash + soft gunpowder smoke cloud + tracer + impact sparks
-                StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.84f, 0.36f, 0.95f), 0.48f, 0.11f));
-                StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.86f, 0.86f, 0.88f, 0.58f), 3, 0.55f, 1.65f));
+                // Randomized volley fire: staggered muzzle flashes, smoke puffs, and tracer bullets
+                StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.84f, 0.36f, 0.95f), Random.Range(0.38f, 0.54f), 0.10f));
+                StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.86f, 0.86f, 0.88f, 0.56f), Random.Range(2, 4), 0.52f, 1.55f));
                 StartCoroutine(SingleTracerCoroutine(muzzle, hitPoint));
 
-                yield return new WaitForSeconds(Random.Range(0.11f, 0.17f));
+                yield return new WaitForSeconds(Random.Range(0.045f, 0.13f));
             }
         }
 
@@ -150,23 +152,39 @@ namespace Dangal.Combat
 
         private IEnumerator LantakaBarrageCoroutine(Vector3 from, Vector3 target)
         {
-            // Heavy flaming cannon blast + thick black-powder smoke cloud + muzzle embers
-            StartCoroutine(SpawnSoftBurstCoroutine(from, new Color(1f, 0.58f, 0.14f, 0.98f), 1.15f, 0.22f));
-            StartCoroutine(SpawnDebrisSprayCoroutine(from, new Color(1f, 0.68f, 0.22f), 8, 2.4f, gravity: 2.5f, scale: 0.06f));
-            StartCoroutine(SpawnSmokePlumeCoroutine(from, new Color(0.76f, 0.76f, 0.78f, 0.70f), 9, 0.85f, 2.2f));
+            Vector3 dir = (target - from).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, dir).normalized;
+            int salvoCount = Random.Range(2, 4); // 2-3 randomized artillery shells per volley
 
-            // Smoking cannonball arc
-            yield return SmokingShellCoroutine(from, target, 0.72f);
-
-            // Multi-stage crater explosion
-            StartCoroutine(SpawnSoftBurstCoroutine(target, new Color(1f, 0.92f, 0.65f, 1.0f), 1.4f, 0.16f));
-            StartCoroutine(SpawnSoftBurstCoroutine(target, new Color(1f, 0.42f, 0.10f, 0.92f), 2.6f, 0.52f));
-            StartCoroutine(SpawnShockwaveRingCoroutine(target, new Color(1f, 0.62f, 0.20f, 0.80f), 3.3f, 0.60f));
-            StartCoroutine(SpawnDebrisSprayCoroutine(target, new Color(0.28f, 0.22f, 0.18f), 14, 3.6f, gravity: 8.5f, scale: 0.09f));
-            StartCoroutine(SpawnSmokePlumeCoroutine(target, new Color(0.36f, 0.34f, 0.32f, 0.72f), 8, 1.05f, 2.1f));
+            for (int s = 0; s < salvoCount; s++)
+            {
+                float lat = Random.Range(-0.34f, 0.34f);
+                Vector3 muzzle = from + right * lat + dir * Random.Range(-0.08f, 0.10f);
+                Vector3 impact = target + new Vector3(Random.Range(-0.32f, 0.32f), 0f, Random.Range(-0.32f, 0.32f));
+                StartCoroutine(SingleCannonShellCoroutine(muzzle, impact, Random.Range(0.55f, 0.78f), Random.Range(0.75f, 1.15f)));
+                yield return new WaitForSeconds(Random.Range(0.11f, 0.22f));
+            }
         }
 
-        private IEnumerator SmokingShellCoroutine(Vector3 start, Vector3 end, float duration)
+        private IEnumerator SingleCannonShellCoroutine(Vector3 muzzle, Vector3 impact, float travelDur, float arcHeight)
+        {
+            // Heavy flaming cannon blast + thick black-powder smoke cloud + muzzle embers
+            StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.58f, 0.14f, 0.98f), Random.Range(0.95f, 1.25f), 0.20f));
+            StartCoroutine(SpawnDebrisSprayCoroutine(muzzle, new Color(1f, 0.68f, 0.22f), 6, 2.2f, gravity: 2.5f, scale: 0.055f));
+            StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.76f, 0.76f, 0.78f, 0.68f), 7, 0.80f, 2.0f));
+
+            // Smoking cannonball arc
+            yield return SmokingShellCoroutine(muzzle, impact, travelDur, arcHeight);
+
+            // Multi-stage crater explosion
+            StartCoroutine(SpawnSoftBurstCoroutine(impact, new Color(1f, 0.92f, 0.65f, 1.0f), 1.3f, 0.16f));
+            StartCoroutine(SpawnSoftBurstCoroutine(impact, new Color(1f, 0.42f, 0.10f, 0.92f), 2.3f, 0.48f));
+            StartCoroutine(SpawnShockwaveRingCoroutine(impact, new Color(1f, 0.62f, 0.20f, 0.80f), 3.0f, 0.55f));
+            StartCoroutine(SpawnDebrisSprayCoroutine(impact, new Color(0.28f, 0.22f, 0.18f), 10, 3.4f, gravity: 8.5f, scale: 0.085f));
+            StartCoroutine(SpawnSmokePlumeCoroutine(impact, new Color(0.36f, 0.34f, 0.32f, 0.70f), 6, 0.95f, 1.9f));
+        }
+
+        private IEnumerator SmokingShellCoroutine(Vector3 start, Vector3 end, float duration, float arcHeight = 0.85f)
         {
             var proj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             DestroyImmediate(proj.GetComponent<Collider>());
@@ -182,7 +200,7 @@ namespace Dangal.Combat
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / duration);
                 Vector3 pos = Vector3.Lerp(start, end, u);
-                pos.y += Mathf.Sin(u * Mathf.PI) * 0.85f;
+                pos.y += Mathf.Sin(u * Mathf.PI) * arcHeight;
                 proj.transform.position = pos;
                 if (t >= nextSmoke)
                 {

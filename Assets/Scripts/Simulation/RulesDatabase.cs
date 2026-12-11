@@ -183,7 +183,7 @@ namespace Dangal.Simulation
                     UnitType.Lantaka, "Lantaka", UnitClass.Artillery,
                     maxHp: 3, move: 1, minRange: 2, maxRange: 3, baseDamage: 3, costCp: 4,
                     UnitKeyword.Artillery | UnitKeyword.Gunpowder,
-                    "Setup (1 AP, persists until Move). Range 2-3 (cannot fire at adjacent). AoE: 3 Dmg + 1 splash to adjacent enemies.")
+                    "Artillery (Range 2-3): Cannot fire at adjacent hexes. Deals 3 DMG + 1 splash DMG to adjacent enemies (no friendly fire).")
             },
             {
                 UnitType.Tiradores,

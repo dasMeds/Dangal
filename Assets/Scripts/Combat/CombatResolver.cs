@@ -45,8 +45,6 @@ namespace Dangal.Combat
                 return false;
             if (attacker.Owner == target.Owner)
                 return false;
-            if (attacker.Definition.Type == UnitType.Lantaka && !attacker.IsLantakaSetUp)
-                return false;
 
             int dist = attacker.Coord.DistanceTo(target.Coord);
             int minRange = Mathf.Max(1, attacker.Definition.MinRange);

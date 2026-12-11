@@ -431,18 +431,18 @@ namespace Dangal.Units
 
         public void PlayDamagePopup(int dmg, string customText = null)
         {
-            StartCoroutine(SpawnFloatingText(customText ?? $"-{dmg}", new Color(1f, 0.25f, 0.2f)));
+            SpawnIndependentPopup(customText ?? $"-{dmg}", new Color(1f, 0.25f, 0.2f));
         }
 
         public void PlayHealPopup(string text)
         {
-            StartCoroutine(SpawnFloatingText(text, new Color(0.35f, 0.95f, 0.45f)));
+            SpawnIndependentPopup(text, new Color(0.35f, 0.95f, 0.45f));
         }
 
-        private IEnumerator SpawnFloatingText(string text, Color color)
+        private void SpawnIndependentPopup(string text, Color color)
         {
             var go = new GameObject("FloatingDamage");
-            go.transform.position = transform.position + Vector3.up * 0.6f;
+            go.transform.position = transform.position + Vector3.up * 0.65f;
             go.transform.rotation = Quaternion.Euler(38f, 45f, 0f);
             var tmp = go.AddComponent<TextMeshPro>();
             tmp.text = text;
@@ -452,19 +452,40 @@ namespace Dangal.Units
             tmp.fontStyle = FontStyles.Bold;
             tmp.sortingOrder = 20;
 
-            float elapsed = 0f;
-            float dur = 0.85f;
-            Vector3 start = go.transform.position;
-            while (elapsed < dur)
+            var runner = go.AddComponent<FloatingPopupRunner>();
+            runner.Init(tmp, color, 0.85f);
+        }
+
+        private sealed class FloatingPopupRunner : MonoBehaviour
+        {
+            private TextMeshPro _tmp;
+            private Color _col;
+            private float _dur;
+            private float _elapsed;
+            private Vector3 _start;
+
+            public void Init(TextMeshPro tmp, Color col, float dur)
             {
-                elapsed += Time.deltaTime;
-                float t = elapsed / dur;
-                go.transform.position = start + Vector3.up * (t * 0.75f);
-                color.a = 1f - t;
-                tmp.color = color;
-                yield return null;
+                _tmp = tmp;
+                _col = col;
+                _dur = dur;
+                _start = transform.position;
             }
-            Destroy(go);
+
+            private void Update()
+            {
+                _elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(_elapsed / Mathf.Max(0.05f, _dur));
+                transform.position = _start + Vector3.up * (t * 0.78f);
+                if (_tmp != null)
+                {
+                    Color c = _col;
+                    c.a = 1f - t;
+                    _tmp.color = c;
+                }
+                if (_elapsed >= _dur)
+                    Destroy(gameObject);
+            }
         }
 
         private void Update()

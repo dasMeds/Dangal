@@ -10,6 +10,7 @@ namespace Dangal.Grid
         Selected,
         MoveRange,
         AttackRange,
+        AttackReach,
         DeployRange,
         UtilityRange,
         Hover
@@ -207,7 +208,8 @@ namespace Dangal.Grid
             {
                 TileHighlightState.Selected => new Color(1f, 0.85f, 0.2f, 0.95f),
                 TileHighlightState.MoveRange => new Color(0.25f, 0.78f, 0.95f, 0.85f),
-                TileHighlightState.AttackRange => new Color(0.92f, 0.25f, 0.22f, 0.9f),
+                TileHighlightState.AttackRange => new Color(0.95f, 0.20f, 0.18f, 0.94f),
+                TileHighlightState.AttackReach => new Color(0.95f, 0.45f, 0.24f, 0.42f),
                 TileHighlightState.DeployRange => new Color(0.3f, 0.88f, 0.45f, 0.88f),
                 TileHighlightState.UtilityRange => new Color(0.95f, 0.62f, 0.18f, 0.88f),
                 TileHighlightState.Hover => new Color(1f, 1f, 1f, 0.55f),

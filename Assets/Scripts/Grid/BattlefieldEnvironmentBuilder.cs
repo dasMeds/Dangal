@@ -16,6 +16,7 @@ namespace Dangal.Grid
         private Dangal.Weather.WeatherManager _weatherMgr;
         private readonly List<(Transform tr, Vector3 basePos, Quaternion baseRot, float flex)> _swayingFoliage = new List<(Transform, Vector3, Quaternion, float)>();
         private readonly List<(Transform tr, Vector3 basePos, Vector3 dir)> _seaFoamWaves = new List<(Transform, Vector3, Vector3)>();
+        private readonly List<(Transform tr, Vector3 basePos, Vector3 axis, float range, float speed, float phase)> _driftingBoats = new List<(Transform, Vector3, Vector3, float, float, float)>();
         private readonly List<Light> _lanternLights = new List<Light>();
 
         public void BuildEnvironment(int mapRadius, float hexOuterRadius, IReadOnlyDictionary<HexCoord, HexTile> tiles = null)
@@ -23,6 +24,7 @@ namespace Dangal.Grid
             if (_envRoot != null) Destroy(_envRoot);
             _swayingFoliage.Clear();
             _seaFoamWaves.Clear();
+            _driftingBoats.Clear();
             _lanternLights.Clear();
 
             _envRoot = new GameObject("TabletopDiorama");
@@ -195,6 +197,75 @@ namespace Dangal.Grid
             // Sealine Stilt Fishing Villages along the sandy beach edges
             BuildSealineVillage(new Vector3( boardRadius * 0.65f, -0.66f,  beachHalfZ - 0.45f), woodTex, clothTex);
             BuildSealineVillage(new Vector3(-boardRadius * 0.68f, -0.66f, -beachHalfZ + 0.45f), woodTex, clothTex);
+
+            // Drifting low-poly sailboats & coastal bangkas across the background sea
+            BuildDriftingCoastalBoats(beachHalfX, beachHalfZ, woodTex, clothTex);
+        }
+
+        private void BuildDriftingCoastalBoats(float beachHalfX, float beachHalfZ, Texture2D woodTex, Texture2D clothTex)
+        {
+            (Vector3 pos, Vector3 axis, float range, float spd, bool hasSail)[] boatSpecs =
+            {
+                (new Vector3( 0.0f, -0.76f,  beachHalfZ + 3.2f), Vector3.right,   8.5f, 0.22f, true),
+                (new Vector3(-6.5f, -0.76f,  beachHalfZ + 5.0f), Vector3.right,   6.0f, 0.17f, false),
+                (new Vector3( 5.5f, -0.76f, -beachHalfZ - 3.4f), Vector3.right,   7.5f, 0.20f, true),
+                (new Vector3(-5.0f, -0.76f, -beachHalfZ - 5.2f), Vector3.right,   6.5f, 0.16f, false),
+                (new Vector3( beachHalfX + 3.4f, -0.76f,  2.5f), Vector3.forward, 6.5f, 0.19f, true),
+                (new Vector3(-beachHalfX - 3.4f, -0.76f, -2.5f), Vector3.forward, 6.5f, 0.18f, true),
+                (new Vector3( beachHalfX + 5.2f, -0.76f, -5.0f), Vector3.forward, 5.5f, 0.15f, false)
+            };
+
+            Color hullCol = new Color(0.46f, 0.28f, 0.14f);
+            Color sailCol = new Color(0.95f, 0.91f, 0.82f);
+            Color outriggerCol = new Color(0.58f, 0.44f, 0.24f);
+
+            for (int i = 0; i < boatSpecs.Length; i++)
+            {
+                var (pos, axis, range, spd, hasSail) = boatSpecs[i];
+                var boat = new GameObject($"CoastalBoat_{i}");
+                boat.transform.SetParent(_envRoot.transform, false);
+                boat.transform.position = pos;
+                boat.transform.rotation = Quaternion.LookRotation(axis, Vector3.up);
+
+                // Hull
+                var hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                DestroyImmediate(hull.GetComponent<Collider>());
+                hull.transform.SetParent(boat.transform, false);
+                hull.transform.localScale = hasSail ? new Vector3(0.44f, 0.18f, 1.15f) : new Vector3(0.26f, 0.12f, 0.90f);
+                hull.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(hullCol, woodTex, 0.15f);
+
+                if (hasSail)
+                {
+                    var mast = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    DestroyImmediate(mast.GetComponent<Collider>());
+                    mast.transform.SetParent(boat.transform, false);
+                    mast.transform.localPosition = new Vector3(0f, 0.46f, 0f);
+                    mast.transform.localScale = new Vector3(0.05f, 0.88f, 0.05f);
+                    mast.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(hullCol, woodTex, 0.15f);
+
+                    var sail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    DestroyImmediate(sail.GetComponent<Collider>());
+                    sail.transform.SetParent(boat.transform, false);
+                    sail.transform.localPosition = new Vector3(0f, 0.52f, 0.08f);
+                    sail.transform.localScale = new Vector3(0.62f, 0.54f, 0.04f);
+                    sail.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(sailCol, clothTex, 0.08f);
+                }
+                else
+                {
+                    // Traditional Philippine Bangka bamboo outriggers (katig)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var katig = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        DestroyImmediate(katig.GetComponent<Collider>());
+                        katig.transform.SetParent(boat.transform, false);
+                        katig.transform.localPosition = new Vector3(side * 0.34f, -0.02f, 0f);
+                        katig.transform.localScale = new Vector3(0.04f, 0.04f, 0.85f);
+                        katig.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(outriggerCol, woodTex, 0.15f);
+                    }
+                }
+
+                _driftingBoats.Add((boat.transform, pos, axis, range, spd, i * 1.37f));
+            }
         }
 
         private void BuildMiniHouse(Vector3 pos, float scale, bool isStoneBase, Texture2D woodTex, Texture2D stoneTex, Texture2D clothTex)
@@ -324,6 +395,18 @@ namespace Dangal.Grid
                 if (tr == null) continue;
                 float surge = Mathf.Sin(t * 1.4f + i * 0.45f);
                 tr.localPosition = basePos + dir * (surge * 0.28f) + Vector3.up * (surge * 0.025f);
+            }
+
+            for (int i = 0; i < _driftingBoats.Count; i++)
+            {
+                var (tr, basePos, axis, range, spd, phase) = _driftingBoats[i];
+                if (tr == null) continue;
+                float u = Mathf.Sin(t * spd + phase);
+                float bob = Mathf.Sin(t * 2.1f + phase) * 0.03f;
+                float roll = Mathf.Cos(t * 1.9f + phase) * 4.5f;
+                tr.localPosition = basePos + axis * (u * range) + Vector3.up * bob;
+                Vector3 heading = Mathf.Cos(t * spd + phase) >= 0f ? axis : -axis;
+                tr.localRotation = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(0f, 0f, roll);
             }
 
             for (int i = 0; i < _lanternLights.Count; i++)

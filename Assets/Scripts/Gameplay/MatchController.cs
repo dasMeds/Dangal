@@ -928,21 +928,6 @@ namespace Dangal.Gameplay
                     var target = Units.GetUnitAt(action.TargetCoord);
                     if (target == null) return;
 
-                    if (unit.Definition.Type == UnitType.Lantaka)
-                    {
-                        if (Weather.CurrentWeatherType == WeatherType.Bagyo)
-                        {
-                            Log($"Lantaka cannot fire: Wet Powder in Bagyo!");
-                            return;
-                        }
-                        if (unit.PowderShotsRemaining <= 0)
-                        {
-                            Log($"Lantaka cannot fire: Out of powder (0/2)! Resupply adjacent to Kampamento or Baryo.");
-                            return;
-                        }
-                        unit.PowderShotsRemaining--;
-                    }
-
                     bool sigaw = faction == Faction.Player1 ? _p1SigawActive : _p2SigawActive;
                     int cardAtkBonus = 0;
                     if ((faction == Faction.Player1 ? _p1VolleyActive : _p2VolleyActive) && unit.Definition.IsRangedOrArtillery)
