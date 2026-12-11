@@ -1,23 +1,41 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Dangal.Core;
+using Dangal.Grid;
 
 namespace Dangal.UI
 {
     public class CommanderSelectionController : MonoBehaviour
     {
-        private TextMeshProUGUI _summaryText;
+        private TextMeshProUGUI _commanderDescText;
+        private TextMeshProUGUI _modeValTxt;
+        private TextMeshProUGUI _mapValTxt;
+        private TextMeshProUGUI _diffValTxt;
+        private TextMeshProUGUI _capValTxt;
         private Transform _camRig;
 
         private void Start()
         {
             DangalDataRegistry.EnsureInitialized();
 
-            // Retain live 3D battlefield diorama background
+            // Reuse exact Field Manual / Main Menu diorama lighting & camera setup
+            var light = FindAnyObjectByType<Light>();
+            if (light == null)
+            {
+                var lGo = new GameObject("CmdDioramaSun");
+                light = lGo.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.color = new Color(1.0f, 0.94f, 0.84f);
+                light.intensity = 1.4f;
+                lGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            }
+            RenderSettings.ambientLight = new Color(0.55f, 0.56f, 0.60f);
+
             var gridGo = new GameObject("CmdDioramaGrid");
-            var grid = gridGo.AddComponent<Dangal.Grid.GridManager>();
+            var grid = gridGo.AddComponent<GridManager>();
             grid.GenerateMap(MapMode.Skirmish37, 1898);
 
             var camGo = new GameObject("CmdCameraRig");
@@ -34,11 +52,11 @@ namespace Dangal.UI
             cam.transform.localPosition = new Vector3(0, 0, -14f);
             cam.transform.localRotation = Quaternion.identity;
             cam.orthographic = true;
-            cam.orthographicSize = 5.4f;
+            cam.orthographicSize = 4.9f;
 
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
-            RenderSettings.fogDensity = 0.02f;
+            RenderSettings.fogDensity = 0.015f;
 
             BuildUI();
         }
@@ -66,20 +84,21 @@ namespace Dangal.UI
                 es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             }
 
-            // Keep live 3D background visible (no opaque menu backdrop)
-            var header = UITheme.CreateText("Header", canvas.transform, "<color=#E0A840><b>COMMANDER & BATTLEFIELD SETUP</b></color>", 32, UITheme.TextLight, TextAlignmentOptions.Center);
+            var header = UITheme.CreateText("Header", canvas.transform,
+                "<color=#FFD766><b>COMMANDER & BATTLEFIELD SETUP</b></color>", 30, UITheme.TextLight, TextAlignmentOptions.Center);
             if (UITheme.DisplayFont != null) header.font = UITheme.DisplayFont;
-            header.rectTransform.anchorMin = new Vector2(0, 0.88f);
+            header.rectTransform.anchorMin = new Vector2(0, 0.89f);
             header.rectTransform.anchorMax = new Vector2(1, 0.98f);
 
+            // Top: 4 Commander Cards
             var row = new GameObject("CmdRow");
             row.transform.SetParent(canvas.transform, false);
             var rrt = row.AddComponent<RectTransform>();
-            rrt.anchorMin = new Vector2(0.05f, 0.42f);
-            rrt.anchorMax = new Vector2(0.95f, 0.84f);
+            rrt.anchorMin = new Vector2(0.05f, 0.43f);
+            rrt.anchorMax = new Vector2(0.95f, 0.87f);
             rrt.offsetMin = rrt.offsetMax = Vector2.zero;
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 14;
+            hlg.spacing = 16;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
@@ -89,7 +108,7 @@ namespace Dangal.UI
                     cmd.ArtworkSprite != null ? "" :
                     $"<color=#E0A840><b>{cmd.CommanderName}</b></color>\n<size=13>{cmd.RoleFocus}</size>\n\n" +
                     $"<b>Passive:</b> {cmd.PassiveDescription}\n\n" +
-                    $"<b>Signature [{cmd.SignatureInitiative}]:</b> {cmd.SignatureCardName}\n<size=12>{cmd.SignatureDescription}</size>",
+                    $"<b>Signature [{cmd.SignatureInitiative}]:</b> {cmd.SignatureCardName}",
                     UITheme.PanelDark, 14);
                 if (cmd.ArtworkSprite != null)
                 {
@@ -106,87 +125,146 @@ namespace Dangal.UI
                 });
             }
 
-            var optRow = new GameObject("OptRow");
-            optRow.transform.SetParent(canvas.transform, false);
-            var ort = optRow.AddComponent<RectTransform>();
-            ort.anchorMin = new Vector2(0.05f, 0.25f);
-            ort.anchorMax = new Vector2(0.95f, 0.38f);
-            ort.offsetMin = ort.offsetMax = Vector2.zero;
-            var ohlg = optRow.AddComponent<HorizontalLayoutGroup>();
-            ohlg.spacing = 10;
-            ohlg.childForceExpandWidth = true;
-            ohlg.childForceExpandHeight = true;
+            // Bottom-Left: Selected Commander Details (separated from Game Mode controls)
+            var leftPanel = PixelUITheme.CreatePixelPanel("CommanderDetailsPanel", canvas.transform,
+                new Color(0.08f, 0.10f, 0.13f, 0.78f), PixelUITheme.GoldTrim,
+                new Vector2(0.05f, 0.05f), new Vector2(0.48f, 0.39f), Vector2.zero, Vector2.zero);
 
-            var modeBtn = UITheme.CreateStyledButton("ModeBtn", optRow.transform, "Cycle Mode (AI / Hotseat / 2v2 / Sandbox)", UITheme.PanelDark, 14);
-            modeBtn.onClick.AddListener(() =>
+            var leftHdr = PixelUITheme.CreatePixelPanel("LeftHdr", leftPanel.transform,
+                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -30), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", leftHdr.transform, "<b>SELECTED COMMANDER</b>", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            _commanderDescText = PixelUITheme.CreatePixelText("CmdDescTxt", leftPanel.transform, "", 14.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _commanderDescText.textWrappingMode = TextWrappingModes.Normal;
+            _commanderDescText.rectTransform.offsetMin = new Vector2(14, 10);
+            _commanderDescText.rectTransform.offsetMax = new Vector2(-14, -38);
+
+            // Bottom-Right: Game Mode Settings (< Value > arrow selectors) + Action Buttons
+            var rightPanel = PixelUITheme.CreatePixelPanel("MatchSettingsPanel", canvas.transform,
+                new Color(0.08f, 0.10f, 0.13f, 0.78f), PixelUITheme.GoldTrim,
+                new Vector2(0.50f, 0.14f), new Vector2(0.95f, 0.39f), Vector2.zero, Vector2.zero);
+
+            var rightHdr = PixelUITheme.CreatePixelPanel("RightHdr", rightPanel.transform,
+                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -30), new Vector2(-2, -2));
+            PixelUITheme.CreatePixelText("HdrTxt", rightHdr.transform, "<b>MATCH SETTINGS</b>", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            var settingsList = new GameObject("SettingsRows");
+            settingsList.transform.SetParent(rightPanel.transform, false);
+            var slRt = settingsList.AddComponent<RectTransform>();
+            slRt.anchorMin = Vector2.zero;
+            slRt.anchorMax = Vector2.one;
+            slRt.offsetMin = new Vector2(12, 8);
+            slRt.offsetMax = new Vector2(-12, -34);
+            var vlg = settingsList.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 6;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = true;
+
+            _modeValTxt = AddArrowSelector(settingsList.transform, "Game Mode", delta =>
             {
-                GameSessionConfig.Mode = (GameMode)(((int)GameSessionConfig.Mode + 1) % 4);
+                int count = 4;
+                GameSessionConfig.Mode = (GameMode)(((int)GameSessionConfig.Mode + delta + count) % count);
                 if (GameSessionConfig.Mode == GameMode.Campaign2v2 && GameSessionConfig.Map == MapMode.Skirmish37)
                     GameSessionConfig.Map = MapMode.Campaign61;
                 RefreshSummary();
             });
 
-            var mapBtn = UITheme.CreateStyledButton("MapBtn", optRow.transform, "Cycle Map (37 / 61 / 91 Hex)", UITheme.PanelDark, 14);
-            mapBtn.onClick.AddListener(() =>
+            _diffValTxt = AddArrowSelector(settingsList.transform, "AI Difficulty", delta =>
             {
-                GameSessionConfig.Map = GameSessionConfig.Map switch
-                {
-                    MapMode.Skirmish37 => MapMode.Campaign61,
-                    MapMode.Campaign61 => MapMode.FullCampaign91,
-                    _ => MapMode.Skirmish37
-                };
+                int count = 3;
+                GameSessionConfig.Difficulty = (AIDifficulty)(((int)GameSessionConfig.Difficulty + delta + count) % count);
                 RefreshSummary();
             });
 
-            var diffBtn = UITheme.CreateStyledButton("DiffBtn", optRow.transform, "Cycle AI (Easy / Normal / Hard)", UITheme.PanelDark, 14);
-            diffBtn.onClick.AddListener(() =>
+            _mapValTxt = AddArrowSelector(settingsList.transform, "Map Symmetry", delta =>
             {
-                GameSessionConfig.Difficulty = (AIDifficulty)(((int)GameSessionConfig.Difficulty + 1) % 3);
+                GameSessionConfig.MirroredMap = !GameSessionConfig.MirroredMap;
                 RefreshSummary();
             });
 
-            var capBtn = UITheme.CreateStyledButton("CapBtn", optRow.transform, "Toggle Baryo CP Cap (Optional)", UITheme.PanelDark, 14);
-            capBtn.onClick.AddListener(() =>
+            _capValTxt = AddArrowSelector(settingsList.transform, "Baryo Cap (+3)", delta =>
             {
                 GameSessionConfig.CapBaryoIncome = !GameSessionConfig.CapBaryoIncome;
                 RefreshSummary();
             });
 
-            var sumPanel = UITheme.CreatePanel("Summary", canvas.transform, UITheme.PanelDark, new Vector2(0.05f, 0.04f), new Vector2(0.68f, 0.23f), Vector2.zero, Vector2.zero);
-            _summaryText = UITheme.CreateText("SumTxt", sumPanel.transform, "", 14, UITheme.TextLight, TextAlignmentOptions.TopLeft);
-            _summaryText.rectTransform.offsetMin = new Vector2(14, 8);
-            _summaryText.rectTransform.offsetMax = new Vector2(-14, -8);
-
-            var backBtn = UITheme.CreateStyledButton("BackBtn", canvas.transform, "BACK", UITheme.PanelDark, 18);
+            var backBtn = PixelUITheme.CreatePixelButton("BackBtn", canvas.transform, "BACK", PixelUITheme.PlaqueDark, 16f);
             var brt = backBtn.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0.70f, 0.06f);
-            brt.anchorMax = new Vector2(0.81f, 0.21f);
+            brt.anchorMin = new Vector2(0.50f, 0.05f);
+            brt.anchorMax = new Vector2(0.68f, 0.12f);
             brt.offsetMin = brt.offsetMax = Vector2.zero;
             backBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
 
-            var launchBtn = UITheme.CreateStyledButton("LaunchBtn", canvas.transform, "DEPLOY TO BATTLE", UITheme.AccentCrimson, 18);
+            var launchBtn = PixelUITheme.CreatePixelButton("LaunchBtn", canvas.transform, "DEPLOY TO BATTLE", PixelUITheme.CrimsonBtn, 16f);
             var lrt = launchBtn.GetComponent<RectTransform>();
-            lrt.anchorMin = new Vector2(0.82f, 0.06f);
-            lrt.anchorMax = new Vector2(0.95f, 0.21f);
+            lrt.anchorMin = new Vector2(0.70f, 0.05f);
+            lrt.anchorMax = new Vector2(0.95f, 0.12f);
             lrt.offsetMin = lrt.offsetMax = Vector2.zero;
             launchBtn.onClick.AddListener(() => { GameSessionConfig.StoryTutorialMode = false; SceneManager.LoadScene("Battlefield"); });
 
             RefreshSummary();
         }
 
+        private static TextMeshProUGUI AddArrowSelector(Transform parent, string label, Action<int> onStep)
+        {
+            var row = new GameObject($"Sel_{label}");
+            row.transform.SetParent(parent, false);
+            var hlg = row.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+            lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            var prevBtn = PixelUITheme.CreatePixelButton("Prev", row.transform, "<", PixelUITheme.PlaqueDark, 14f);
+            prevBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            prevBtn.onClick.AddListener(() => onStep?.Invoke(-1));
+
+            var valBox = PixelUITheme.CreatePixelPanel("ValBox", row.transform, new Color(0.14f, 0.17f, 0.22f, 0.92f), PixelUITheme.GoldTrim,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            valBox.AddComponent<LayoutElement>().preferredWidth = 185f;
+            var valTxt = PixelUITheme.CreatePixelText("Val", valBox.transform, "", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            var nextBtn = PixelUITheme.CreatePixelButton("Next", row.transform, ">", PixelUITheme.PlaqueDark, 14f);
+            nextBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            nextBtn.onClick.AddListener(() => onStep?.Invoke(+1));
+
+            return valTxt;
+        }
+
         private void RefreshSummary()
         {
             var cmd = DangalDataRegistry.GetCommander(GameSessionConfig.Player1Commander);
-            string cmdDetails = cmd != null
-                ? $"<color=#E0A840><b>{cmd.CommanderName}</b></color> <color=#B8AC96>({cmd.RoleFocus})</color>\n" +
-                  $"• <b>Passive:</b> {cmd.PassiveDescription}\n" +
-                  $"• <b>Signature — {cmd.SignatureCardName} (Init {cmd.SignatureInitiative}):</b> {cmd.SignatureDescription}\n"
-                : $"<b>Selected Commander (P1):</b> <color=#E0A840>{GameSessionConfig.Player1Commander}</color>\n";
+            if (_commanderDescText != null)
+            {
+                _commanderDescText.text = cmd != null
+                    ? $"<color=#FFD766><b>{cmd.CommanderName}</b></color>  <color=#8BE8A5>({cmd.RoleFocus})</color>\n\n" +
+                      $"• <b>Passive:</b> {cmd.PassiveDescription}\n\n" +
+                      $"• <b>Signature [{cmd.SignatureInitiative}]: <color=#7AD0FF>{cmd.SignatureCardName}</color></b>\n" +
+                      $"  {cmd.SignatureDescription}"
+                    : $"<b>Selected Commander (P1):</b> <color=#FFD766>{GameSessionConfig.Player1Commander}</color>";
+            }
 
-            _summaryText.text =
-                cmdDetails +
-                $"<size=13><color=#C8B890>Mode: <b>{GameSessionConfig.Mode}</b>  |  Map: <b>{GameSessionConfig.Map}</b>  |  " +
-                $"AI: <b>{GameSessionConfig.Difficulty}</b>  |  Baryo Cap (+3): <b>{(GameSessionConfig.CapBaryoIncome ? "ON" : "OFF")}</b></color></size>";
+            if (_modeValTxt != null)
+            {
+                _modeValTxt.text = GameSessionConfig.Mode switch
+                {
+                    GameMode.SinglePlayerAI => "1v1 vs AI",
+                    GameMode.LocalHotseat1v1 => "Hotseat 1v1",
+                    GameMode.Campaign2v2 => "Campaign 2v2",
+                    GameMode.Sandbox => "Sandbox (99 CP)",
+                    _ => GameSessionConfig.Mode.ToString()
+                };
+            }
+            if (_diffValTxt != null) _diffValTxt.text = GameSessionConfig.Difficulty.ToString();
+            if (_mapValTxt != null) _mapValTxt.text = GameSessionConfig.MirroredMap ? "Mirrored" : "Asymmetric";
+            if (_capValTxt != null) _capValTxt.text = GameSessionConfig.CapBaryoIncome ? "ON" : "OFF";
         }
     }
 }

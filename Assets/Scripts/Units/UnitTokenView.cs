@@ -121,6 +121,7 @@ namespace Dangal.Units
             var root = new GameObject("CommanderMiniature3D");
             root.transform.SetParent(transform, false);
             root.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            root.transform.localRotation = Quaternion.Euler(0f, owner == Faction.Player1 ? 0f : 180f, 0f);
 
             Color factionCol = owner == Faction.Player1 ? new Color(0.82f, 0.16f, 0.16f) : new Color(0.16f, 0.38f, 0.74f);
             Color gold = new Color(0.92f, 0.74f, 0.24f);

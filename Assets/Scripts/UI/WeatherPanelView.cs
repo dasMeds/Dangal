@@ -62,10 +62,24 @@ namespace Dangal.UI
             if (weather != null)
             {
                 if (_weatherIcon != null) _weatherIcon.sprite = weather.ArtworkSprite;
-                if (_titleText != null) _titleText.text = $"<b>{weather.WeatherName}</b> <size=10>({weather.Subtitle})</size>";
-                if (_rulesText != null) _rulesText.text = $"• {weather.CombatUnitEffectsText}";
+                if (_titleText != null) _titleText.text = $"<b>{weather.WeatherName}</b> <size=11><color=#C8C2B4>({weather.Subtitle})</color></size>";
+                if (_rulesText != null) _rulesText.text = FormatColorCodedRules(weather);
             }
             if (_redrawBtn != null) _redrawBtn.gameObject.SetActive(canRedraw);
+        }
+
+        private static string FormatColorCodedRules(WeatherCardDefinition w)
+        {
+            string raw = w.CombatUnitEffectsText ?? "";
+            string col = w.Type switch
+            {
+                Core.WeatherType.Bagyo => "#FF7A70",          // Debuff / Storm hazard
+                Core.WeatherType.MatindingInit => "#FFAA55",  // Heat attrition warning
+                Core.WeatherType.MakapalNaHamog => "#9CCBFF", // Visibility / range shift
+                Core.WeatherType.Habagat => "#FFD766",        // Wind / directional shift
+                _ => "#62E28A"                                // Clear skies (no penalties)
+            };
+            return $"<color={col}>• {raw}</color>";
         }
     }
 }

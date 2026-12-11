@@ -210,7 +210,7 @@ namespace Dangal.UI
 
             if (_statsText != null)
             {
-                _statsText.rectTransform.offsetMax = new Vector2(-10, -218);
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -236);
                 _statsText.text = $"<size=12.5>{def.SpecialAbilityDescription}</size>\n<color=#55EE77>Click a GREEN hex to deploy (right-click to cancel).</color>";
             }
         }
@@ -230,7 +230,7 @@ namespace Dangal.UI
             if (_barsRoot != null) _barsRoot.SetActive(false);
             if (_statsText != null)
             {
-                _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -134);
                 _statsText.text = $"{card.EffectDescription}\n\n<color=#F5C451>Click USE THIS CARD below (or click the card again) to lock it in.</color>";
             }
         }
@@ -249,7 +249,7 @@ namespace Dangal.UI
             if (_barsRoot != null) _barsRoot.SetActive(false);
             if (_statsText != null)
             {
-                _statsText.rectTransform.offsetMax = new Vector2(-10, -118);
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -134);
                 _statsText.text = $"{cmd.SignatureDescription}\n\n<color=#F5C451>Click USE THIS CARD below (or click the card again) to lock it in.</color>";
             }
         }

@@ -168,11 +168,15 @@ namespace Dangal.UI
             // Sleek translucent vertical Release Feed on the right edge (+ major / - minor)
             BuildReleaseFeed(canvas.transform);
 
-            _creditsPanel = UITheme.CreatePanel("CreditsModal", canvas.transform, new Color(0.08f, 0.10f, 0.12f, 0.64f), new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
-            UITheme.CreateText("CredTxt", _creditsPanel.transform,
+            _creditsPanel = PixelUITheme.CreatePixelPanel("CreditsModal", canvas.transform,
+                new Color(0.06f, 0.08f, 0.11f, 0.58f), PixelUITheme.GoldTrim,
+                new Vector2(0.42f, 0.22f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
+            var credTxt = PixelUITheme.CreatePixelText("CredTxt", _creditsPanel.transform,
                 $"<b>DANGAL: Por Fuego y Diskarte — v{Application.version}</b>\n<color=#F5C451>LIKHA STUDIO</color>\n\n<b>Development Team</b>\nCarida, Jerwin • Cuadara, Precious Faith • Felix, Cyrus C.\nHaradji, Archie • Lara, Jian Lee • Manalastas, Pat Kristian M.\nRubia, Danielle V. • Santiago, Adrian D.C. • Zyron, Agapito G.",
-                18, UITheme.TextLight, TextAlignmentOptions.Center);
-            var closeCred = UITheme.CreateStyledButton("CloseCred", _creditsPanel.transform, "CLOSE", UITheme.AccentCrimson, 14);
+                18f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            credTxt.rectTransform.offsetMin = new Vector2(20, 70);
+            credTxt.rectTransform.offsetMax = new Vector2(-20, -20);
+            var closeCred = PixelUITheme.CreatePixelButton("CloseCred", _creditsPanel.transform, "CLOSE", PixelUITheme.CrimsonBtn, 14f);
             var ccrt = closeCred.GetComponent<RectTransform>();
             ccrt.anchorMin = new Vector2(0.35f, 0.05f);
             ccrt.anchorMax = new Vector2(0.65f, 0.16f);

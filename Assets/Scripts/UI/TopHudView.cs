@@ -7,15 +7,14 @@ using Dangal.Core;
 namespace Dangal.UI
 {
     /// <summary>
-    /// Top navigation bar featuring individual pixel-art badge plaques (uncapped ROUND X, Phase, CP, AP, Guide, Menu).
+    /// Top navigation bar focused on the player: ROUND X, visual CP bar, visual AP bar, Guide (Field Manual), and Menu.
     /// </summary>
     public class TopHudView : MonoBehaviour
     {
         private TextMeshProUGUI _roundBadge;
-        private TextMeshProUGUI _phaseBadge;
-        private TextMeshProUGUI _p1CpBadge;
-        private TextMeshProUGUI _p2CpBadge;
-        private TextMeshProUGUI _apBadge;
+        private TextMeshProUGUI _baryoBadge;
+        private PixelUITheme.PixelStatBar _cpBar;
+        private PixelUITheme.PixelStatBar _apBar;
 
         public void Build(Transform canvasTransform, Action onToggleGuide, Action onMenu)
         {
@@ -23,43 +22,59 @@ namespace Dangal.UI
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -46), new Vector2(-8, -4));
 
             var hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6;
-            hlg.padding = new RectOffset(6, 6, 4, 4);
+            hlg.spacing = 8;
+            hlg.padding = new RectOffset(8, 8, 4, 4);
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = true;
 
-            AddFixedBadge(bar.transform, "TitleBadge", "<b>KAMPAMENTO</b>", 130, 13f, PixelUITheme.GoldSoft);
-            _roundBadge = AddFixedBadge(bar.transform, "RoundBadge", "ROUND 1", 95, 13f, PixelUITheme.TextLight);
-            _phaseBadge = AddFlexBadge(bar.transform, "PhaseBadge", "PHASE: CommandAndWeather", 230, 12.5f);
-            _p1CpBadge = AddFixedBadge(bar.transform, "P1CpBadge", "P1 CP: 4 (B:0)", 140, 12.5f, PixelUITheme.TextLight);
-            _p2CpBadge = AddFixedBadge(bar.transform, "P2CpBadge", "P2 CP: 4 (B:0)", 140, 12.5f, PixelUITheme.TextLight);
-            _apBadge = AddFixedBadge(bar.transform, "ApBadge", "AP Left: 4", 110, 12.5f, PixelUITheme.GoldSoft);
+            _roundBadge = AddFixedBadge(bar.transform, "RoundBadge", "ROUND 1", 105, 13.5f, PixelUITheme.GoldSoft);
+            _baryoBadge = AddFixedBadge(bar.transform, "BaryoBadge", "BARYOS: 0", 110, 12.5f, new Color(0.55f, 0.92f, 0.62f));
+
+            _cpBar = AddHudBar(bar.transform, "TopCpBar", "CP", new Color(0.92f, 0.72f, 0.22f), 210);
+            _apBar = AddHudBar(bar.transform, "TopApBar", "AP", new Color(0.22f, 0.62f, 0.94f), 210);
 
             var spacer = new GameObject("Spacer");
             spacer.transform.SetParent(bar.transform, false);
             var spLe = spacer.AddComponent<LayoutElement>();
             spLe.flexibleWidth = 1f;
 
-            var guideBtn = PixelUITheme.CreatePixelButton("GuideBtn", bar.transform, "? GUIDE", PixelUITheme.CobaltBtn, 12f);
+            var guideBtn = PixelUITheme.CreatePixelButton("GuideBtn", bar.transform, "? FIELD MANUAL", PixelUITheme.CobaltBtn, 12f);
             var gle = guideBtn.gameObject.AddComponent<LayoutElement>();
-            gle.preferredWidth = 88;
+            gle.preferredWidth = 130;
             guideBtn.onClick.AddListener(() => onToggleGuide?.Invoke());
 
             var menuBtn = PixelUITheme.CreatePixelButton("MenuBtn", bar.transform, "≡ MENU", PixelUITheme.CrimsonBtn, 12f);
             var mle = menuBtn.gameObject.AddComponent<LayoutElement>();
-            mle.preferredWidth = 80;
+            mle.preferredWidth = 84;
             menuBtn.onClick.AddListener(() => onMenu?.Invoke());
         }
 
         public void Refresh(int round, MatchPhase phase, int p1Cp, int p1Baryos, int p2Cp, int p2Baryos, int availAp)
         {
             if (_roundBadge != null) _roundBadge.text = $"<b>ROUND {round}</b>";
-            if (_phaseBadge != null) _phaseBadge.text = $"PHASE: <color=#F5C451>{phase}</color>";
-            if (_p1CpBadge != null) _p1CpBadge.text = $"P1 CP: <b>{p1Cp}</b> (B:{p1Baryos})";
-            if (_p2CpBadge != null) _p2CpBadge.text = $"P2 CP: <b>{p2Cp}</b> (B:{p2Baryos})";
-            if (_apBadge != null) _apBadge.text = $"AP Left: <b>{availAp}</b>";
+            if (_baryoBadge != null) _baryoBadge.text = $"BARYOS: <b>{p1Baryos}</b>";
+
+            int maxCpDisplay = Mathf.Max(10, p1Cp);
+            _cpBar?.SetValue(p1Cp, maxCpDisplay, new Color(0.92f, 0.72f, 0.22f), $"{p1Cp} CP");
+
+            int maxApDisplay = GameSessionConfig.Mode == GameMode.Sandbox ? 12 : 4;
+            _apBar?.SetValue(availAp, maxApDisplay, new Color(0.22f, 0.62f, 0.94f), $"{availAp}/{maxApDisplay}");
+        }
+
+        private static PixelUITheme.PixelStatBar AddHudBar(Transform parent, string name, string label, Color col, float width)
+        {
+            var holder = PixelUITheme.CreatePixelPanel(name + "_Plaque", parent, PixelUITheme.PlaqueDark, PixelUITheme.GoldTrim,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            holder.AddComponent<LayoutElement>().preferredWidth = width;
+            var bar = PixelUITheme.CreatePixelStatBar(name, holder.transform, label, col);
+            var rt = bar.Root.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(6, 3);
+            rt.offsetMax = new Vector2(-6, -3);
+            return bar;
         }
 
         private static TextMeshProUGUI AddFixedBadge(Transform parent, string name, string text, float width, float fontSize, Color color)
@@ -68,15 +83,6 @@ namespace Dangal.UI
             tmp.color = color;
             var le = tmp.transform.parent.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = width;
-            return tmp;
-        }
-
-        private static TextMeshProUGUI AddFlexBadge(Transform parent, string name, string text, float minWidth, float fontSize)
-        {
-            var tmp = PixelUITheme.CreatePixelBadge(name, parent, text, fontSize);
-            var le = tmp.transform.parent.gameObject.AddComponent<LayoutElement>();
-            le.minWidth = minWidth;
-            le.preferredWidth = minWidth + 40;
             return tmp;
         }
     }

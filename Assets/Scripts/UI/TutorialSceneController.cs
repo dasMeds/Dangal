@@ -20,6 +20,26 @@ namespace Dangal.UI
         private ScrollRect _scrollRect;
         private readonly Button[] _tabButtons = new Button[6];
         private int _activeTab;
+        private bool _isOverlay;
+        private Action _onCloseOverlay;
+
+        public static GameObject CreateFieldManualOverlay(Transform canvasRoot, Action onClose)
+        {
+            var host = new GameObject("InGameFieldManualOverlay");
+            host.transform.SetParent(canvasRoot, false);
+            var rt = host.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            host.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.04f, 0.50f);
+
+            var ctrl = host.AddComponent<TutorialSceneController>();
+            ctrl._isOverlay = true;
+            ctrl._onCloseOverlay = onClose;
+            ctrl.BuildManualPanel(host.transform, isOverlay: true);
+            ctrl.SelectTab(0);
+            return host;
+        }
 
         private static readonly string[] TabNames =
         {
@@ -33,6 +53,7 @@ namespace Dangal.UI
 
         private void Start()
         {
+            if (_isOverlay) return;
             DangalDataRegistry.EnsureInitialized();
 
             // Ensure scene has warm directional light so the 3D diorama is clearly visible
@@ -101,9 +122,14 @@ namespace Dangal.UI
             }
 
             // Translucent glass panel so the live 3D rotating island remains clearly visible
+            BuildManualPanel(canvas.transform, isOverlay: false);
+        }
+
+        private void BuildManualPanel(Transform parentTransform, bool isOverlay)
+        {
             var panel = PixelUITheme.CreatePixelPanel(
-                "FieldManualPanel", canvas.transform,
-                new Color(0.06f, 0.08f, 0.11f, 0.54f), PixelUITheme.GoldTrim,
+                "FieldManualPanel", parentTransform,
+                new Color(0.06f, 0.08f, 0.11f, isOverlay ? 0.84f : 0.54f), PixelUITheme.GoldTrim,
                 new Vector2(0.08f, 0.06f), new Vector2(0.92f, 0.94f),
                 Vector2.zero, Vector2.zero);
 
@@ -198,22 +224,29 @@ namespace Dangal.UI
             fHlg.childForceExpandWidth = true;
             fHlg.childForceExpandHeight = true;
 
-            var tutBtn = PixelUITheme.CreatePixelButton("StartTutBtn", footer.transform,
-                "START GUIDED TUTORIAL MATCH", new Color(0.18f, 0.48f, 0.28f), 15f);
-            tutBtn.onClick.AddListener(() =>
+            if (!isOverlay)
             {
-                GameSessionConfig.Mode = GameMode.SinglePlayerAI;
-                GameSessionConfig.Map = MapMode.Skirmish37;
-                GameSessionConfig.Player1Commander = CommanderType.AngSupremo;
-                GameSessionConfig.Player2Commander = CommanderType.AngHeneral;
-                GameSessionConfig.ShowTutorialGuide = true;
-                GameSessionConfig.StoryTutorialMode = true;
-                SceneManager.LoadScene("Battlefield");
-            });
+                var tutBtn = PixelUITheme.CreatePixelButton("StartTutBtn", footer.transform,
+                    "START GUIDED TUTORIAL MATCH", new Color(0.18f, 0.48f, 0.28f), 15f);
+                tutBtn.onClick.AddListener(() =>
+                {
+                    GameSessionConfig.Mode = GameMode.SinglePlayerAI;
+                    GameSessionConfig.Map = MapMode.Skirmish37;
+                    GameSessionConfig.Player1Commander = CommanderType.AngSupremo;
+                    GameSessionConfig.Player2Commander = CommanderType.AngHeneral;
+                    GameSessionConfig.ShowTutorialGuide = true;
+                    GameSessionConfig.StoryTutorialMode = true;
+                    SceneManager.LoadScene("Battlefield");
+                });
+            }
 
             var backBtn = PixelUITheme.CreatePixelButton("BackBtn", footer.transform,
-                "BACK TO MAIN MENU", PixelUITheme.CrimsonBtn, 15f);
-            backBtn.onClick.AddListener(() => SceneManager.LoadScene("MainMenu"));
+                isOverlay ? "CLOSE FIELD MANUAL" : "BACK TO MAIN MENU", PixelUITheme.CrimsonBtn, 15f);
+            backBtn.onClick.AddListener(() =>
+            {
+                if (isOverlay) _onCloseOverlay?.Invoke();
+                else SceneManager.LoadScene("MainMenu");
+            });
         }
 
         private void SelectTab(int index)

@@ -33,7 +33,7 @@ namespace Dangal.UI
         private DeckDiscardView _deckDiscard;
         private RoundTransitionAnimator _roundTransition;
         private DisplaySettingsView _displaySettings;
-        private ChangelogPanelView _changelogView;
+        private GameObject _fieldManualOverlay;
         private GameObject _gameMenuModal;
 
         private GameObject _revealOverlay;
@@ -160,14 +160,14 @@ namespace Dangal.UI
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if (_displaySettings != null && _displaySettings.IsOpen) { _displaySettings.Hide(); return; }
-                if (_changelogView != null && _changelogView.IsOpen) { _changelogView.Hide(); return; }
+                if (_fieldManualOverlay != null && _fieldManualOverlay.activeSelf) { _fieldManualOverlay.SetActive(false); return; }
                 ToggleGameMenu();
                 return;
             }
 
             if ((_gameMenuModal != null && _gameMenuModal.activeSelf) ||
                 (_displaySettings != null && _displaySettings.IsOpen) ||
-                (_changelogView != null && _changelogView.IsOpen))
+                (_fieldManualOverlay != null && _fieldManualOverlay.activeSelf))
                 return;
 
             if (_roundTransition != null && _roundTransition.IsTransitioning) return;
@@ -268,15 +268,19 @@ namespace Dangal.UI
             {
                 if (_reachableMoves.TryGetValue(tile.Coord, out var moveOpt))
                 {
-                    Match.QueuePlannedAction(activeFaction, new PlannedAction
+                    var queuedUnit = _selectedUnit;
+                    bool ok = Match.QueuePlannedAction(activeFaction, new PlannedAction
                     {
                         Type = ActionType.Move,
-                        UnitInstanceId = _selectedUnit.InstanceId,
+                        UnitInstanceId = queuedUnit.InstanceId,
                         TargetCoord = tile.Coord,
                         ApCost = moveOpt.ApCost,
-                        Description = $"{_selectedUnit.Definition.DisplayName} -> {tile.Coord} ({moveOpt.ApCost} AP)"
+                        Description = $"{queuedUnit.Definition.DisplayName} -> {tile.Coord} ({moveOpt.ApCost} AP)"
                     });
-                    ClearSelection();
+                    if (ok)
+                        SelectUnit(queuedUnit, Match.Grid.GetTile(queuedUnit.Coord));
+                    else
+                        ClearSelection();
                     return;
                 }
 
@@ -325,13 +329,32 @@ namespace Dangal.UI
                     var cmd = unit.Owner == Faction.Player1 ? Match.P1Commander : Match.P2Commander;
                     int bonusMove = (unit.NightRaidBuffActive && unit.Definition.IsMelee) ? 1 : 0;
 
-                    _reachableMoves = HexPathfinding.GetReachableHexes(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType, cmd, availAp, bonusMove);
-                    foreach (var m in _reachableMoves.Keys)
-                        Match.Grid.GetTile(m)?.SetHighlight(TileHighlightState.MoveRange);
+                    var plan = unit.Owner == Faction.Player1 ? Match.P1Plan : Match.P2Plan;
+                    bool hasQueuedMove = false;
+                    HexCoord plannedOrigin = unit.Coord;
+                    foreach (var act in plan.Actions)
+                    {
+                        if (act.UnitInstanceId == unit.InstanceId && act.Type == ActionType.Move)
+                        {
+                            hasQueuedMove = true;
+                            plannedOrigin = act.TargetCoord;
+                        }
+                    }
+
+                    if (!hasQueuedMove)
+                    {
+                        _reachableMoves = HexPathfinding.GetReachableHexes(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType, cmd, availAp, bonusMove);
+                        foreach (var m in _reachableMoves.Keys)
+                            Match.Grid.GetTile(m)?.SetHighlight(TileHighlightState.MoveRange);
+                    }
 
                     if (availAp >= 1)
                     {
-                        foreach (var t in CombatResolver.GetValidTargets(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType))
+                        HexCoord savedCoord = unit.Coord;
+                        unit.Coord = plannedOrigin;
+                        var targets = CombatResolver.GetValidTargets(unit, Match.Grid, Match.Units, Match.Weather.CurrentWeatherType);
+                        unit.Coord = savedCoord;
+                        foreach (var t in targets)
                         {
                             _validAttackTargets.Add(t.Coord);
                             Match.Grid.GetTile(t.Coord)?.SetHighlight(TileHighlightState.AttackRange);
@@ -658,7 +681,7 @@ namespace Dangal.UI
 
             _topHud = gameObject.AddComponent<TopHudView>();
             _topHud.Build(_canvas.transform,
-                onToggleGuide: () => { _tutorialGuideVisible = !_tutorialGuideVisible; RefreshTutorialGuide(); },
+                onToggleGuide: ToggleFieldManual,
                 onMenu: ToggleGameMenu);
 
             _weatherPanel = gameObject.AddComponent<WeatherPanelView>();
@@ -771,9 +794,24 @@ namespace Dangal.UI
             DisplaySettingsManager.LoadAndApply();
             _displaySettings = gameObject.AddComponent<DisplaySettingsView>();
             _displaySettings.Build(_canvas.transform);
-            _changelogView = gameObject.AddComponent<ChangelogPanelView>();
-            _changelogView.Build(_canvas.transform);
             BuildGameMenuModal();
+        }
+
+        private void ToggleFieldManual()
+        {
+            if (_fieldManualOverlay == null)
+            {
+                _fieldManualOverlay = TutorialSceneController.CreateFieldManualOverlay(_canvas.transform, () =>
+                {
+                    if (_fieldManualOverlay != null) _fieldManualOverlay.SetActive(false);
+                });
+            }
+            else
+            {
+                _fieldManualOverlay.SetActive(!_fieldManualOverlay.activeSelf);
+            }
+            if (_fieldManualOverlay != null && _fieldManualOverlay.activeSelf)
+                _fieldManualOverlay.transform.SetAsLastSibling();
         }
 
         private void ToggleGameMenu()
@@ -809,14 +847,17 @@ namespace Dangal.UI
                 "<b>GAME MENU</b>", 15f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineLeft);
             hTxt.rectTransform.offsetMin = new Vector2(12f, 2f);
 
-            var verBtn = PixelUITheme.CreatePixelButton("VerBadge", header.transform, $"v{Application.version}", PixelUITheme.CobaltBtn, 11.5f);
-            var vRt = verBtn.GetComponent<RectTransform>();
-            vRt.anchorMin = new Vector2(1f, 0.5f);
-            vRt.anchorMax = new Vector2(1f, 0.5f);
-            vRt.pivot = new Vector2(1f, 0.5f);
-            vRt.sizeDelta = new Vector2(68f, 26f);
-            vRt.anchoredPosition = new Vector2(-8f, 0f);
-            verBtn.onClick.AddListener(() => { _gameMenuModal.SetActive(false); _changelogView?.Show(); });
+            // Simple borderless 'X' close button (no box, no version badge)
+            var closeX = PixelUITheme.CreatePixelText("CloseX", header.transform, "<b>X</b>", 18f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            var xRt = closeX.rectTransform;
+            xRt.anchorMin = new Vector2(1f, 0.5f);
+            xRt.anchorMax = new Vector2(1f, 0.5f);
+            xRt.pivot = new Vector2(1f, 0.5f);
+            xRt.sizeDelta = new Vector2(32f, 28f);
+            xRt.anchoredPosition = new Vector2(-8f, 0f);
+            var xBtn = closeX.gameObject.AddComponent<Button>();
+            xBtn.transition = Selectable.Transition.ColorTint;
+            xBtn.onClick.AddListener(() => _gameMenuModal.SetActive(false));
 
             var list = new GameObject("MenuList");
             list.transform.SetParent(panel.transform, false);
@@ -831,13 +872,11 @@ namespace Dangal.UI
             vlg.childControlHeight = true;
 
             AddGameMenuBtn(list.transform, "RESUME MATCH", PixelUITheme.CobaltBtn, () => _gameMenuModal.SetActive(false));
-            AddGameMenuBtn(list.transform, "DISPLAY & GAME SETTINGS", PixelUITheme.PlaqueDark, () => { _gameMenuModal.SetActive(false); _displaySettings?.Show(); });
-            AddGameMenuBtn(list.transform, $"CHANGELOG (v{Application.version})", PixelUITheme.PlaqueDark, () => { _gameMenuModal.SetActive(false); _changelogView?.Show(); });
-            AddGameMenuBtn(list.transform, "HOW TO PLAY / GUIDE", PixelUITheme.PlaqueDark, () =>
+            AddGameMenuBtn(list.transform, "SETTINGS", PixelUITheme.PlaqueDark, () => { _gameMenuModal.SetActive(false); _displaySettings?.Show(); });
+            AddGameMenuBtn(list.transform, "FIELD MANUAL", PixelUITheme.PlaqueDark, () =>
             {
                 _gameMenuModal.SetActive(false);
-                _tutorialGuideVisible = true;
-                RefreshTutorialGuide();
+                ToggleFieldManual();
             });
             AddGameMenuBtn(list.transform, "RESTART MATCH", PixelUITheme.PlaqueDark, () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
             AddGameMenuBtn(list.transform, "EXIT TO TITLE", PixelUITheme.CrimsonBtn, () => SceneManager.LoadScene("MainMenu"));

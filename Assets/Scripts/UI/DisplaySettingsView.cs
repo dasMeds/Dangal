@@ -71,18 +71,18 @@ namespace Dangal.UI
             bgRt.anchorMax = Vector2.one;
             bgRt.offsetMin = Vector2.zero;
             bgRt.offsetMax = Vector2.zero;
-            _rootModal.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.04f, 0.78f);
+            _rootModal.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.04f, 0.35f);
 
             var panel = PixelUITheme.CreatePixelPanel(
                 "DisplaySettingsPanel", _rootModal.transform,
-                new Color(0.11f, 0.13f, 0.16f, 0.96f), PixelUITheme.GoldTrim,
+                new Color(0.06f, 0.08f, 0.11f, 0.58f), PixelUITheme.GoldTrim,
                 new Vector2(0.16f, 0.11f), new Vector2(0.84f, 0.89f),
                 Vector2.zero, Vector2.zero);
 
             // Header
             var header = PixelUITheme.CreatePixelPanel(
                 "Header", panel.transform,
-                new Color(0.16f, 0.19f, 0.23f, 1f), PixelUITheme.GoldTrim,
+                new Color(0.12f, 0.15f, 0.20f, 0.88f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(12f, -50f), new Vector2(-12f, -10f));
             var hTxt = PixelUITheme.CreatePixelText("Title", header.transform,
@@ -125,7 +125,7 @@ namespace Dangal.UI
             // Body Frame
             var body = PixelUITheme.CreatePixelPanel(
                 "Body", panel.transform,
-                new Color(0.08f, 0.10f, 0.12f, 0.94f), PixelUITheme.GoldTrim,
+                new Color(0.08f, 0.10f, 0.14f, 0.62f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 0f), new Vector2(1f, 1f),
                 new Vector2(14f, 62f), new Vector2(-14f, -98f));
 
@@ -473,7 +473,7 @@ namespace Dangal.UI
             var le = row.AddComponent<LayoutElement>();
             le.preferredHeight = 36f;
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            hlg.spacing = 6f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
@@ -481,10 +481,20 @@ namespace Dangal.UI
             var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
             lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            var btn = PixelUITheme.CreatePixelButton("CycleBtn", row.transform, "", PixelUITheme.CobaltBtn, 13f);
-            btn.gameObject.AddComponent<LayoutElement>().preferredWidth = 280f;
-            btn.onClick.AddListener(() => onCycle?.Invoke());
-            return btn.GetComponentInChildren<TextMeshProUGUI>();
+            var prevBtn = PixelUITheme.CreatePixelButton("PrevBtn", row.transform, "<", PixelUITheme.PlaqueDark, 14f);
+            prevBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            prevBtn.onClick.AddListener(() => onCycle?.Invoke());
+
+            var valBox = PixelUITheme.CreatePixelPanel("ValBox", row.transform, new Color(0.14f, 0.17f, 0.22f, 0.92f), PixelUITheme.GoldTrim,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            valBox.AddComponent<LayoutElement>().preferredWidth = 204f;
+            var valTxt = PixelUITheme.CreatePixelText("Val", valBox.transform, "", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+
+            var nextBtn = PixelUITheme.CreatePixelButton("NextBtn", row.transform, ">", PixelUITheme.PlaqueDark, 14f);
+            nextBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            nextBtn.onClick.AddListener(() => onCycle?.Invoke());
+
+            return valTxt;
         }
 
         private static (Slider slider, TextMeshProUGUI valTxt) AddSliderRow(Transform parent, string label, float min, float max, float initial, Action<float> onChanged)

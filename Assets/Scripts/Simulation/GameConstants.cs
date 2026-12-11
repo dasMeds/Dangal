@@ -30,7 +30,7 @@ namespace Dangal.Simulation
             return System.Math.Min(MaxArmySize, BaseTroopCap + bonus);
         }
         public const int KampamentoMaxHp = 10;
-        public const int StartingCp = 4;
+        public const int StartingCp = 8;
         public const int BaryoIncomePerRound = 1;
         public const int DefaultHandSize = 6;
         public const int IlustradoHandSize = 8;
