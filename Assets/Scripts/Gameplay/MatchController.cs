@@ -151,6 +151,8 @@ namespace Dangal.Gameplay
             Weather.Initialize(DangalDataRegistry.WeatherCards, sun, Grid);
             if (Vfx == null) Vfx = gameObject.AddComponent<CombatVFXController>();
             if (CardVfx == null) CardVfx = gameObject.AddComponent<CardPlayVfx>();
+            if (WildlifeBirdController.Instance == null)
+                gameObject.AddComponent<WildlifeBirdController>();
             if (MoveArrows == null) MoveArrows = gameObject.AddComponent<MoveArrowVisualizer>();
             MoveArrows.ClearAllArrows();
             if (CardStage3D == null)
@@ -591,15 +593,7 @@ namespace Dangal.Gameplay
         public void ConfirmLockIn(Faction faction)
         {
             var plan = faction == Faction.Player1 ? P1Plan : P2Plan;
-            if (plan.SelectedCard == null)
-            {
-                // Auto-pick first card in hand if player forgot, or allow no-card if hand empty
-                var hand = Cards.GetHand(faction);
-                if (hand.Count > 0)
-                {
-                    plan.SelectedCard = new LockedCardSelection { IsSignatureCard = false, DiskarteCard = hand[0] };
-                }
-            }
+            // Respect player's choice: do NOT auto-play a Diskarte card if none was selected
             plan.IsLockedIn = true;
 
             if (faction == Faction.Player1)

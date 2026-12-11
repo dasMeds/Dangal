@@ -179,15 +179,15 @@ namespace Dangal.Grid
             for (int i = 0; i < townCenters.Length; i++)
             {
                 Vector3 c = townCenters[i];
-                // Dirt plaza
-                CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.8f, 0.03f, 2.2f), new Color(0.56f, 0.44f, 0.30f));
-                // Central Bahay na Bato (colonial town house)
-                BuildMiniHouse(c + new Vector3(0f, 0f, 0.25f), 1.15f, isStoneBase: true, woodTex, stoneTex, clothTex);
-                // Surrounding Bahay Kubo huts
-                BuildMiniHouse(c + new Vector3(-0.95f, 0f, -0.45f), 0.78f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                BuildMiniHouse(c + new Vector3( 0.92f, 0f, -0.40f), 0.75f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                // Low stone perimeter wall
-                CreateBox($"BgTownWall_{i}", c + new Vector3(0f, 0.10f, 1.05f), new Vector3(2.6f, 0.20f, 0.12f), new Color(0.52f, 0.48f, 0.42f), stoneTex);
+                // Compact earthen plaza
+                CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.2f, 0.025f, 1.8f), new Color(0.54f, 0.43f, 0.30f));
+                // Central 1890s Bahay na Bato (adobe ground, timber overhang, red tile gable roof)
+                BuildMiniHouse(c + new Vector3(0f, 0f, 0.18f), 0.78f, isStoneBase: true, woodTex, stoneTex, clothTex);
+                // Surrounding Bahay Kubo stilt huts (compact miniature scale)
+                BuildMiniHouse(c + new Vector3(-0.74f, 0f, -0.34f), 0.56f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                BuildMiniHouse(c + new Vector3( 0.72f, 0f, -0.30f), 0.54f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                // Low adobe stone wall
+                CreateBox($"BgTownWall_{i}", c + new Vector3(0f, 0.08f, 0.85f), new Vector3(2.0f, 0.15f, 0.09f), new Color(0.52f, 0.48f, 0.42f), stoneTex);
             }
 
             // Coastal Ports / Wooden Piers & Docked Boats jutting into the ocean (+Z and -Z shorelines)
@@ -206,120 +206,123 @@ namespace Dangal.Grid
         {
             (Vector3 pos, Vector3 axis, float range, float spd, bool hasSail)[] boatSpecs =
             {
-                (new Vector3( 0.0f, -0.76f,  beachHalfZ + 3.2f), Vector3.right,   8.5f, 0.22f, true),
-                (new Vector3(-6.5f, -0.76f,  beachHalfZ + 5.0f), Vector3.right,   6.0f, 0.17f, false),
-                (new Vector3( 5.5f, -0.76f, -beachHalfZ - 3.4f), Vector3.right,   7.5f, 0.20f, true),
-                (new Vector3(-5.0f, -0.76f, -beachHalfZ - 5.2f), Vector3.right,   6.5f, 0.16f, false),
-                (new Vector3( beachHalfX + 3.4f, -0.76f,  2.5f), Vector3.forward, 6.5f, 0.19f, true),
-                (new Vector3(-beachHalfX - 3.4f, -0.76f, -2.5f), Vector3.forward, 6.5f, 0.18f, true),
-                (new Vector3( beachHalfX + 5.2f, -0.76f, -5.0f), Vector3.forward, 5.5f, 0.15f, false)
+                (new Vector3( 0.0f, -0.76f,  beachHalfZ + 3.2f), Vector3.right,   8.5f, 0.20f, true),
+                (new Vector3(-6.5f, -0.76f,  beachHalfZ + 5.0f), Vector3.right,   6.0f, 0.16f, false),
+                (new Vector3( 5.5f, -0.76f, -beachHalfZ - 3.4f), Vector3.right,   7.5f, 0.18f, true),
+                (new Vector3(-5.0f, -0.76f, -beachHalfZ - 5.2f), Vector3.right,   6.5f, 0.15f, false),
+                (new Vector3( beachHalfX + 3.4f, -0.76f,  2.5f), Vector3.forward, 6.5f, 0.17f, true),
+                (new Vector3(-beachHalfX - 3.4f, -0.76f, -2.5f), Vector3.forward, 6.5f, 0.16f, true),
+                (new Vector3( beachHalfX + 5.2f, -0.76f, -5.0f), Vector3.forward, 5.5f, 0.14f, false)
             };
-
-            Color hullCol = new Color(0.46f, 0.28f, 0.14f);
-            Color sailCol = new Color(0.95f, 0.91f, 0.82f);
-            Color outriggerCol = new Color(0.58f, 0.44f, 0.24f);
 
             for (int i = 0; i < boatSpecs.Length; i++)
             {
                 var (pos, axis, range, spd, hasSail) = boatSpecs[i];
-                var boat = new GameObject($"CoastalBoat_{i}");
-                boat.transform.SetParent(_envRoot.transform, false);
-                boat.transform.position = pos;
-                boat.transform.rotation = Quaternion.LookRotation(axis, Vector3.up);
-
-                // Hull
-                var hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                DestroyImmediate(hull.GetComponent<Collider>());
-                hull.transform.SetParent(boat.transform, false);
-                hull.transform.localScale = hasSail ? new Vector3(0.44f, 0.18f, 1.15f) : new Vector3(0.26f, 0.12f, 0.90f);
-                hull.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(hullCol, woodTex, 0.15f);
-
-                if (hasSail)
-                {
-                    var mast = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    DestroyImmediate(mast.GetComponent<Collider>());
-                    mast.transform.SetParent(boat.transform, false);
-                    mast.transform.localPosition = new Vector3(0f, 0.46f, 0f);
-                    mast.transform.localScale = new Vector3(0.05f, 0.88f, 0.05f);
-                    mast.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(hullCol, woodTex, 0.15f);
-
-                    var sail = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    DestroyImmediate(sail.GetComponent<Collider>());
-                    sail.transform.SetParent(boat.transform, false);
-                    sail.transform.localPosition = new Vector3(0f, 0.52f, 0.08f);
-                    sail.transform.localScale = new Vector3(0.62f, 0.54f, 0.04f);
-                    sail.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(sailCol, clothTex, 0.08f);
-                }
-                else
-                {
-                    // Traditional Philippine Bangka bamboo outriggers (katig)
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        var katig = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        DestroyImmediate(katig.GetComponent<Collider>());
-                        katig.transform.SetParent(boat.transform, false);
-                        katig.transform.localPosition = new Vector3(side * 0.34f, -0.02f, 0f);
-                        katig.transform.localScale = new Vector3(0.04f, 0.04f, 0.85f);
-                        katig.GetComponent<MeshRenderer>().sharedMaterial = DangalMaterials.CreateLitTextured(outriggerCol, woodTex, 0.15f);
-                    }
-                }
-
-                _driftingBoats.Add((boat.transform, pos, axis, range, spd, i * 1.37f));
+                BuildHistoricalParaw(_envRoot.transform, pos, Quaternion.LookRotation(axis, Vector3.up), scale: hasSail ? 0.72f : 0.58f, hasSail: hasSail, woodTex, clothTex);
+                var boatTr = _envRoot.transform.GetChild(_envRoot.transform.childCount - 1);
+                _driftingBoats.Add((boatTr, pos, axis, range, spd, i * 1.37f));
             }
+        }
+
+        private void BuildHistoricalParaw(Transform parent, Vector3 pos, Quaternion rot, float scale, bool hasSail, Texture2D woodTex, Texture2D clothTex)
+        {
+            var boat = new GameObject("HistoricalParaw");
+            boat.transform.SetParent(parent, false);
+            boat.transform.position = pos;
+            boat.transform.rotation = rot;
+
+            Color hullCol = new Color(0.44f, 0.27f, 0.14f);
+            Color bambooCol = new Color(0.62f, 0.49f, 0.26f);
+            Color sailCol = new Color(0.95f, 0.90f, 0.78f);
+
+            // Sleek narrow dugout hull + tapered prow/stern
+            SpawnLocalPart(boat.transform, "HullMid", Vector3.zero, Quaternion.identity, new Vector3(0.24f, 0.11f, 0.72f) * scale, hullCol, woodTex);
+            SpawnLocalPart(boat.transform, "HullBow", new Vector3(0f, 0.02f, 0.44f) * scale, Quaternion.Euler(-14f, 0f, 0f), new Vector3(0.14f, 0.09f, 0.26f) * scale, hullCol, woodTex);
+            SpawnLocalPart(boat.transform, "HullStern", new Vector3(0f, 0.02f, -0.44f) * scale, Quaternion.Euler(14f, 0f, 0f), new Vector3(0.14f, 0.09f, 0.26f) * scale, hullCol, woodTex);
+
+            // Traditional Philippine bamboo outriggers (katig) + cross-poles
+            for (int side = -1; side <= 1; side += 2)
+                SpawnLocalPart(boat.transform, "Katig", new Vector3(side * 0.34f, -0.02f, 0f) * scale, Quaternion.identity, new Vector3(0.035f, 0.035f, 0.78f) * scale, bambooCol, woodTex);
+            SpawnLocalPart(boat.transform, "CrossPoleF", new Vector3(0f, 0.03f,  0.18f) * scale, Quaternion.identity, new Vector3(0.68f, 0.025f, 0.03f) * scale, bambooCol, woodTex);
+            SpawnLocalPart(boat.transform, "CrossPoleB", new Vector3(0f, 0.03f, -0.18f) * scale, Quaternion.identity, new Vector3(0.68f, 0.025f, 0.03f) * scale, bambooCol, woodTex);
+
+            if (hasSail)
+            {
+                // Angled crab-claw / lateen mast & sail
+                SpawnLocalPart(boat.transform, "Mast", new Vector3(0f, 0.38f, 0.04f) * scale, Quaternion.Euler(-8f, 0f, 0f), new Vector3(0.035f, 0.76f, 0.035f) * scale, hullCol, woodTex);
+                SpawnLocalPart(boat.transform, "Boom", new Vector3(0f, 0.48f, 0.06f) * scale, Quaternion.Euler(34f, 0f, 0f), new Vector3(0.03f, 0.03f, 0.74f) * scale, bambooCol, woodTex);
+                SpawnLocalPart(boat.transform, "LateenSail", new Vector3(0.03f, 0.42f, 0.04f) * scale, Quaternion.Euler(14f, 6f, 0f), new Vector3(0.025f, 0.48f, 0.56f) * scale, sailCol, clothTex);
+            }
+        }
+
+        private static void SpawnLocalPart(Transform parent, string name, Vector3 localPos, Quaternion localRot, Vector3 localScale, Color col, Texture2D tex)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = localScale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = tex != null
+                ? DangalMaterials.CreateLitTextured(col, tex, 0.14f)
+                : DangalMaterials.CreateLitInstance(col);
         }
 
         private void BuildMiniHouse(Vector3 pos, float scale, bool isStoneBase, Texture2D woodTex, Texture2D stoneTex, Texture2D clothTex)
         {
-            Color baseCol = isStoneBase ? new Color(0.74f, 0.69f, 0.58f) : new Color(0.56f, 0.40f, 0.24f);
-            Color roofCol = isStoneBase ? new Color(0.58f, 0.22f, 0.16f) : new Color(0.52f, 0.36f, 0.18f);
+            Color baseCol = isStoneBase ? new Color(0.74f, 0.69f, 0.58f) : new Color(0.56f, 0.41f, 0.25f);
+            Color roofCol = isStoneBase ? new Color(0.58f, 0.22f, 0.15f) : new Color(0.48f, 0.34f, 0.18f);
+            Color timber = new Color(0.38f, 0.25f, 0.14f);
 
-            CreateBox("HouseBase", pos + new Vector3(0f, 0.18f * scale, 0f), new Vector3(0.68f, 0.36f, 0.54f) * scale, baseCol, isStoneBase ? stoneTex : woodTex);
+            float yOff = isStoneBase ? 0f : 0.14f * scale;
+            if (!isStoneBase)
+            {
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sz = -1; sz <= 1; sz += 2)
+                        CreateBox("KuboStilt", pos + new Vector3(sx * 0.24f * scale, 0.08f * scale, sz * 0.18f * scale),
+                            new Vector3(0.05f, 0.18f, 0.05f) * scale, timber, woodTex);
+            }
+
+            CreateBox("HouseBase", pos + new Vector3(0f, yOff + 0.16f * scale, 0f), new Vector3(0.64f, 0.32f, 0.50f) * scale, baseCol, isStoneBase ? stoneTex : woodTex);
             if (isStoneBase)
-                CreateBox("HouseUpper", pos + new Vector3(0f, 0.44f * scale, 0f), new Vector3(0.76f, 0.22f, 0.60f) * scale, new Color(0.42f, 0.28f, 0.16f), woodTex);
+            {
+                CreateBox("HouseUpper", pos + new Vector3(0f, 0.42f * scale, 0f), new Vector3(0.74f, 0.22f, 0.58f) * scale, timber, woodTex);
+                CreateBox("CapizWin", pos + new Vector3(0f, 0.43f * scale, -0.295f * scale), new Vector3(0.46f, 0.09f, 0.02f) * scale, new Color(0.95f, 0.86f, 0.56f));
+            }
 
-            float roofY = (isStoneBase ? 0.62f : 0.42f) * scale;
-            var rL = CreateBox("RoofL", pos + new Vector3(0f, roofY, -0.14f * scale), new Vector3(0.84f, 0.06f, 0.42f) * scale, roofCol, clothTex);
-            rL.transform.localRotation = Quaternion.Euler(26f, 0f, 0f);
-            var rR = CreateBox("RoofR", pos + new Vector3(0f, roofY,  0.14f * scale), new Vector3(0.84f, 0.06f, 0.42f) * scale, roofCol, clothTex);
-            rR.transform.localRotation = Quaternion.Euler(-26f, 0f, 0f);
+            // Properly pitched outward-sloping gable roof (never inverted!)
+            float roofY = yOff + (isStoneBase ? 0.59f : 0.38f) * scale;
+            var rL = CreateBox("RoofL", pos + new Vector3(0f, roofY, -0.15f * scale), new Vector3(0.84f, 0.05f, 0.42f) * scale, roofCol, clothTex);
+            rL.transform.localRotation = Quaternion.Euler(-28f, 0f, 0f);
+            var rR = CreateBox("RoofR", pos + new Vector3(0f, roofY,  0.15f * scale), new Vector3(0.84f, 0.05f, 0.42f) * scale, roofCol, clothTex);
+            rR.transform.localRotation = Quaternion.Euler(28f, 0f, 0f);
+            CreateBox("RoofRidge", pos + new Vector3(0f, roofY + 0.10f * scale, 0f), new Vector3(0.86f, 0.05f, 0.06f) * scale, timber, woodTex);
         }
 
         private void BuildCoastalPort(Vector3 shorePos, float dirZ, Texture2D woodTex, Texture2D clothTex)
         {
-            Color timber = new Color(0.42f, 0.28f, 0.16f);
-            // Main wooden pier plank deck extending into the sea
-            CreateBox("PortPierDeck", shorePos + new Vector3(0f, 0.04f, dirZ * 1.45f), new Vector3(0.95f, 0.08f, 3.1f), timber, woodTex);
-            // Pier support pilings
+            Color timber = new Color(0.40f, 0.26f, 0.15f);
+            CreateBox("PortPierDeck", shorePos + new Vector3(0f, 0.03f, dirZ * 1.15f), new Vector3(0.68f, 0.06f, 2.35f), timber, woodTex);
             for (int p = 0; p < 4; p++)
             {
-                float pz = dirZ * (0.4f + p * 0.85f);
-                CreateBox($"PierPostL_{p}", shorePos + new Vector3(-0.42f, -0.10f, pz), new Vector3(0.10f, 0.42f, 0.10f), timber, woodTex);
-                CreateBox($"PierPostR_{p}", shorePos + new Vector3( 0.42f, -0.10f, pz), new Vector3(0.10f, 0.42f, 0.10f), timber, woodTex);
+                float pz = dirZ * (0.28f + p * 0.65f);
+                CreateBox($"PierPostL_{p}", shorePos + new Vector3(-0.30f, -0.06f, pz), new Vector3(0.07f, 0.36f, 0.07f), timber, woodTex);
+                CreateBox($"PierPostR_{p}", shorePos + new Vector3( 0.30f, -0.06f, pz), new Vector3(0.07f, 0.36f, 0.07f), timber, woodTex);
             }
-            // Supply crates & harbor warehouse on the beach end
-            CreateBox("PortWarehouse", shorePos + new Vector3(-1.05f, 0.22f, -dirZ * 0.45f), new Vector3(0.95f, 0.44f, 0.72f), new Color(0.54f, 0.40f, 0.24f), woodTex);
-            CreateBox("PortCrate", shorePos + new Vector3(0.22f, 0.14f, dirZ * 0.55f), new Vector3(0.24f, 0.20f, 0.24f), new Color(0.62f, 0.46f, 0.26f), woodTex);
-
-            // Docked Sailing Boat beside the pier
-            Vector3 boatPos = shorePos + new Vector3(1.15f, -0.10f, dirZ * 2.15f);
-            CreateBox("BoatHull", boatPos, new Vector3(0.58f, 0.22f, 1.45f), new Color(0.46f, 0.28f, 0.14f), woodTex);
-            CreateBox("BoatMast", boatPos + new Vector3(0f, 0.56f, 0f), new Vector3(0.06f, 1.05f, 0.06f), timber, woodTex);
-            CreateBox("BoatSail", boatPos + new Vector3(0f, 0.62f, 0.10f), new Vector3(0.74f, 0.66f, 0.04f), new Color(0.94f, 0.90f, 0.80f), clothTex);
+            BuildMiniHouse(shorePos + new Vector3(-0.82f, 0.04f, -dirZ * 0.32f), 0.62f, isStoneBase: true, woodTex, DangalTextures.GetStoneTexture(), clothTex);
+            CreateBox("PortCrate", shorePos + new Vector3(0.16f, 0.11f, dirZ * 0.45f), new Vector3(0.16f, 0.14f, 0.16f), new Color(0.60f, 0.44f, 0.24f), woodTex);
+            BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(0.88f, -0.10f, dirZ * 1.65f), Quaternion.Euler(0f, dirZ > 0 ? 0f : 180f, 0f), scale: 0.78f, hasSail: true, woodTex, clothTex);
         }
 
         private void BuildSealineVillage(Vector3 shorePos, Texture2D woodTex, Texture2D clothTex)
         {
-            Color stilt = new Color(0.36f, 0.24f, 0.14f);
             for (int h = -1; h <= 1; h++)
             {
-                Vector3 hp = shorePos + new Vector3(h * 1.15f, 0f, (h % 2 == 0 ? 0.25f : -0.15f));
-                // Wooden stilts lifting hut over the beach/shallows
-                CreateBox($"StiltL_{h}", hp + new Vector3(-0.24f, 0.10f, 0f), new Vector3(0.06f, 0.24f, 0.06f), stilt, woodTex);
-                CreateBox($"StiltR_{h}", hp + new Vector3( 0.24f, 0.10f, 0f), new Vector3(0.06f, 0.24f, 0.06f), stilt, woodTex);
-                BuildMiniHouse(hp + new Vector3(0f, 0.16f, 0f), 0.72f, isStoneBase: false, woodTex, null, clothTex);
+                Vector3 hp = shorePos + new Vector3(h * 0.88f, 0.02f, (h % 2 == 0 ? 0.18f : -0.12f));
+                BuildMiniHouse(hp, 0.52f, isStoneBase: false, woodTex, null, clothTex);
             }
-            // Small coastal bangka fishing boat pulled up on the sand
-            CreateBox("BangkaBoat", shorePos + new Vector3(1.95f, -0.02f, 0.45f), new Vector3(0.28f, 0.12f, 0.88f), new Color(0.50f, 0.34f, 0.18f), woodTex);
+            BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(1.50f, -0.02f, 0.35f), Quaternion.Euler(0f, 25f, 0f), scale: 0.58f, hasSail: false, woodTex, clothTex);
         }
 
         private GameObject CreateBox(string objName, Vector3 pos, Vector3 scale, Color color, Texture2D tex = null, float smoothness = 0.20f, Vector2? tiling = null)

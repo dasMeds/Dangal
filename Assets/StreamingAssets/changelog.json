@@ -1,126 +1,168 @@
 {
   "versions": [
     {
-      "version": "Release 1.2.2",
-      "date": "2026-12-10",
-      "title": "Minor Patch — Sandbox, Visual Manual & 3D Polish",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "Features & Modes",
-          "items": [
-            "Added Sandbox Mode (99 CP, 12 AP/round, 10-card starting hand, full dual-side manual control).",
-            "Rebuilt Settings into a 4-tab menu (Display, Graphics, Audio, Gameplay) with volume sliders and no clipping.",
-            "Integrated Guided Tutorial into the Field Manual with illustrated reference cards for all Troops, Diskarte cards, Commanders, Weather, and Terrain."
-          ]
-        },
-        {
-          "name": "Visuals & UI",
-          "items": [
-            "Upgraded Kampamento (Kuta/Cuartel fort), Heneral (mounted 3D commander miniature), and wind-animated Baryo/HQ flags.",
-            "Added flowing directional river shader for Ilog with earthen riverbanks and minimal reeds/stones, plus movement ripple/dust VFX.",
-            "Enlarged Troop/Terrain Inspector previews, color-coded the Turn Log, and made the Credits modal translucent."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "Release 1.2.1",
-      "date": "2026-12-10",
-      "title": "Minor Patch — Beach, Water & 6-Baryo Polish",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "Visuals & Environment",
-          "items": [
-            "Elevated battlefield island plateau above a lower sandy beach with fine sand ripples & undulating shoreline sea foam.",
-            "Tuned Simple Water Shader for calm, consistent hexagonal rivers and balanced coastal waves.",
-            "Removed background torches and scaled valley foliage to miniature tabletop proportions."
-          ]
-        },
-        {
-          "name": "Balance & UI",
-          "items": [
-            "Reduced map Baryos to 6 per side (12 total, 8 for Dominance victory).",
-            "Added sleek translucent Main Menu release feed with + (major) and - (minor) patch entries."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "Release 1.2.0",
-      "date": "2026-12-10",
-      "title": "Philippine Terrain & Display Overhaul",
+      "version": "v0.9.0-wip",
+      "date": "2026-12-11",
+      "title": "Historical Coastline, Farland Clouds & Combat Fixes",
       "isMajor": true,
       "categories": [
         {
-          "name": "Features",
+          "name": "Environment & Wildlife",
           "items": [
-            "PC Display Settings (Fullscreen/Borderless/Windowed, 16:9/16:10/21:9 resolutions, Monitor selector, V-Sync, FPS Cap, MSAA, UI Scale, Exposure, Screen Shake) with 15-second Keep Changes revert timer.",
-            "Unified in-match Game Menu (ESC / ≡ MENU) with Resume, Settings, Changelog, Guide, Restart, and Exit.",
-            "Uncapped match rounds running dynamically until Victory."
+            "Rebuilt background towns (Bahay na Bato + stilt Bahay Kubo with properly pitched gable roofs), coastal ports, sealine villages, and historical Philippine Paraw sailboats with bamboo katig outriggers.",
+            "Wired Farland Skies Low Poly cloud textures as soft non-blocking drifting clouds for Maaliwalas.",
+            "Scaled up Zacxophone URP bird flocks so forest-flush scatter and ambient flocks are clearly visible."
           ]
         },
         {
-          "name": "Environment & Weather",
+          "name": "Gameplay & Bug Fixes",
           "items": [
-            "Pitched Filipino Bahay Kubo huts on stilts, colonial Bahay na Bato / Municipios, perimeter stone walls & bamboo fences.",
-            "Stylized highland Burol rocks, dense tropical forests, full-board weather VFX, and wind-driven foliage physics.",
-            "64x64 painterly terrain thumbnails in Terrain Info."
+            "Fixed auto-play bug: locking in without selecting a Diskarte card no longer auto-plays a card from hand.",
+            "Fixed attack/move range highlights sinking beneath Ilog river water surfaces.",
+            "Fixed floating damage popups getting stuck when a unit is eliminated."
           ]
         }
       ]
     },
     {
-      "version": "Release 1.1.2",
+      "version": "v0.8.0-wip",
+      "date": "2026-12-11",
+      "title": "Randomized Volley VFX, Simplified Lantaka & Attack Range",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "Combat & VFX",
+          "items": [
+            "Upgraded rifle and cannon attacks to randomized multi-shot volleys and staggered artillery salvos.",
+            "Simplified Lantaka artillery: fires directly at Range 2-3 (3 DMG + 1 splash) without Setup or hidden powder limits.",
+            "Added full Attack Range highlight overlay (coral-orange) alongside Movement Range (blue) on unit selection.",
+            "Audited all 24 Diskarte cards: moved Pilit na Martsa & Lihim na Daan to next-round planning and standardized Attrition terminology."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.7.0-wip",
+      "date": "2026-12-11",
+      "title": "HOI4 Arrows, Sandbox Cheat Menu & 3D Fortifications",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "Features & Visuals",
+          "items": [
+            "Upgraded Movement & Attack arrows to HOI4-style dark-outlined ribbons with marching directional chevrons.",
+            "Added Sandbox Cheat & Weather Menu (+10 CP, 12 AP refill, draw card, reset Signature, heal all, instant Weather).",
+            "Upgraded Kampamento (Kuta/Cuartel fort), Heneral (mounted 3D miniature), wind-animated Baryo/HQ flags, and dual-side 3D card decks.",
+            "Raised Starting CP to 8, Base Troop Cap to 6, and Dominance threshold to 10/12 Baryos."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.6.0-wip",
       "date": "2026-12-10",
-      "title": "Minor Patch — Troop Rebalance & Card Tuning",
+      "title": "Sandbox Mode, Visual Field Manual & Guided Tutorial",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "UI & Modes",
+          "items": [
+            "Added Sandbox Mode (99 CP, 12 AP/round, dual-side human control).",
+            "Rebuilt Field Manual with live 3D diorama background, illustrated reference cards for all Troops, Diskarte cards, Commanders, Weather & Terrain, and integrated Guided Tutorial.",
+            "Unified in-game Field Manual overlay and streamlined slim 3-tab Settings (Video, Audio, Gameplay)."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.5.0-wip",
+      "date": "2026-12-10",
+      "title": "PC Settings, Release Feed & Uncapped Rounds",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "Core Systems",
+          "items": [
+            "Removed the 8-round cap so matches run dynamically until Supremacy, Decapitation, or Dominance victory.",
+            "Added PC Display & Graphics Settings with 15-second Keep Changes revert timer.",
+            "Added Main Menu translucent Release Feed changelog and in-game pause menu."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.4.0-wip",
+      "date": "2026-12-10",
+      "title": "OrthoWater Shader, Coastal Shallows & 6-Baryo Balance",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Environment & Weather",
+          "items": [
+            "Created custom orthographic-safe Dangal/OrthoWater shader with Voronoi caustics, lacy shoreline foam, and flowing Ilog current streaks.",
+            "Elevated battlefield island plateau above smooth sandy beach and reduced Baryos to 6 per side (12 total).",
+            "Added weather-driven wind foliage physics and 10+8 round weather schedule."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.3.0-wip",
+      "date": "2026-12-10",
+      "title": "Custom Procedural Textures & Philippine 3D Props",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Art & UI",
+          "items": [
+            "Added procedural terrain, wood, stone, brass, cloth, and sand textures plus 64x64 painterly terrain thumbnails.",
+            "Wired Low-Poly Simple Nature Pack & Stylized Rocks packs for tropical forests and Burol highlands.",
+            "Added team-colored hexagonal troop cutouts, colored stat bars, and color-coded Turn Log."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.2.0-wip",
+      "date": "2026-12-10",
+      "title": "9-Troop Rebalance & Diskarte Card Tuning",
       "isMajor": false,
       "categories": [
         {
           "name": "Balance",
           "items": [
-            "Reworked all 9 deployable troops: Mga Tulisan (Opportunist), Inhinyero (Field Repair), Macabebe Scouts (Ambush + Pinning Fire), Tiradores (Disciplined Volley), Mangangaso (3 HP / 2 Dmg), Guwardiya Sibil (5 HP), Kabalyero (Charge ignores Cover/Trench), Lantaka (MinRange 2).",
-            "Balanced Sigaw ng Pagkakaisa (+1 AP next round, +1 CP right away)."
+            "Reworked all 9 deployable troops (Macabebe Scouts, Mga Tulisan, Mangangaso, Lantaka, Tiradores, Sandatahan, Inhinyero, Guwardiya Sibil, Kabalyero).",
+            "Balanced weak and overtuned Diskarte cards and added Flanking (+1 DMG) and Burn Card (+1 AP)."
           ]
         }
       ]
     },
     {
-      "version": "Release 1.1.0",
+      "version": "v0.1.0-wip",
+      "date": "2026-12-09",
+      "title": "24 Unique Diskarte Cards & Command Dial",
+      "isMajor": true,
+      "categories": [
+        {
+          "name": "Gameplay",
+          "items": [
+            "Expanded Diskarte deck to 24 unique cards with inverted Initiative curve (Fast Counters 9-12, Mid-Tempo 5-8, Big Plays 1-4).",
+            "Added Command Dial card stacking (up to 2 cards per round) and 4 Commanders with Passive auras and Signature Skills."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.0.1-wip",
       "date": "2026-12-08",
-      "title": "Command Dial & 24 Diskarte Cards",
+      "title": "Initial Prototype — Core 14x13 Hex Battlefield",
       "isMajor": true,
       "categories": [
         {
-          "name": "Features",
+          "name": "Foundation",
           "items": [
-            "Expanded Diskarte deck to 24 unique tactical cards with inverted Initiative (12 fastest -> 1 slowest) and 2-card Command Dial stacking.",
-            "Added 7-beat historical Guided Story Tutorial with spotlight highlights and dialogue cutscenes.",
-            "Added 3D tabletop weather & discard card stacks."
-          ]
-        },
-        {
-          "name": "Balance & Fixes",
-          "items": [
-            "Deterministic flat-damage combat, non-stacking Cover, and dynamic Troop Cap (4 -> 8).",
-            "Persistent Gold/Red Move & Attack arrows."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "Release 1.0.0",
-      "date": "2026-12-01",
-      "title": "Initial Release — Core Tactical Wargame",
-      "isMajor": true,
-      "categories": [
-        {
-          "name": "Features",
-          "items": [
-            "Randomized Philippine valley hex battlefield with 6 terrain types and 5 weather states.",
-            "Simultaneous Command & Resolution phases with 4 historical Commanders.",
-            "1v1 Skirmish vs AI, Hotseat, and 2v2 modes."
+            "Built 14x13 (182-hex) procedural map generator (Kapatagan, Burol, Kasukalan, Ilog, Baryo) with deterministic combat.",
+            "Implemented simultaneous Lock-In & Reveal turn loop, Supply & Attrition mechanics, and 5 Philippine weather states."
           ]
         }
       ]

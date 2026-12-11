@@ -328,7 +328,7 @@ namespace Dangal.Grid
             if (_tileMat.HasProperty("_Smoothness")) _tileMat.SetFloat("_Smoothness", Terrain == TerrainType.Ilog ? 0.45f : 0.14f);
             _meshRenderer.sharedMaterial = _tileMat;
 
-            _highlightObj.transform.localPosition = new Vector3(0f, SurfaceHeight, 0f);
+            _highlightObj.transform.localPosition = new Vector3(0f, SurfaceHeight + (Terrain == TerrainType.Ilog ? 0.048f : 0.015f), 0f);
 
             BuildTerrainProps(urpLitShader);
             BuildOverlayProps(urpLitShader);

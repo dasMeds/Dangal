@@ -53,7 +53,8 @@ namespace Dangal.Editor
         {
             SetupAllScenesAndAssets();
 
-            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v1.2.3_W.I.P");
+            PlayerSettings.bundleVersion = "0.9.0-wip";
+            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v0.9.0_W.I.P");
             Directory.CreateDirectory(buildDir);
             string exePath = Path.Combine(buildDir, "Dangal.exe");
 
@@ -259,6 +260,14 @@ namespace Dangal.Editor
             AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/05BirdsPrefab.prefab");
             AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/10BirdsPrefab.prefab");
             AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/15BirdsPrefab.prefab");
+            cat.CloudTextures.Clear();
+            var c1 = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Farland Skies/Low Poly/Textures/Clouds/Clouds_LP_01.png");
+            var c2 = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Farland Skies/Low Poly/Textures/Clouds/Clouds_LP_02.png");
+            var c3 = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Farland Skies/Low Poly/Textures/Clouds/Clouds_LP_03.png");
+            if (c1 != null) cat.CloudTextures.Add(c1);
+            if (c2 != null) cat.CloudTextures.Add(c2);
+            if (c3 != null) cat.CloudTextures.Add(c3);
+
             cat.RainSpriteMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Sprite.mat");
             cat.RainGroundHitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Ground Hit.mat");
 
