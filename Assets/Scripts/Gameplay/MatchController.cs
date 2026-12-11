@@ -86,6 +86,8 @@ namespace Dangal.Gameplay
         private bool _p2CutSupplyNextRound;
         private bool _p1PilitNaMartsaNextRound;
         private bool _p2PilitNaMartsaNextRound;
+        private bool _p1LihimNaDaanNextRound;
+        private bool _p2LihimNaDaanNextRound;
 
         private readonly List<string> _combatLog = new List<string>();
         public IReadOnlyList<string> CombatLog => _combatLog;
@@ -317,6 +319,20 @@ namespace Dangal.Gameplay
                 foreach (var u in Units.GetUnitsForFaction(Faction.Player2))
                     if (!u.IsStructure) u.NightRaidBuffActive = true;
                 Log("P2 Pilit na Martsa (+1 Move) active this round!");
+            }
+            if (_p1LihimNaDaanNextRound)
+            {
+                _p1LihimNaDaanNextRound = false;
+                foreach (var u in Units.GetUnitsForFaction(Faction.Player1))
+                    if (!u.IsStructure) u.HeavyRiverAutoCrossActive = true;
+                Log("P1 Lihim na Daan (ignore River & Forest stops) active this round!");
+            }
+            if (_p2LihimNaDaanNextRound)
+            {
+                _p2LihimNaDaanNextRound = false;
+                foreach (var u in Units.GetUnitsForFaction(Faction.Player2))
+                    if (!u.IsStructure) u.HeavyRiverAutoCrossActive = true;
+                Log("P2 Lihim na Daan (ignore River & Forest stops) active this round!");
             }
             Grid.SnapshotRoundStartBaryos();
 
@@ -1369,9 +1385,9 @@ namespace Dangal.Gameplay
                     Log($"{faction} activated Kuta ng Bayan (-1 incoming DMG this round)!");
                     break;
                 case DiskarteType.LihimNaDaan:
-                    foreach (var u in Units.GetUnitsForFaction(faction))
-                        if (!u.IsStructure) u.HeavyRiverAutoCrossActive = true;
-                    Log($"{faction} activated Lihim na Daan (ignore River & Forest stops)!");
+                    if (faction == Faction.Player1) _p1LihimNaDaanNextRound = true;
+                    else _p2LihimNaDaanNextRound = true;
+                    Log($"{faction} activated Lihim na Daan (ignore River & Forest stops next round)!");
                     break;
                 case DiskarteType.BawiNgDangal:
                     var h = Units.GetCommandUnit(faction);
