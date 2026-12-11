@@ -19,7 +19,7 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform, Action onRedraw)
         {
             var panel = PixelUITheme.CreatePixelPanel("WeatherPanelView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -204), new Vector2(356, -52));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -228), new Vector2(356, -52));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));
@@ -43,17 +43,18 @@ namespace Dangal.UI
             _titleText.rectTransform.offsetMin = new Vector2(104, -68);
             _titleText.rectTransform.offsetMax = new Vector2(-8, -30);
 
-            _rulesText = PixelUITheme.CreatePixelText("WeatherRules", panel.transform, "", 14.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
+            _rulesText = PixelUITheme.CreatePixelText("WeatherRules", panel.transform, "", 14f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _rulesText.rectTransform.anchorMin = new Vector2(0, 0);
             _rulesText.rectTransform.anchorMax = new Vector2(1, 1);
-            _rulesText.rectTransform.offsetMin = new Vector2(104, 30);
+            _rulesText.rectTransform.offsetMin = new Vector2(104, 40);
             _rulesText.rectTransform.offsetMax = new Vector2(-8, -62);
 
             _redrawBtn = PixelUITheme.CreatePixelButton("RedrawWeatherBtn", panel.transform, "REDRAW WEATHER", PixelUITheme.CobaltBtn, 12f);
             var rwrt = _redrawBtn.GetComponent<RectTransform>();
-            rwrt.anchorMin = new Vector2(0.05f, 0.04f);
-            rwrt.anchorMax = new Vector2(0.95f, 0.22f);
-            rwrt.offsetMin = rwrt.offsetMax = Vector2.zero;
+            rwrt.anchorMin = new Vector2(0f, 0f);
+            rwrt.anchorMax = new Vector2(1f, 0f);
+            rwrt.offsetMin = new Vector2(8f, 6f);
+            rwrt.offsetMax = new Vector2(-8f, 34f);
             _redrawBtn.onClick.AddListener(() => onRedraw?.Invoke());
         }
 

@@ -30,7 +30,7 @@ namespace Dangal.UI
         public void Build(Transform canvasTransform)
         {
             var panel = PixelUITheme.CreatePixelPanel("TerrainInspectorView", canvasTransform, PixelUITheme.PanelSlate, PixelUITheme.GoldTrim,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -552), new Vector2(356, -210));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -578), new Vector2(356, -236));
 
             var header = PixelUITheme.CreatePixelPanel("Header", panel.transform, PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(2, -28), new Vector2(-2, -2));

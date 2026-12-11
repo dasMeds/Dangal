@@ -53,7 +53,7 @@ namespace Dangal.Editor
         {
             SetupAllScenesAndAssets();
 
-            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Windows");
+            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v1.2.3_W.I.P");
             Directory.CreateDirectory(buildDir);
             string exePath = Path.Combine(buildDir, "Dangal.exe");
 
@@ -252,6 +252,15 @@ namespace Dangal.Editor
             cat.BoatPrefab = null;
             cat.LanternPrefab = null;
             cat.CratePrefab = null;
+
+            cat.BirdPrefabs.Clear();
+            AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/01BirdPrefab.prefab");
+            AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/03BirdsPrefab.prefab");
+            AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/05BirdsPrefab.prefab");
+            AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/10BirdsPrefab.prefab");
+            AddPrefab(cat.BirdPrefabs, "Assets/Zacxophone/Birds/URP/Prefabs/15BirdsPrefab.prefab");
+            cat.RainSpriteMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Sprite.mat");
+            cat.RainGroundHitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Ground Hit.mat");
 
             EditorUtility.SetDirty(cat);
         }

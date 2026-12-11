@@ -148,9 +148,15 @@ namespace Dangal.Weather
                     SetLight(new Color(0.54f, 0.62f, 0.74f), 0.82f);
                     RenderSettings.fogColor = new Color(0.24f, 0.30f, 0.38f);
                     RenderSettings.fogDensity = 0.012f;
-                    if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(82f, 15f, 12f);
+                    if (_rainParticles != null)
+                    {
+                        _rainParticles.transform.rotation = Quaternion.Euler(78f, 18f, 16f);
+                        var rm = _rainParticles.main;
+                        rm.startSpeed = 22f;
+                        rm.startColor = new Color(0.76f, 0.88f, 1f, 0.62f);
+                    }
                     SetParticles(rain: true, dust: false, heat: false, fog: true, splash: true, wind: true, sunbeam: false,
-                        rainRate: 380f, dustRate: 0f, heatRate: 0f, fogRate: 14f, windRate: 34f, sunRate: 0f);
+                        rainRate: 480f, dustRate: 0f, heatRate: 0f, fogRate: 14f, windRate: 34f, sunRate: 0f);
                     break;
 
                 case WeatherType.MatindingInit:
@@ -173,7 +179,13 @@ namespace Dangal.Weather
                     SetLight(new Color(0.64f, 0.72f, 0.82f), 0.94f);
                     RenderSettings.fogColor = new Color(0.45f, 0.52f, 0.58f);
                     RenderSettings.fogDensity = 0.010f;
-                    if (_rainParticles != null) _rainParticles.transform.rotation = Quaternion.Euler(85f, -10f, 8f);
+                    if (_rainParticles != null)
+                    {
+                        _rainParticles.transform.rotation = Quaternion.Euler(84f, -10f, 8f);
+                        var rm = _rainParticles.main;
+                        rm.startSpeed = 16f;
+                        rm.startColor = new Color(0.72f, 0.85f, 0.98f, 0.44f);
+                    }
                     SetParticles(rain: true, dust: false, heat: false, fog: true, splash: true, wind: true, sunbeam: false,
                         rainRate: 165f, dustRate: 0f, heatRate: 0f, fogRate: 10f, windRate: 18f, sunRate: 0f);
                     break;
@@ -214,9 +226,10 @@ namespace Dangal.Weather
 
         private void SetupParticleSystems()
         {
+            var cat = EnvironmentAssetCatalog.Load();
             var softMat = CreateParticleMaterial(null);
-            var rainMat = CreateParticleMaterial(DangalTextures.GetRainStreakTexture());
-            var splashMat = CreateParticleMaterial(DangalTextures.GetRainSplashRingTexture());
+            var rainMat = (cat != null && cat.RainSpriteMat != null) ? cat.RainSpriteMat : CreateParticleMaterial(DangalTextures.GetRainStreakTexture());
+            var splashMat = (cat != null && cat.RainGroundHitMat != null) ? cat.RainGroundHitMat : CreateParticleMaterial(DangalTextures.GetFogWispyTexture());
             var fogMat = CreateParticleMaterial(DangalTextures.GetFogWispyTexture());
             var sunMat = CreateParticleMaterial(DangalTextures.GetSunbeamDustTexture());
 
@@ -224,22 +237,22 @@ namespace Dangal.Weather
             {
                 var rainGo = new GameObject("WeatherRainVFX");
                 rainGo.transform.SetParent(transform, false);
-                rainGo.transform.position = new Vector3(0f, 11f, 0f);
+                rainGo.transform.position = new Vector3(0f, 12f, 0f);
                 _rainParticles = rainGo.AddComponent<ParticleSystem>();
                 var main = _rainParticles.main;
-                main.startLifetime = 0.95f;
-                main.startSpeed = 14f;
-                main.startSize = 0.045f;
-                main.startColor = new Color(0.64f, 0.78f, 0.94f, 0.34f);
+                main.startLifetime = 0.82f;
+                main.startSpeed = 19f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.055f, 0.095f);
+                main.startColor = new Color(0.76f, 0.88f, 1.0f, 0.54f);
                 var shape = _rainParticles.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(44f, 0.5f, 44f);
+                shape.scale = new Vector3(48f, 0.5f, 48f);
                 var psr = rainGo.GetComponent<ParticleSystemRenderer>();
                 psr.renderMode = ParticleSystemRenderMode.Stretch;
-                psr.lengthScale = 1.8f;
-                psr.velocityScale = 0.05f;
+                psr.lengthScale = 3.2f;
+                psr.velocityScale = 0.06f;
                 psr.sharedMaterial = rainMat;
-                rainGo.transform.rotation = Quaternion.Euler(90f, 0f, 12f);
+                rainGo.transform.rotation = Quaternion.Euler(82f, 12f, 12f);
                 _rainParticles.Stop();
             }
 
@@ -250,13 +263,20 @@ namespace Dangal.Weather
                 spGo.transform.position = new Vector3(0f, 0.25f, 0f);
                 _rainSplashParticles = spGo.AddComponent<ParticleSystem>();
                 var main = _rainSplashParticles.main;
-                main.startLifetime = 0.42f;
-                main.startSpeed = 0.08f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
-                main.startColor = new Color(0.84f, 0.94f, 1f, 0.72f);
+                main.startLifetime = 0.26f;
+                main.startSpeed = 0.12f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.20f);
+                main.startColor = new Color(0.78f, 0.90f, 1f, 0.28f);
                 var shape = _rainSplashParticles.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
                 shape.scale = new Vector3(44f, 0.25f, 44f);
+                var colLife = _rainSplashParticles.colorOverLifetime;
+                colLife.enabled = true;
+                var grad = new Gradient();
+                grad.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0f, 1f) });
+                colLife.color = new ParticleSystem.MinMaxGradient(grad);
                 var psr = spGo.GetComponent<ParticleSystemRenderer>();
                 psr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
                 psr.sharedMaterial = splashMat;

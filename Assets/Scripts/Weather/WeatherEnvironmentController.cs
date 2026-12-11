@@ -23,6 +23,7 @@ namespace Dangal.Weather
         private void Awake()
         {
             SetupVolume();
+            SetupLowPolyClouds();
             DisplaySettingsManager.OnSettingsApplied += OnDisplaySettingsApplied;
         }
 
@@ -127,38 +128,47 @@ namespace Dangal.Weather
 
         private void SetupLowPolyClouds()
         {
-            _cloudMat = DangalMaterials.CreateLitTextured(
-                new Color(0.96f, 0.96f, 0.96f),
-                DangalTextures.GetCanvasClothTexture(),
-                0.05f);
+            // Soft translucent material (same non-blocking logic as fog so board & units remain crisp)
+            var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            _cloudMat = new Material(shader);
+            _cloudMat.color = new Color(0.98f, 0.98f, 0.96f, 0.18f);
 
             var root = new GameObject("LowPolyClouds");
             root.transform.SetParent(transform, false);
 
             var rng = new System.Random(1896);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 14; i++)
             {
                 var cloud = new GameObject($"LowPolyCloud_{i}");
                 cloud.transform.SetParent(root.transform, false);
-                Vector3 basePos = new Vector3(-12f + i * 4.8f, 9.5f + (i % 2) * 1.1f, -6f + (float)rng.NextDouble() * 12f);
+                Vector3 basePos = new Vector3(
+                    -22f + (i % 7) * 7.2f + (float)rng.NextDouble() * 2.5f,
+                    7.6f + (i % 3) * 0.9f,
+                    -16f + (i / 7) * 18f + (float)rng.NextDouble() * 12f);
                 cloud.transform.position = basePos;
 
                 for (int p = 0; p < 3; p++)
                 {
-                    var puff = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     DestroyImmediate(puff.GetComponent<Collider>());
                     puff.transform.SetParent(cloud.transform, false);
-                    puff.transform.localPosition = new Vector3((p - 1) * 0.9f, (p == 1 ? 0.22f : 0f), 0f);
-                    puff.transform.localScale = new Vector3(1.3f + (p == 1 ? 0.5f : 0f), 0.55f + (p == 1 ? 0.25f : 0f), 1.0f);
+                    puff.transform.localPosition = new Vector3((p - 1) * 1.15f, (p == 1 ? 0.25f : 0f), (p % 2 == 0 ? 0.2f : -0.15f));
+                    puff.transform.localScale = new Vector3(1.8f + (p == 1 ? 0.7f : 0f), 0.55f + (p == 1 ? 0.25f : 0f), 1.4f);
                     puff.GetComponent<MeshRenderer>().sharedMaterial = _cloudMat;
                 }
-                _clouds.Add((cloud.transform, basePos, 0.25f + (float)rng.NextDouble() * 0.22f));
+                _clouds.Add((cloud.transform, basePos, 0.35f + (float)rng.NextDouble() * 0.30f));
             }
         }
 
         private void UpdateClouds(Color col, bool visible)
         {
-            // Keep orthographic battlefield unobstructed (no opaque cloud blocks over hexes)
+            // Show soft translucent clouds across board & background for Maaliwalas (and light drift in others)
+            bool show = _currentWeather == WeatherType.Maaliwalas || (visible && _currentWeather != WeatherType.MatindingInit);
+            float alpha = _currentWeather == WeatherType.Maaliwalas ? 0.17f : 0.12f;
+            if (_cloudMat != null)
+                _cloudMat.color = new Color(col.r, col.g, col.b, alpha);
+            for (int i = 0; i < _clouds.Count; i++)
+                if (_clouds[i].tr != null) _clouds[i].tr.gameObject.SetActive(show);
         }
 
         private void Update()

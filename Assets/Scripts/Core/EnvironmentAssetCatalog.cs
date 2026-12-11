@@ -26,6 +26,11 @@ namespace Dangal.Core
         public GameObject LanternPrefab;
         public GameObject CratePrefab;
 
+        [Header("Uploaded Weather & Wildlife Assets")]
+        public List<GameObject> BirdPrefabs = new List<GameObject>();
+        public Material RainSpriteMat;
+        public Material RainGroundHitMat;
+
         private static EnvironmentAssetCatalog _cached;
 
         public static EnvironmentAssetCatalog Load()

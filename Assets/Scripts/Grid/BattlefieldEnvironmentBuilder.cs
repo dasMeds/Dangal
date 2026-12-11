@@ -65,12 +65,16 @@ namespace Dangal.Grid
                 new Color(0.24f, 0.48f, 0.26f),
                 DangalTextures.GetValleyMeadowTexture(), 0.14f, new Vector2(10f, 9f));
 
-            // Compact felt mat under the Weather & 3D-stacked Diskarte cards (flush with elevated plateau)
+            // Compact felt mats under BOTH sides' 3D card decks (flush with elevated plateau)
             float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
             CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.225f, 0f),
-                new Vector3(3.1f, 0.03f, 5.9f),
+                new Vector3(3.1f, 0.03f, 7.1f),
                 new Color(0.24f, 0.18f, 0.14f),
-                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
+                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 8f));
+            CreateBox("TabletopCardMat_P2", new Vector3(cardZoneX, -0.225f, 0f),
+                new Vector3(3.1f, 0.03f, 5.2f),
+                new Color(0.24f, 0.18f, 0.14f),
+                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 6f));
 
             // 4. Dense Perimeter Tropical Forests (68 trees grouped in natural wooded groves)
             if (cat != null && cat.Trees.Count > 0)
@@ -88,7 +92,8 @@ namespace Dangal.Grid
                         float tz = cz + ((float)rng.NextDouble() - 0.5f) * 3.0f;
                         if (Mathf.Abs(tx) < boardRadius * 0.96f && Mathf.Abs(tz) < boardRadius * 0.84f) continue;
                         if (Mathf.Abs(tx) > boardRadius * 1.54f || Mathf.Abs(tz) > boardRadius * 1.34f) continue;
-                        if (Mathf.Abs(tx + cardZoneX) < 2.8f && Mathf.Abs(tz) < 4.0f) continue;
+                        if (Mathf.Abs(tx + cardZoneX) < 2.8f && Mathf.Abs(tz) < 4.2f) continue;
+                        if (Mathf.Abs(tx - cardZoneX) < 2.8f && Mathf.Abs(tz) < 3.4f) continue;
 
                         Vector3 pos = new Vector3(tx, -0.24f, tz);
                         var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
@@ -105,7 +110,8 @@ namespace Dangal.Grid
                 float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.56f;
                 float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.36f;
                 if (Mathf.Abs(x) < boardRadius * 0.94f && Mathf.Abs(z) < boardRadius * 0.80f) continue;
-                if (Mathf.Abs(x + cardZoneX) < 2.2f && Mathf.Abs(z) < 3.6f) continue;
+                if (Mathf.Abs(x + cardZoneX) < 2.2f && Mathf.Abs(z) < 4.0f) continue;
+                if (Mathf.Abs(x - cardZoneX) < 2.2f && Mathf.Abs(z) < 3.2f) continue;
 
                 Vector3 pos = new Vector3(x, -0.24f, z);
                 if (cat != null && (cat.Bushes.Count > 0 || cat.Grasses.Count > 0))
@@ -145,6 +151,104 @@ namespace Dangal.Grid
             shape.scale = new Vector3(boardRadius * 2.8f, 1.2f, boardRadius * 2.4f);
             var psr = ffGo.GetComponent<ParticleSystemRenderer>();
             psr.sharedMaterial = DangalMaterials.CreateUnlitInstance(new Color(1.0f, 0.90f, 0.45f, 0.8f));
+
+            // 7. Lively Background Towns, Villages, Coastal Ports & Sealine Stilt Villages
+            BuildBackgroundSettlementsAndPorts(boardRadius, beachHalfX, beachHalfZ);
+
+            // 8. Ambient & Forest-Flush Low-Poly Birds
+            if (gameObject.GetComponent<WildlifeBirdController>() == null)
+                gameObject.AddComponent<WildlifeBirdController>();
+        }
+
+        private void BuildBackgroundSettlementsAndPorts(float boardRadius, float beachHalfX, float beachHalfZ)
+        {
+            Texture2D woodTex = DangalTextures.GetWoodGrainTexture();
+            Texture2D stoneTex = DangalTextures.GetStoneTexture();
+            Texture2D clothTex = DangalTextures.GetCanvasClothTexture();
+
+            // Inland Background Towns & Villages on the lush outer plateau corners
+            Vector3[] townCenters =
+            {
+                new Vector3(-boardRadius * 1.24f, -0.24f,  boardRadius * 1.04f),
+                new Vector3( boardRadius * 1.24f, -0.24f, -boardRadius * 1.04f),
+                new Vector3( boardRadius * 1.18f, -0.24f,  boardRadius * 1.06f),
+                new Vector3(-boardRadius * 1.18f, -0.24f, -boardRadius * 1.06f)
+            };
+            for (int i = 0; i < townCenters.Length; i++)
+            {
+                Vector3 c = townCenters[i];
+                // Dirt plaza
+                CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.8f, 0.03f, 2.2f), new Color(0.56f, 0.44f, 0.30f));
+                // Central Bahay na Bato (colonial town house)
+                BuildMiniHouse(c + new Vector3(0f, 0f, 0.25f), 1.15f, isStoneBase: true, woodTex, stoneTex, clothTex);
+                // Surrounding Bahay Kubo huts
+                BuildMiniHouse(c + new Vector3(-0.95f, 0f, -0.45f), 0.78f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                BuildMiniHouse(c + new Vector3( 0.92f, 0f, -0.40f), 0.75f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                // Low stone perimeter wall
+                CreateBox($"BgTownWall_{i}", c + new Vector3(0f, 0.10f, 1.05f), new Vector3(2.6f, 0.20f, 0.12f), new Color(0.52f, 0.48f, 0.42f), stoneTex);
+            }
+
+            // Coastal Ports / Wooden Piers & Docked Boats jutting into the ocean (+Z and -Z shorelines)
+            BuildCoastalPort(new Vector3(-boardRadius * 0.42f, -0.66f,  beachHalfZ - 0.1f), dirZ:  1f, woodTex, clothTex);
+            BuildCoastalPort(new Vector3( boardRadius * 0.45f, -0.66f, -beachHalfZ + 0.1f), dirZ: -1f, woodTex, clothTex);
+
+            // Sealine Stilt Fishing Villages along the sandy beach edges
+            BuildSealineVillage(new Vector3( boardRadius * 0.65f, -0.66f,  beachHalfZ - 0.45f), woodTex, clothTex);
+            BuildSealineVillage(new Vector3(-boardRadius * 0.68f, -0.66f, -beachHalfZ + 0.45f), woodTex, clothTex);
+        }
+
+        private void BuildMiniHouse(Vector3 pos, float scale, bool isStoneBase, Texture2D woodTex, Texture2D stoneTex, Texture2D clothTex)
+        {
+            Color baseCol = isStoneBase ? new Color(0.74f, 0.69f, 0.58f) : new Color(0.56f, 0.40f, 0.24f);
+            Color roofCol = isStoneBase ? new Color(0.58f, 0.22f, 0.16f) : new Color(0.52f, 0.36f, 0.18f);
+
+            CreateBox("HouseBase", pos + new Vector3(0f, 0.18f * scale, 0f), new Vector3(0.68f, 0.36f, 0.54f) * scale, baseCol, isStoneBase ? stoneTex : woodTex);
+            if (isStoneBase)
+                CreateBox("HouseUpper", pos + new Vector3(0f, 0.44f * scale, 0f), new Vector3(0.76f, 0.22f, 0.60f) * scale, new Color(0.42f, 0.28f, 0.16f), woodTex);
+
+            float roofY = (isStoneBase ? 0.62f : 0.42f) * scale;
+            var rL = CreateBox("RoofL", pos + new Vector3(0f, roofY, -0.14f * scale), new Vector3(0.84f, 0.06f, 0.42f) * scale, roofCol, clothTex);
+            rL.transform.localRotation = Quaternion.Euler(26f, 0f, 0f);
+            var rR = CreateBox("RoofR", pos + new Vector3(0f, roofY,  0.14f * scale), new Vector3(0.84f, 0.06f, 0.42f) * scale, roofCol, clothTex);
+            rR.transform.localRotation = Quaternion.Euler(-26f, 0f, 0f);
+        }
+
+        private void BuildCoastalPort(Vector3 shorePos, float dirZ, Texture2D woodTex, Texture2D clothTex)
+        {
+            Color timber = new Color(0.42f, 0.28f, 0.16f);
+            // Main wooden pier plank deck extending into the sea
+            CreateBox("PortPierDeck", shorePos + new Vector3(0f, 0.04f, dirZ * 1.45f), new Vector3(0.95f, 0.08f, 3.1f), timber, woodTex);
+            // Pier support pilings
+            for (int p = 0; p < 4; p++)
+            {
+                float pz = dirZ * (0.4f + p * 0.85f);
+                CreateBox($"PierPostL_{p}", shorePos + new Vector3(-0.42f, -0.10f, pz), new Vector3(0.10f, 0.42f, 0.10f), timber, woodTex);
+                CreateBox($"PierPostR_{p}", shorePos + new Vector3( 0.42f, -0.10f, pz), new Vector3(0.10f, 0.42f, 0.10f), timber, woodTex);
+            }
+            // Supply crates & harbor warehouse on the beach end
+            CreateBox("PortWarehouse", shorePos + new Vector3(-1.05f, 0.22f, -dirZ * 0.45f), new Vector3(0.95f, 0.44f, 0.72f), new Color(0.54f, 0.40f, 0.24f), woodTex);
+            CreateBox("PortCrate", shorePos + new Vector3(0.22f, 0.14f, dirZ * 0.55f), new Vector3(0.24f, 0.20f, 0.24f), new Color(0.62f, 0.46f, 0.26f), woodTex);
+
+            // Docked Sailing Boat beside the pier
+            Vector3 boatPos = shorePos + new Vector3(1.15f, -0.10f, dirZ * 2.15f);
+            CreateBox("BoatHull", boatPos, new Vector3(0.58f, 0.22f, 1.45f), new Color(0.46f, 0.28f, 0.14f), woodTex);
+            CreateBox("BoatMast", boatPos + new Vector3(0f, 0.56f, 0f), new Vector3(0.06f, 1.05f, 0.06f), timber, woodTex);
+            CreateBox("BoatSail", boatPos + new Vector3(0f, 0.62f, 0.10f), new Vector3(0.74f, 0.66f, 0.04f), new Color(0.94f, 0.90f, 0.80f), clothTex);
+        }
+
+        private void BuildSealineVillage(Vector3 shorePos, Texture2D woodTex, Texture2D clothTex)
+        {
+            Color stilt = new Color(0.36f, 0.24f, 0.14f);
+            for (int h = -1; h <= 1; h++)
+            {
+                Vector3 hp = shorePos + new Vector3(h * 1.15f, 0f, (h % 2 == 0 ? 0.25f : -0.15f));
+                // Wooden stilts lifting hut over the beach/shallows
+                CreateBox($"StiltL_{h}", hp + new Vector3(-0.24f, 0.10f, 0f), new Vector3(0.06f, 0.24f, 0.06f), stilt, woodTex);
+                CreateBox($"StiltR_{h}", hp + new Vector3( 0.24f, 0.10f, 0f), new Vector3(0.06f, 0.24f, 0.06f), stilt, woodTex);
+                BuildMiniHouse(hp + new Vector3(0f, 0.16f, 0f), 0.72f, isStoneBase: false, woodTex, null, clothTex);
+            }
+            // Small coastal bangka fishing boat pulled up on the sand
+            CreateBox("BangkaBoat", shorePos + new Vector3(1.95f, -0.02f, 0.45f), new Vector3(0.28f, 0.12f, 0.88f), new Color(0.50f, 0.34f, 0.18f), woodTex);
         }
 
         private GameObject CreateBox(string objName, Vector3 pos, Vector3 scale, Color color, Texture2D tex = null, float smoothness = 0.20f, Vector2? tiling = null)

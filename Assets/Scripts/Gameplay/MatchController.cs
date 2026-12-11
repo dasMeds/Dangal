@@ -770,6 +770,7 @@ namespace Dangal.Gameplay
             switch (action.Type)
             {
                 case ActionType.Move:
+                    MoveArrows?.RemoveMoveArrow(unit.InstanceId);
                     if (unit.CannotMoveNextRound)
                     {
                         Log($"{unit.Definition.DisplayName} is immobilized and cannot move!");
@@ -810,6 +811,12 @@ namespace Dangal.Gameplay
                         unit.HasMovedThisRound = true;
                         unit.MovedHexesThisTurn = dist;
                         AudioManager.Instance?.PlaySfx(SfxType.Move);
+
+                        // Flush startled low-poly birds when entering or leaving a Kasukalan (forest) hex
+                        if (originTile != null && originTile.Terrain == TerrainType.Kasukalan)
+                            WildlifeBirdController.Instance?.FlushBirdsFromHex(originTile.GetUnitAnchorPosition());
+                        if (destTile != null && destTile.Terrain == TerrainType.Kasukalan)
+                            WildlifeBirdController.Instance?.FlushBirdsFromHex(destTile.GetUnitAnchorPosition());
 
                         // Update Makabebe Scouts stealth visual
                         if (unit.Definition.Type == UnitType.MakabebeScouts)
@@ -903,7 +910,12 @@ namespace Dangal.Gameplay
                                     unit.View?.PlayDamagePopup(2, "AMBUSH -2");
                                     unit.View?.RefreshVisuals();
                                     Log($"Ambush! {ambusher.Definition.DisplayName} dealt 2 DMG to {unit.Definition.DisplayName}!");
-                                    if (!unit.IsAlive) Units.RemoveUnit(unit);
+                                    if (!unit.IsAlive)
+                                    {
+                                        MoveArrows?.RemoveMoveArrow(unit.InstanceId);
+                                        MoveArrows?.RemoveAttackArrow(unit.InstanceId);
+                                        Units.RemoveUnit(unit);
+                                    }
                                     break;
                                 }
                             }
@@ -997,6 +1009,8 @@ namespace Dangal.Gameplay
                                 int stolen = Economy.StealCP(faction, enemy, 1);
                                 if (stolen > 0) Log($"{faction} stole 1 CP!");
                             }
+                            MoveArrows?.RemoveMoveArrow(target.InstanceId);
+                            MoveArrows?.RemoveAttackArrow(target.InstanceId);
                             Units.RemoveUnit(target);
                         }
 
@@ -1008,6 +1022,8 @@ namespace Dangal.Gameplay
                             {
                                 if (faction == Faction.Player1) _stats.P1UnitsDestroyed++;
                                 else _stats.P2UnitsDestroyed++;
+                                MoveArrows?.RemoveMoveArrow(splashUnit.InstanceId);
+                                MoveArrows?.RemoveAttackArrow(splashUnit.InstanceId);
                                 Units.RemoveUnit(splashUnit);
                             }
                         }
@@ -1400,6 +1416,7 @@ namespace Dangal.Gameplay
         private void RunPhase4ResetAndAttrition()
         {
             CurrentPhase = MatchPhase.ResetAndAttrition;
+            MoveArrows?.ClearAllArrows();
 
             // Sigaw ng Pugad Lawin end-of-round attrition
             var toRemove = new List<UnitInstance>();
