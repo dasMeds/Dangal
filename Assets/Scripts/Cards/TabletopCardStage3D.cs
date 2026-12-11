@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Dangal.Core;
@@ -6,9 +5,9 @@ using Dangal.Core;
 namespace Dangal.Cards
 {
     /// <summary>
-    /// Renders physical 3D tabletop card decks on BOTH sides of the battlefield:
-    /// Left (Player 1): Active Weather Card, Upside-Down Draw Deck, and 3D Spent/Discard Stack.
-    /// Right (Player 2 / AI): Upside-Down Draw Deck and 3D Spent/Discard Stack.
+    /// Renders clean, symmetrical 2-slot 3D tabletop card decks on BOTH sides of the battlefield:
+    /// Left (Player 1): Upside-Down Draw Deck + Player 1 Spent/Discard 3D Stack (clearly separated).
+    /// Right (Player 2 / AI): Upside-Down Draw Deck + Player 2 Spent/Discard 3D Stack (clearly separated).
     /// </summary>
     public class TabletopCardStage3D : MonoBehaviour
     {
@@ -18,7 +17,6 @@ namespace Dangal.Cards
         private Transform _p2DiscardBase;
         private MeshRenderer _p1DiscardTopRenderer;
         private MeshRenderer _p2DiscardTopRenderer;
-        private MeshRenderer _weatherCardRenderer;
 
         private readonly List<GameObject> _p1DiscardStackCards = new List<GameObject>();
         private readonly List<GameObject> _p2DiscardStackCards = new List<GameObject>();
@@ -32,22 +30,18 @@ namespace Dangal.Cards
 
             float tableX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
 
-            // LEFT SIDE (Player 1): Weather Card + Upside-Down Draw Deck + Spent Card Stack
-            var weatherBase = Create3DCardStack("TableWeatherSlot", new Vector3(-tableX, -0.17f, 2.05f), new Color(0.20f, 0.22f, 0.24f));
-            weatherBase.localScale = new Vector3(1.50f, 0.08f, 2.05f);
-            _weatherCardRenderer = CreateCardFaceQuad("WeatherFace", weatherBase, null);
+            // LEFT SIDE (Player 1): 2 cleanly separated slots (Upside-Down Draw Deck + Spent Stack)
+            _p1DrawDeckObj = CreateFaceDownDeck("P1_DrawDeck", new Vector3(-tableX, -0.10f, 1.40f));
 
-            _p1DrawDeckObj = CreateFaceDownDeck("P1_DrawDeck", new Vector3(-tableX, -0.10f, 0.0f));
-
-            _p1DiscardBase = Create3DCardStack("P1_SpentPile", new Vector3(-tableX, -0.18f, -2.05f), new Color(0.22f, 0.20f, 0.18f));
+            _p1DiscardBase = Create3DCardStack("P1_SpentPile", new Vector3(-tableX, -0.18f, -1.40f), new Color(0.22f, 0.20f, 0.18f));
             _p1DiscardBase.localScale = new Vector3(1.50f, 0.05f, 2.05f);
             _p1DiscardTopRenderer = CreateCardFaceQuad("P1_SpentFace", _p1DiscardBase, null);
             _p1DiscardTopRenderer.gameObject.SetActive(false);
 
-            // RIGHT SIDE (Player 2 / AI): Upside-Down Draw Deck + Spent Card Stack
-            _p2DrawDeckObj = CreateFaceDownDeck("P2_DrawDeck", new Vector3(tableX, -0.10f, 1.15f));
+            // RIGHT SIDE (Player 2 / AI): 2 cleanly separated slots (Upside-Down Draw Deck + Spent Stack)
+            _p2DrawDeckObj = CreateFaceDownDeck("P2_DrawDeck", new Vector3(tableX, -0.10f, 1.40f));
 
-            _p2DiscardBase = Create3DCardStack("P2_SpentPile", new Vector3(tableX, -0.18f, -1.15f), new Color(0.22f, 0.20f, 0.18f));
+            _p2DiscardBase = Create3DCardStack("P2_SpentPile", new Vector3(tableX, -0.18f, -1.40f), new Color(0.22f, 0.20f, 0.18f));
             _p2DiscardBase.localScale = new Vector3(1.50f, 0.05f, 2.05f);
             _p2DiscardTopRenderer = CreateCardFaceQuad("P2_SpentFace", _p2DiscardBase, null);
             _p2DiscardTopRenderer.gameObject.SetActive(false);
@@ -58,7 +52,6 @@ namespace Dangal.Cards
             var deck = Create3DCardStack(name, pos, new Color(0.36f, 0.11f, 0.11f));
             deck.localScale = new Vector3(1.50f, 0.32f, 2.05f);
 
-            // Gold decorative border frame on top of upside-down deck
             var trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(trim.GetComponent<Collider>());
             trim.name = "CardBackTrim";
@@ -87,17 +80,12 @@ namespace Dangal.Cards
             bool showLockSlots,
             IReadOnlyList<DiskarteCardDefinition> discardPile = null)
         {
-            // Scale both upside-down Draw Decks by remaining cards
             float h = Mathf.Clamp(0.08f + deckCount * 0.018f, 0.08f, 0.42f);
             UpdateDeckHeight(_p1DrawDeckObj, h);
             UpdateDeckHeight(_p2DrawDeckObj, Mathf.Clamp(0.08f + Mathf.Max(4, deckCount) * 0.016f, 0.08f, 0.40f));
 
-            // Rebuild 3D spent stacks on both sides of the board
             RebuildSpentStack(_p1DiscardBase, _p1DiscardTopRenderer, _p1DiscardStackCards, discardPile, topDiscard, evenFilter: 0);
             RebuildSpentStack(_p2DiscardBase, _p2DiscardTopRenderer, _p2DiscardStackCards, discardPile, topDiscard, evenFilter: 1);
-
-            if (_weatherCardRenderer != null && activeWeather != null && activeWeather.ArtworkSprite != null)
-                _weatherCardRenderer.sharedMaterial.mainTexture = activeWeather.ArtworkSprite.texture;
         }
 
         private static void UpdateDeckHeight(Transform deck, float h)

@@ -67,16 +67,16 @@ namespace Dangal.Grid
                 new Color(0.24f, 0.48f, 0.26f),
                 DangalTextures.GetValleyMeadowTexture(), 0.14f, new Vector2(10f, 9f));
 
-            // Compact felt mats under BOTH sides' 3D card decks (flush with elevated plateau)
+            // Symmetrical 2-slot felt mats on BOTH sides of the board (separated Draw + Spent)
             float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
             CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.225f, 0f),
-                new Vector3(3.1f, 0.03f, 7.1f),
+                new Vector3(3.1f, 0.03f, 5.7f),
                 new Color(0.24f, 0.18f, 0.14f),
-                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 8f));
+                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
             CreateBox("TabletopCardMat_P2", new Vector3(cardZoneX, -0.225f, 0f),
-                new Vector3(3.1f, 0.03f, 5.2f),
+                new Vector3(3.1f, 0.03f, 5.7f),
                 new Color(0.24f, 0.18f, 0.14f),
-                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 6f));
+                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
 
             // 4. Dense Perimeter Tropical Forests (68 trees grouped in natural wooded groves)
             if (cat != null && cat.Trees.Count > 0)
@@ -179,15 +179,44 @@ namespace Dangal.Grid
             for (int i = 0; i < townCenters.Length; i++)
             {
                 Vector3 c = townCenters[i];
-                // Compact earthen plaza
-                CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.2f, 0.025f, 1.8f), new Color(0.54f, 0.43f, 0.30f));
-                // Central 1890s Bahay na Bato (adobe ground, timber overhang, red tile gable roof)
-                BuildMiniHouse(c + new Vector3(0f, 0f, 0.18f), 0.78f, isStoneBase: true, woodTex, stoneTex, clothTex);
-                // Surrounding Bahay Kubo stilt huts (compact miniature scale)
-                BuildMiniHouse(c + new Vector3(-0.74f, 0f, -0.34f), 0.56f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                BuildMiniHouse(c + new Vector3( 0.72f, 0f, -0.30f), 0.54f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                // Low adobe stone wall
-                CreateBox($"BgTownWall_{i}", c + new Vector3(0f, 0.08f, 0.85f), new Vector3(2.0f, 0.15f, 0.09f), new Color(0.52f, 0.48f, 0.42f), stoneTex);
+                switch (i % 4)
+                {
+                    case 0: // Poblacion: Whitewashed Stone Simbahan (Chapel + Bell Tower) + Bahay na Bato + Plaza
+                        CreateBox("BgTownPlaza_0", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.4f, 0.025f, 2.0f), new Color(0.56f, 0.46f, 0.34f));
+                        CreateBox("ChapelNave", c + new Vector3(-0.35f, 0.20f, 0.25f), new Vector3(0.72f, 0.40f, 0.92f), new Color(0.84f, 0.80f, 0.72f), stoneTex);
+                        CreateBox("BellTower", c + new Vector3(-0.78f, 0.38f, 0.55f), new Vector3(0.30f, 0.76f, 0.30f), new Color(0.82f, 0.78f, 0.68f), stoneTex);
+                        CreateBox("BellCap", c + new Vector3(-0.78f, 0.80f, 0.55f), new Vector3(0.36f, 0.10f, 0.36f), new Color(0.58f, 0.22f, 0.15f), clothTex);
+                        BuildMiniHouse(c + new Vector3(0.62f, 0f, -0.22f), 0.70f, isStoneBase: true, woodTex, stoneTex, clothTex);
+                        CreateBox("PlazaWall_0", c + new Vector3(0f, 0.08f, 0.94f), new Vector3(2.2f, 0.14f, 0.09f), new Color(0.54f, 0.50f, 0.44f), stoneTex);
+                        break;
+
+                    case 1: // Hacienda Estate: Grand Bahay na Bato + Timber Granary Barn + Fenced Corral
+                        CreateBox("BgTownPlaza_1", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.5f, 0.025f, 1.9f), new Color(0.52f, 0.42f, 0.28f));
+                        BuildMiniHouse(c + new Vector3(-0.35f, 0f, 0.20f), 0.86f, isStoneBase: true, woodTex, stoneTex, clothTex);
+                        BuildMiniHouse(c + new Vector3( 0.68f, 0f, 0.25f), 0.64f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        CreateBox("CorralF1", c + new Vector3(0.45f, 0.07f, -0.58f), new Vector3(1.1f, 0.10f, 0.05f), new Color(0.42f, 0.28f, 0.16f), woodTex);
+                        CreateBox("CorralF2", c + new Vector3(-0.10f, 0.07f, -0.30f), new Vector3(0.05f, 0.10f, 0.56f), new Color(0.42f, 0.28f, 0.16f), woodTex);
+                        break;
+
+                    case 2: // Market Barrio (Tiangge): 3 Stilt Huts + Colored Cloth Market Stalls
+                        CreateBox("BgTownPlaza_2", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.3f, 0.025f, 2.0f), new Color(0.58f, 0.46f, 0.30f));
+                        BuildMiniHouse(c + new Vector3(-0.72f, 0f,  0.42f), 0.56f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        BuildMiniHouse(c + new Vector3( 0.72f, 0f,  0.38f), 0.54f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        BuildMiniHouse(c + new Vector3( 0.05f, 0f, -0.55f), 0.52f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        // Tiangge market awnings (crimson & ochre cloth canopies)
+                        CreateBox("Stall1", c + new Vector3(-0.28f, 0.18f, 0.04f), new Vector3(0.42f, 0.04f, 0.30f), new Color(0.72f, 0.22f, 0.18f), clothTex);
+                        CreateBox("Stall2", c + new Vector3( 0.30f, 0.18f, -0.02f), new Vector3(0.42f, 0.04f, 0.30f), new Color(0.84f, 0.64f, 0.22f), clothTex);
+                        break;
+
+                    default: // Hillside Sitio Outpost: Bamboo Watchtower + 2 Stilt Huts + Palisade
+                        CreateBox("BgTownPlaza_3", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.0f, 0.025f, 1.8f), new Color(0.50f, 0.40f, 0.28f));
+                        CreateBox("SitioTower", c + new Vector3(0.52f, 0.32f, 0.35f), new Vector3(0.24f, 0.64f, 0.24f), new Color(0.46f, 0.32f, 0.18f), woodTex);
+                        CreateBox("SitioTowerRoof", c + new Vector3(0.52f, 0.68f, 0.35f), new Vector3(0.36f, 0.08f, 0.36f), new Color(0.50f, 0.36f, 0.18f), clothTex);
+                        BuildMiniHouse(c + new Vector3(-0.46f, 0f,  0.18f), 0.58f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        BuildMiniHouse(c + new Vector3(-0.18f, 0f, -0.52f), 0.52f, isStoneBase: false, woodTex, stoneTex, clothTex);
+                        CreateBox("SitioFence", c + new Vector3(0f, 0.08f, 0.82f), new Vector3(1.8f, 0.14f, 0.06f), new Color(0.44f, 0.30f, 0.16f), woodTex);
+                        break;
+                }
             }
 
             // Coastal Ports / Wooden Piers & Docked Boats jutting into the ocean (+Z and -Z shorelines)

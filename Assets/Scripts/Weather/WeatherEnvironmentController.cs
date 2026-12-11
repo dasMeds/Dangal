@@ -132,23 +132,35 @@ namespace Dangal.Weather
             var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
             _cloudMats.Clear();
 
-            if (cat != null && cat.CloudTextures != null && cat.CloudTextures.Count > 0)
+            // Slice individual cloud silhouettes out of the Farland Skies Low Poly cloud panoramas
+            // (Clouds_LP_02 / 03 are 12288x2048 6:1 strips; Clouds_LP_01 is 8192x6144)
+            (int texIdx, Vector2 uvScale, Vector2 uvOff, float aspect)[] variants =
             {
-                foreach (var tex in cat.CloudTextures)
+                (1, new Vector2(0.16f, 0.85f), new Vector2(0.02f, 0.08f), 1.85f),
+                (1, new Vector2(0.18f, 0.85f), new Vector2(0.32f, 0.08f), 2.10f),
+                (1, new Vector2(0.15f, 0.85f), new Vector2(0.66f, 0.08f), 1.70f),
+                (2, new Vector2(0.17f, 0.85f), new Vector2(0.10f, 0.08f), 2.00f),
+                (2, new Vector2(0.16f, 0.85f), new Vector2(0.48f, 0.08f), 1.90f),
+                (0, new Vector2(0.24f, 0.30f), new Vector2(0.18f, 0.35f), 1.65f)
+            };
+
+            bool hasFarland = cat != null && cat.CloudTextures != null && cat.CloudTextures.Count > 0;
+            for (int v = 0; v < variants.Length; v++)
+            {
+                var m = new Material(shader);
+                if (hasFarland)
                 {
-                    if (tex == null) continue;
-                    var m = new Material(shader);
+                    var tex = cat.CloudTextures[variants[v].texIdx % cat.CloudTextures.Count];
                     m.mainTexture = tex;
-                    m.color = new Color(1f, 1f, 1f, 0.22f);
-                    _cloudMats.Add(m);
+                    m.mainTextureScale = variants[v].uvScale;
+                    m.mainTextureOffset = variants[v].uvOff;
                 }
-            }
-            if (_cloudMats.Count == 0)
-            {
-                var fallback = new Material(shader);
-                fallback.mainTexture = DangalTextures.GetFogWispyTexture();
-                fallback.color = new Color(0.98f, 0.98f, 0.96f, 0.18f);
-                _cloudMats.Add(fallback);
+                else
+                {
+                    m.mainTexture = DangalTextures.GetFogWispyTexture();
+                }
+                m.color = new Color(1f, 1f, 1f, 0.44f);
+                _cloudMats.Add(m);
             }
 
             var root = new GameObject("LowPolyClouds");
@@ -157,27 +169,29 @@ namespace Dangal.Weather
             var rng = new System.Random(1896);
             for (int i = 0; i < 12; i++)
             {
+                int vIdx = i % variants.Length;
                 var cloud = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 DestroyImmediate(cloud.GetComponent<Collider>());
-                cloud.name = $"LowPolyCloud_{i}";
+                cloud.name = $"FarlandCloud_{i}_V{vIdx}";
                 cloud.transform.SetParent(root.transform, false);
                 Vector3 basePos = new Vector3(
-                    -24f + (i % 6) * 9.5f + (float)rng.NextDouble() * 3.0f,
-                    7.8f + (i % 3) * 0.8f,
+                    -24f + (i % 6) * 9.2f + (float)rng.NextDouble() * 3.0f,
+                    7.8f + (i % 3) * 0.9f,
                     -16f + (i / 6) * 20f + (float)rng.NextDouble() * 12f);
                 cloud.transform.position = basePos;
-                cloud.transform.rotation = Quaternion.Euler(90f, (float)rng.Next(-15, 16), 0f);
-                float w = 4.2f + (float)rng.NextDouble() * 2.6f;
-                cloud.transform.localScale = new Vector3(w, w * 0.52f, 1f);
-                cloud.GetComponent<MeshRenderer>().sharedMaterial = _cloudMats[i % _cloudMats.Count];
-                _clouds.Add((cloud.transform, basePos, 0.30f + (float)rng.NextDouble() * 0.28f));
+                cloud.transform.rotation = Quaternion.Euler(90f, (float)rng.Next(-12, 13), 0f);
+                float h = 2.1f + (float)rng.NextDouble() * 1.4f;
+                cloud.transform.localScale = new Vector3(h * variants[vIdx].aspect, h, 1f);
+                cloud.GetComponent<MeshRenderer>().sharedMaterial = _cloudMats[vIdx];
+                _clouds.Add((cloud.transform, basePos, 0.28f + (float)rng.NextDouble() * 0.26f));
             }
         }
 
         private void UpdateClouds(Color col, bool visible)
         {
             bool show = _currentWeather == WeatherType.Maaliwalas || (visible && _currentWeather != WeatherType.MatindingInit);
-            float alpha = _currentWeather == WeatherType.Maaliwalas ? 0.22f : 0.14f;
+            // Semi-opaque Farland Skies clouds: clearly visible as clouds while keeping board readable
+            float alpha = _currentWeather == WeatherType.Maaliwalas ? 0.44f : 0.30f;
             for (int i = 0; i < _cloudMats.Count; i++)
                 if (_cloudMats[i] != null) _cloudMats[i].color = new Color(col.r, col.g, col.b, alpha);
             for (int i = 0; i < _clouds.Count; i++)
