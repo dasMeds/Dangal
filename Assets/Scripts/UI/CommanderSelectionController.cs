@@ -244,7 +244,7 @@ namespace Dangal.UI
             if (_commanderDescText != null)
             {
                 _commanderDescText.text = cmd != null
-                    ? $"<color=#FFD766><b>{cmd.CommanderName}</b></color>  <color=#8BE8A5>({cmd.RoleFocus})</color>\n\n" +
+                    ? $"<color=#FFD766><b>{cmd.CommanderName}</b></color>\n\n" +
                       $"• <b>Passive:</b> {cmd.PassiveDescription}\n\n" +
                       $"• <b>Signature [{cmd.SignatureInitiative}]: <color=#7AD0FF>{cmd.SignatureCardName}</color></b>\n" +
                       $"  {cmd.SignatureDescription}"

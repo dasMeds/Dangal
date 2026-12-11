@@ -46,15 +46,18 @@ namespace Dangal.UI
             bool atCap = currentTroops >= currentCap;
             foreach (var def in units)
             {
-                bool affordable = currentCp >= def.CpCost && !atCap;
+                bool hasCp = currentCp >= def.CpCost;
+                bool affordable = hasCp && !atCap;
                 bool isSelected = pendingSelected == def;
 
                 Color fill = isSelected
                     ? new Color(0.55f, 0.40f, 0.14f, 1f)
                     : (affordable ? PixelUITheme.PlaqueDark : new Color(0.14f, 0.12f, 0.12f, 0.72f));
 
-                string costColor = affordable ? "#F5C451" : "#FF7070";
-                string label = $"<b>{def.DisplayName}</b>\n<color={costColor}><b>{def.CpCost} CP</b></color>\n<size=10>HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}</size>";
+                string costStr = affordable ? $"<color=#F5C451><b>{def.CpCost} CP</b></color>"
+                    : (hasCp && atCap ? $"<color=#FFAA55><b>{def.CpCost} CP (CAP {currentTroops}/{currentCap})</b></color>"
+                    : $"<color=#FF7070><b>{def.CpCost} CP</b></color>");
+                string label = $"<b>{def.DisplayName}</b>\n{costStr}\n<size=10>HP:{def.MaxHp} M:{def.Move} R:{def.Range} D:{def.BaseDamage}</size>";
                 var btn = PixelUITheme.CreatePixelButton($"Recruit_{def.Type}", _container, label, fill, 11.5f);
                 // Keep clickable even if unaffordable/at cap so players can inspect troop details!
                 btn.interactable = true;

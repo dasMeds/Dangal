@@ -65,6 +65,11 @@ namespace Dangal.Cards
             _signatureUsed[faction] = true;
         }
 
+        public void ResetSignatureCooldown(Faction faction)
+        {
+            _signatureUsed[faction] = false;
+        }
+
         public DiskarteCardDefinition DrawCard(Faction faction, int handLimit)
         {
             var hand = GetHand(faction);

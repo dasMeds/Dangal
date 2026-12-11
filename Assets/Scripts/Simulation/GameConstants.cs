@@ -16,7 +16,7 @@ namespace Dangal.Simulation
         public const int SpecialApCost = 1;
 
         // Army & Economy
-        public const int BaseTroopCap = 4;
+        public const int BaseTroopCap = 6;
         public const int MaxArmySize = 8; // Includes Heneral
         public const int LantakaMaxPowder = 2;
 
@@ -37,7 +37,7 @@ namespace Dangal.Simulation
 
         // Dangal Meter & Victory
         public const int DangalMeterMax = 5;
-        public const int DominanceBaryoCount = 8;
+        public const int DominanceBaryoCount = 10;
         public const int SupplyMaxRange = 3;
         public const int BrokenAttritionThreshold = 2;
 

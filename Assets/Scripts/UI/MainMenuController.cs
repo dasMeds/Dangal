@@ -95,7 +95,7 @@ namespace Dangal.UI
             vlg.spacing = 10;
             vlg.childForceExpandHeight = true;
 
-            AddMenuButton(btnBox.transform, "PLAY (1v1 SKIRMISH vs AI)", UITheme.AccentCrimson, () =>
+            AddMenuButton(btnBox.transform, "PLAY", UITheme.AccentCrimson, () =>
             {
                 GameSessionConfig.Mode = GameMode.SinglePlayerAI;
                 GameSessionConfig.Map = MapMode.Skirmish37;
@@ -119,12 +119,6 @@ namespace Dangal.UI
                     }
                 });
             }
-
-            AddMenuButton(btnBox.transform, "GAME MODES (HOTSEAT / 2v2 / SANDBOX)", UITheme.PanelDark, () =>
-            {
-                GameSessionConfig.Mode = GameMode.LocalHotseat1v1;
-                SceneManager.LoadScene("CommanderSelection");
-            });
 
             AddMenuButton(btnBox.transform, "FIELD MANUAL & TUTORIAL", new Color(0.18f, 0.46f, 0.28f), () => SceneManager.LoadScene("Tutorial"));
             AddMenuButton(btnBox.transform, "SETTINGS", UITheme.PanelDark, () =>
@@ -212,7 +206,7 @@ namespace Dangal.UI
                 rowGo.transform.SetParent(feedGo.transform, false);
                 rowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
                 var rowImg = rowGo.AddComponent<Image>();
-                rowImg.color = new Color(0.20f, 0.24f, 0.29f, 0.96f); // Lighter high-contrast slate card
+                rowImg.color = PixelUITheme.PlaqueDark; // Warm brown card color matching UI theme
                 var rowOut = rowGo.AddComponent<Outline>();
                 rowOut.effectColor = new Color(0.95f, 0.78f, 0.36f, 0.82f);
                 rowOut.effectDistance = new Vector2(1f, -1f);

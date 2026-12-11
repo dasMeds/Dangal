@@ -12,12 +12,12 @@ namespace Dangal.Tests.EditMode
         [Test]
         public void DynamicTroopCap_GrowsFrom4To8()
         {
-            Assert.AreEqual(4, GameConstants.GetTroopCapForRound(1));
-            Assert.AreEqual(4, GameConstants.GetTroopCapForRound(2));
-            Assert.AreEqual(5, GameConstants.GetTroopCapForRound(3));
-            Assert.AreEqual(5, GameConstants.GetTroopCapForRound(4));
-            Assert.AreEqual(6, GameConstants.GetTroopCapForRound(5));
-            Assert.AreEqual(7, GameConstants.GetTroopCapForRound(7));
+            Assert.AreEqual(6, GameConstants.GetTroopCapForRound(1));
+            Assert.AreEqual(6, GameConstants.GetTroopCapForRound(2));
+            Assert.AreEqual(7, GameConstants.GetTroopCapForRound(3));
+            Assert.AreEqual(7, GameConstants.GetTroopCapForRound(4));
+            Assert.AreEqual(8, GameConstants.GetTroopCapForRound(5));
+            Assert.AreEqual(8, GameConstants.GetTroopCapForRound(7));
             Assert.AreEqual(8, GameConstants.GetTroopCapForRound(9));
             Assert.AreEqual(8, GameConstants.GetTroopCapForRound(10));
         }

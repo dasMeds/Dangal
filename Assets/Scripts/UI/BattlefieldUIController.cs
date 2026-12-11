@@ -34,6 +34,7 @@ namespace Dangal.UI
         private RoundTransitionAnimator _roundTransition;
         private DisplaySettingsView _displaySettings;
         private GameObject _fieldManualOverlay;
+        private GameObject _sandboxModal;
         private GameObject _gameMenuModal;
 
         private GameObject _revealOverlay;
@@ -161,12 +162,14 @@ namespace Dangal.UI
             {
                 if (_displaySettings != null && _displaySettings.IsOpen) { _displaySettings.Hide(); return; }
                 if (_fieldManualOverlay != null && _fieldManualOverlay.activeSelf) { _fieldManualOverlay.SetActive(false); return; }
+                if (_sandboxModal != null && _sandboxModal.activeSelf) { _sandboxModal.SetActive(false); return; }
                 ToggleGameMenu();
                 return;
             }
 
             if ((_gameMenuModal != null && _gameMenuModal.activeSelf) ||
                 (_displaySettings != null && _displaySettings.IsOpen) ||
+                (_sandboxModal != null && _sandboxModal.activeSelf) ||
                 (_fieldManualOverlay != null && _fieldManualOverlay.activeSelf))
                 return;
 
@@ -682,7 +685,8 @@ namespace Dangal.UI
             _topHud = gameObject.AddComponent<TopHudView>();
             _topHud.Build(_canvas.transform,
                 onToggleGuide: ToggleFieldManual,
-                onMenu: ToggleGameMenu);
+                onMenu: ToggleGameMenu,
+                onSandboxTools: ToggleSandboxModal);
 
             _weatherPanel = gameObject.AddComponent<WeatherPanelView>();
             _weatherPanel.Build(_canvas.transform, () => Match.TryUseIlustradoWeatherRedraw(Match.ActivePlanningFaction));
@@ -795,6 +799,87 @@ namespace Dangal.UI
             _displaySettings = gameObject.AddComponent<DisplaySettingsView>();
             _displaySettings.Build(_canvas.transform);
             BuildGameMenuModal();
+        }
+
+        private void ToggleSandboxModal()
+        {
+            if (_sandboxModal == null) BuildSandboxModal();
+            if (_sandboxModal == null) return;
+            _sandboxModal.SetActive(!_sandboxModal.activeSelf);
+            if (_sandboxModal.activeSelf) _sandboxModal.transform.SetAsLastSibling();
+        }
+
+        private void BuildSandboxModal()
+        {
+            _sandboxModal = new GameObject("SandboxModalBackdrop");
+            _sandboxModal.transform.SetParent(_canvas.transform, false);
+            var bgRt = _sandboxModal.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
+            _sandboxModal.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.04f, 0.45f);
+
+            var panel = PixelUITheme.CreatePixelPanel("SandboxPanel", _sandboxModal.transform,
+                new Color(0.08f, 0.11f, 0.13f, 0.88f), PixelUITheme.GoldTrim,
+                new Vector2(0.30f, 0.18f), new Vector2(0.70f, 0.82f), Vector2.zero, Vector2.zero);
+
+            var hdr = PixelUITheme.CreatePixelPanel("Header", panel.transform,
+                PixelUITheme.HeaderBar, PixelUITheme.GoldTrim,
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(10, -44), new Vector2(-10, -10));
+            var hTxt = PixelUITheme.CreatePixelText("Title", hdr.transform, "<b>SANDBOX CHEATS & WEATHER</b>", 14f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineLeft);
+            hTxt.rectTransform.offsetMin = new Vector2(12, 0);
+
+            var closeX = PixelUITheme.CreatePixelText("CloseX", hdr.transform, "<b>X</b>", 17f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            var xRt = closeX.rectTransform;
+            xRt.anchorMin = new Vector2(1, 0.5f);
+            xRt.anchorMax = new Vector2(1, 0.5f);
+            xRt.pivot = new Vector2(1, 0.5f);
+            xRt.sizeDelta = new Vector2(30, 26);
+            xRt.anchoredPosition = new Vector2(-8, 0);
+            closeX.gameObject.AddComponent<Button>().onClick.AddListener(() => _sandboxModal.SetActive(false));
+
+            var list = new GameObject("SandboxList");
+            list.transform.SetParent(panel.transform, false);
+            var lRt = list.AddComponent<RectTransform>();
+            lRt.anchorMin = Vector2.zero;
+            lRt.anchorMax = Vector2.one;
+            lRt.offsetMin = new Vector2(16, 14);
+            lRt.offsetMax = new Vector2(-16, -54);
+            var vlg = list.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 7f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+
+            AddGameMenuBtn(list.transform, "+10 CP (Active Player)", PixelUITheme.PlaqueDark, () => Match.SandboxAddCp(Match.ActivePlanningFaction, 10));
+            AddGameMenuBtn(list.transform, "REFILL AP TO 12 (Active Player)", PixelUITheme.PlaqueDark, () => Match.SandboxRefillAp(Match.ActivePlanningFaction));
+            AddGameMenuBtn(list.transform, "DRAW +1 DISKARTE CARD", PixelUITheme.PlaqueDark, () => Match.SandboxDrawCard(Match.ActivePlanningFaction));
+            AddGameMenuBtn(list.transform, "FILL DANGAL METER (5/5)", PixelUITheme.PlaqueDark, () => Match.SandboxFillDangal(Match.ActivePlanningFaction));
+            AddGameMenuBtn(list.transform, "HEAL ALL UNITS & CLEAR ATTRITION", new Color(0.18f, 0.46f, 0.28f), () => Match.SandboxHealAll());
+
+            var wLbl = PixelUITheme.CreatePixelText("WLbl", list.transform, "<b>SET WEATHER IMMEDIATELY:</b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+            wLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
+
+            var wRow = new GameObject("WeatherRow");
+            wRow.transform.SetParent(list.transform, false);
+            var wHlg = wRow.AddComponent<HorizontalLayoutGroup>();
+            wHlg.spacing = 5f;
+            wHlg.childControlWidth = true;
+            wHlg.childControlHeight = true;
+            foreach (WeatherType wt in System.Enum.GetValues(typeof(WeatherType)))
+            {
+                WeatherType cap = wt;
+                string shortName = wt switch
+                {
+                    WeatherType.Maaliwalas => "Clear",
+                    WeatherType.Bagyo => "Bagyo",
+                    WeatherType.MatindingInit => "Heat",
+                    WeatherType.MakapalNaHamog => "Fog",
+                    _ => "Habagat"
+                };
+                var wb = PixelUITheme.CreatePixelButton($"W_{wt}", wRow.transform, shortName, PixelUITheme.CobaltBtn, 11.5f);
+                wb.onClick.AddListener(() => Match.SandboxSetWeather(cap));
+            }
+            _sandboxModal.SetActive(false);
         }
 
         private void ToggleFieldManual()

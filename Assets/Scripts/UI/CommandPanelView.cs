@@ -16,8 +16,6 @@ namespace Dangal.UI
     {
         private TextMeshProUGUI _dialText;
         private PixelUITheme.PixelStatBar _apBar;
-        private readonly Image[] _cardBlinkSegments = new Image[2];
-        private int _blinkCardCount;
         private Image _selectedCardThumb;
         private TextMeshProUGUI _logText;
         private Button _undoBtn;
@@ -58,26 +56,6 @@ namespace Dangal.UI
             apRt.offsetMin = new Vector2(126, -32);
             apRt.offsetMax = new Vector2(-8, -8);
 
-            // Blinking overlay segments on AP bar for 1 or 2 used/stacked Diskarte cards
-            Transform trackTr = _apBar.FillRt != null ? _apBar.FillRt.parent : null;
-            if (trackTr != null)
-            {
-                for (int s = 0; s < 2; s++)
-                {
-                    var segGo = new GameObject($"CardBlinkSeg_{s}");
-                    segGo.transform.SetParent(trackTr, false);
-                    var srt = segGo.AddComponent<RectTransform>();
-                    srt.anchorMin = new Vector2(s * 0.25f, 0f);
-                    srt.anchorMax = new Vector2((s + 1) * 0.25f, 1f);
-                    srt.offsetMin = new Vector2(3, 3);
-                    srt.offsetMax = new Vector2(-3, -3);
-                    var simg = segGo.AddComponent<Image>();
-                    simg.color = new Color(1f, 0.85f, 0.25f, 0f);
-                    segGo.SetActive(false);
-                    _cardBlinkSegments[s] = simg;
-                }
-            }
-
             _dialText = PixelUITheme.CreatePixelText("DialTxt", dialBox.transform, "", 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.TopLeft);
             _dialText.rectTransform.offsetMin = new Vector2(126, 8);
             _dialText.rectTransform.offsetMax = new Vector2(-8, -36);
@@ -115,38 +93,10 @@ namespace Dangal.UI
             _primaryBtn.onClick.AddListener(() => onPrimaryAction?.Invoke());
         }
 
-        private void Update()
-        {
-            if (_blinkCardCount <= 0) return;
-            float pulse = 0.25f + 0.65f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f));
-            for (int i = 0; i < _cardBlinkSegments.Length; i++)
-            {
-                if (_cardBlinkSegments[i] == null) continue;
-                bool active = i < _blinkCardCount;
-                _cardBlinkSegments[i].gameObject.SetActive(active);
-                if (active)
-                    _cardBlinkSegments[i].color = new Color(1f, 0.86f, 0.24f, pulse);
-            }
-        }
-
         public void RefreshDial(Faction faction, PlayerLockInPlan plan, int maxAp, MatchPhase phase, List<string> activeEffects = null)
         {
             if (_apBar != null && plan != null)
                 _apBar.SetValue(plan.TotalApAllocated, maxAp, new Color(0.22f, 0.62f, 0.94f));
-
-            _blinkCardCount = 0;
-            if (plan != null && (phase == MatchPhase.CommandAndWeather || phase == MatchPhase.LockInPlayer1 || phase == MatchPhase.LockInPlayer2))
-            {
-                if (plan.StackedCards != null && plan.StackedCards.Count > 0)
-                    _blinkCardCount = Mathf.Min(2, plan.StackedCards.Count);
-                else if (plan.SelectedCard != null)
-                    _blinkCardCount = 1;
-            }
-            if (_blinkCardCount == 0)
-            {
-                for (int i = 0; i < _cardBlinkSegments.Length; i++)
-                    if (_cardBlinkSegments[i] != null) _cardBlinkSegments[i].gameObject.SetActive(false);
-            }
 
             if (_dialText != null && plan != null)
             {

@@ -84,6 +84,8 @@ namespace Dangal.Gameplay
         private int _p2ApModNextRound;
         private bool _p1CutSupplyNextRound;
         private bool _p2CutSupplyNextRound;
+        private bool _p1PilitNaMartsaNextRound;
+        private bool _p2PilitNaMartsaNextRound;
 
         private readonly List<string> _combatLog = new List<string>();
         public IReadOnlyList<string> CombatLog => _combatLog;
@@ -302,6 +304,20 @@ namespace Dangal.Gameplay
             P2AvailableAp = Mathf.Max(1, MaxApPerRound + _p2ApModNextRound);
             _p1ApModNextRound = _p2ApModNextRound = 0;
             _p1BurnUsedThisRound = _p2BurnUsedThisRound = false;
+            if (_p1PilitNaMartsaNextRound)
+            {
+                _p1PilitNaMartsaNextRound = false;
+                foreach (var u in Units.GetUnitsForFaction(Faction.Player1))
+                    if (!u.IsStructure) u.NightRaidBuffActive = true;
+                Log("P1 Pilit na Martsa (+1 Move) active this round!");
+            }
+            if (_p2PilitNaMartsaNextRound)
+            {
+                _p2PilitNaMartsaNextRound = false;
+                foreach (var u in Units.GetUnitsForFaction(Faction.Player2))
+                    if (!u.IsStructure) u.NightRaidBuffActive = true;
+                Log("P2 Pilit na Martsa (+1 Move) active this round!");
+            }
             Grid.SnapshotRoundStartBaryos();
 
             // Weather drawn on every odd round (1, 3, 5, 7, 9, ...)
@@ -1280,9 +1296,9 @@ namespace Dangal.Gameplay
                     if (faction == Faction.Player1) _p1AlasNgLupaActive = true; else _p2AlasNgLupaActive = true;
                     break;
                 case DiskarteType.PilitNaMartsa:
-                    foreach (var u in Units.GetUnitsForFaction(faction))
-                        if (!u.IsStructure) u.NightRaidBuffActive = true;
-                    Log($"{faction} activated Pilit na Martsa (+1 Move)!");
+                    if (faction == Faction.Player1) _p1PilitNaMartsaNextRound = true;
+                    else _p2PilitNaMartsaNextRound = true;
+                    Log($"{faction} activated Pilit na Martsa (+1 Move next round)!");
                     break;
                 case DiskarteType.PalitPwesto:
                     var hqCmd = Units.GetCommandUnit(faction);
@@ -1529,6 +1545,55 @@ namespace Dangal.Gameplay
             foreach (var u in Units.AllUnits)
                 if (u.InstanceId == id) return u;
             return null;
+        }
+
+        public void SandboxAddCp(Faction f, int amount)
+        {
+            Economy.AddCP(f, amount);
+            Log($"[SANDBOX] {f} granted +{amount} CP.");
+            OnStateChanged?.Invoke();
+        }
+
+        public void SandboxRefillAp(Faction f)
+        {
+            if (f == Faction.Player1) P1AvailableAp = 12;
+            else P2AvailableAp = 12;
+            Log($"[SANDBOX] {f} AP refilled to 12.");
+            OnStateChanged?.Invoke();
+        }
+
+        public void SandboxSetWeather(WeatherType type)
+        {
+            Weather.SetWeather(type);
+            Log($"[SANDBOX] Weather changed to {type}.");
+            OnStateChanged?.Invoke();
+        }
+
+        public void SandboxHealAll()
+        {
+            foreach (var u in Units.AllUnits)
+            {
+                if (!u.IsAlive) continue;
+                u.AttritionTokens = 0;
+                u.CurrentHp = u.EffectiveMaxHp;
+                u.View?.RefreshVisuals();
+            }
+            Log("[SANDBOX] All units healed to full HP & Attrition cleared.");
+            OnStateChanged?.Invoke();
+        }
+
+        public void SandboxDrawCard(Faction f)
+        {
+            Cards.DrawCard(f, 12);
+            Log($"[SANDBOX] {f} drew 1 Diskarte card.");
+            OnStateChanged?.Invoke();
+        }
+
+        public void SandboxFillDangal(Faction f)
+        {
+            Cards.ResetSignatureCooldown(f);
+            Log($"[SANDBOX] {f} Signature Skill ready!");
+            OnStateChanged?.Invoke();
         }
 
         public void Log(string msg)

@@ -8,8 +8,8 @@ using Dangal.Core;
 namespace Dangal.UI
 {
     /// <summary>
-    /// Standard PC Video-Game Settings modal organized into 4 clean tabs:
-    /// DISPLAY, GRAPHICS, AUDIO, and GAMEPLAY, with a 15-second "Keep Changes?" revert timer.
+    /// Slim, modern PC Video-Game Settings modal with 3 clean tabs:
+    /// VIDEO (Display + Graphics), AUDIO, and GAMEPLAY, with a 15-second Keep Changes revert timer.
     /// </summary>
     public class DisplaySettingsView : MonoBehaviour
     {
@@ -22,17 +22,15 @@ namespace Dangal.UI
         private List<Resolution> _resolutions = new List<Resolution>();
         private int _resIndex;
 
-        private readonly GameObject[] _tabPages = new GameObject[4];
-        private readonly Button[] _tabButtons = new Button[4];
+        private readonly GameObject[] _tabPages = new GameObject[3];
+        private readonly Button[] _tabButtons = new Button[3];
         private int _activeTab = 0;
 
-        // Display
+        // Video (Display + Graphics)
         private TextMeshProUGUI _modeValTxt;
         private TextMeshProUGUI _resValTxt;
         private TextMeshProUGUI _monValTxt;
         private TextMeshProUGUI _uiScaleValTxt;
-
-        // Graphics
         private TextMeshProUGUI _vsyncValTxt;
         private TextMeshProUGUI _fpsValTxt;
         private TextMeshProUGUI _qualValTxt;
@@ -75,37 +73,37 @@ namespace Dangal.UI
 
             var panel = PixelUITheme.CreatePixelPanel(
                 "DisplaySettingsPanel", _rootModal.transform,
-                new Color(0.06f, 0.08f, 0.11f, 0.58f), PixelUITheme.GoldTrim,
-                new Vector2(0.16f, 0.11f), new Vector2(0.84f, 0.89f),
+                new Color(0.06f, 0.08f, 0.11f, 0.62f), PixelUITheme.GoldTrim,
+                new Vector2(0.18f, 0.12f), new Vector2(0.82f, 0.88f),
                 Vector2.zero, Vector2.zero);
 
             // Header
             var header = PixelUITheme.CreatePixelPanel(
                 "Header", panel.transform,
-                new Color(0.12f, 0.15f, 0.20f, 0.88f), PixelUITheme.GoldTrim,
+                new Color(0.12f, 0.15f, 0.20f, 0.90f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(12f, -50f), new Vector2(-12f, -10f));
+                new Vector2(12f, -46f), new Vector2(-12f, -10f));
             var hTxt = PixelUITheme.CreatePixelText("Title", header.transform,
-                "<b>SETTINGS</b>", 16f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineLeft);
+                "<b>SETTINGS</b>", 15f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineLeft);
             hTxt.rectTransform.offsetMin = new Vector2(14f, 2f);
 
-            var closeBtn = PixelUITheme.CreatePixelButton("CloseBtn", header.transform, "X CLOSE", PixelUITheme.CrimsonBtn, 12f);
-            var cRt = closeBtn.GetComponent<RectTransform>();
+            var closeX = PixelUITheme.CreatePixelText("CloseX", header.transform, "<b>X</b>", 17f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            var cRt = closeX.rectTransform;
             cRt.anchorMin = new Vector2(1f, 0.5f);
             cRt.anchorMax = new Vector2(1f, 0.5f);
             cRt.pivot = new Vector2(1f, 0.5f);
-            cRt.sizeDelta = new Vector2(92f, 28f);
+            cRt.sizeDelta = new Vector2(30f, 26f);
             cRt.anchoredPosition = new Vector2(-8f, 0f);
-            closeBtn.onClick.AddListener(Hide);
+            closeX.gameObject.AddComponent<Button>().onClick.AddListener(Hide);
 
-            // Tab Bar
+            // Tab Bar (3 tabs: VIDEO, AUDIO, GAMEPLAY)
             var tabBar = new GameObject("TabBar");
             tabBar.transform.SetParent(panel.transform, false);
             var tbRt = tabBar.AddComponent<RectTransform>();
             tbRt.anchorMin = new Vector2(0f, 1f);
             tbRt.anchorMax = new Vector2(1f, 1f);
-            tbRt.offsetMin = new Vector2(14f, -92f);
-            tbRt.offsetMax = new Vector2(-14f, -56f);
+            tbRt.offsetMin = new Vector2(14f, -84f);
+            tbRt.offsetMax = new Vector2(-14f, -52f);
             var tbHlg = tabBar.AddComponent<HorizontalLayoutGroup>();
             tbHlg.spacing = 8f;
             tbHlg.childControlWidth = true;
@@ -113,11 +111,11 @@ namespace Dangal.UI
             tbHlg.childForceExpandWidth = true;
             tbHlg.childForceExpandHeight = true;
 
-            string[] tabNames = { "DISPLAY", "GRAPHICS", "AUDIO", "GAMEPLAY" };
+            string[] tabNames = { "VIDEO", "AUDIO", "GAMEPLAY" };
             for (int i = 0; i < tabNames.Length; i++)
             {
                 int idx = i;
-                var btn = PixelUITheme.CreatePixelButton($"Tab_{tabNames[i]}", tabBar.transform, tabNames[i], PixelUITheme.PlaqueDark, 13f);
+                var btn = PixelUITheme.CreatePixelButton($"Tab_{tabNames[i]}", tabBar.transform, tabNames[i], PixelUITheme.PlaqueDark, 12.5f);
                 btn.onClick.AddListener(() => SelectTab(idx));
                 _tabButtons[i] = btn;
             }
@@ -125,39 +123,58 @@ namespace Dangal.UI
             // Body Frame
             var body = PixelUITheme.CreatePixelPanel(
                 "Body", panel.transform,
-                new Color(0.08f, 0.10f, 0.14f, 0.62f), PixelUITheme.GoldTrim,
+                new Color(0.08f, 0.10f, 0.14f, 0.64f), PixelUITheme.GoldTrim,
                 new Vector2(0f, 0f), new Vector2(1f, 1f),
-                new Vector2(14f, 62f), new Vector2(-14f, -98f));
+                new Vector2(14f, 56f), new Vector2(-14f, -90f));
 
-            // Create 4 Tab Pages
-            for (int i = 0; i < 4; i++)
+            // Create 3 Scrollable Tab Pages so nothing ever overflows
+            for (int i = 0; i < 3; i++)
             {
-                var page = new GameObject($"Page_{tabNames[i]}");
-                page.transform.SetParent(body.transform, false);
-                var prt = page.AddComponent<RectTransform>();
-                prt.anchorMin = Vector2.zero;
-                prt.anchorMax = Vector2.one;
-                prt.offsetMin = new Vector2(14f, 12f);
-                prt.offsetMax = new Vector2(-14f, -12f);
+                var scrollGo = new GameObject($"Page_{tabNames[i]}");
+                scrollGo.transform.SetParent(body.transform, false);
+                var sRt = scrollGo.AddComponent<RectTransform>();
+                sRt.anchorMin = Vector2.zero;
+                sRt.anchorMax = Vector2.one;
+                sRt.offsetMin = new Vector2(12f, 8f);
+                sRt.offsetMax = new Vector2(-12f, -8f);
+                scrollGo.AddComponent<RectMask2D>();
+                var sr = scrollGo.AddComponent<ScrollRect>();
+                sr.horizontal = false;
+                sr.vertical = true;
+                sr.scrollSensitivity = 32f;
 
-                var vlg = page.AddComponent<VerticalLayoutGroup>();
-                vlg.spacing = 10f;
+                var contentGo = new GameObject("Content");
+                contentGo.transform.SetParent(scrollGo.transform, false);
+                var ctRt = contentGo.AddComponent<RectTransform>();
+                ctRt.anchorMin = new Vector2(0f, 1f);
+                ctRt.anchorMax = new Vector2(1f, 1f);
+                ctRt.pivot = new Vector2(0.5f, 1f);
+                ctRt.offsetMin = Vector2.zero;
+                ctRt.offsetMax = Vector2.zero;
+
+                var vlg = contentGo.AddComponent<VerticalLayoutGroup>();
+                vlg.spacing = 6f;
+                vlg.padding = new RectOffset(4, 4, 4, 8);
                 vlg.childControlWidth = true;
                 vlg.childControlHeight = false;
                 vlg.childForceExpandWidth = true;
                 vlg.childForceExpandHeight = false;
+                contentGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-                _tabPages[i] = page;
+                sr.viewport = sRt;
+                sr.content = ctRt;
+                _tabPages[i] = scrollGo;
             }
 
-            // TAB 0: DISPLAY
-            AddSectionLabel(_tabPages[0].transform, "WINDOW & RESOLUTION");
-            _modeValTxt = AddCycleRow(_tabPages[0].transform, "Display Mode", () =>
+            // TAB 0: VIDEO (Display + Graphics combined, slim rows)
+            Transform videoRoot = _tabPages[0].GetComponent<ScrollRect>().content;
+            AddSectionLabel(videoRoot, "WINDOW & DISPLAY");
+            _modeValTxt = AddCycleRow(videoRoot, "Display Mode", () =>
             {
                 _pending.DisplayMode = (_pending.DisplayMode + 1) % 3;
                 RefreshLabels();
             });
-            _resValTxt = AddCycleRow(_tabPages[0].transform, "Resolution", () =>
+            _resValTxt = AddCycleRow(videoRoot, "Resolution", () =>
             {
                 if (_resolutions.Count > 0)
                 {
@@ -169,78 +186,77 @@ namespace Dangal.UI
                     RefreshLabels();
                 }
             });
-            _monValTxt = AddCycleRow(_tabPages[0].transform, "Target Monitor", () =>
+            _monValTxt = AddCycleRow(videoRoot, "Target Monitor", () =>
             {
                 int count = Mathf.Max(1, Display.displays.Length);
                 _pending.MonitorIndex = (_pending.MonitorIndex + 1) % count;
                 RefreshLabels();
             });
-            AddSectionLabel(_tabPages[0].transform, "INTERFACE SCALING");
-            _uiScaleValTxt = AddCycleRow(_tabPages[0].transform, "UI Scale", () =>
+            _uiScaleValTxt = AddCycleRow(videoRoot, "UI Scale", () =>
             {
                 _pending.UiScaleIndex = (_pending.UiScaleIndex + 1) % DisplaySettingsManager.UiScales.Length;
                 RefreshLabels();
             });
 
-            // TAB 1: GRAPHICS
-            AddSectionLabel(_tabPages[1].transform, "FRAME PACING & SYNC");
-            _vsyncValTxt = AddCycleRow(_tabPages[1].transform, "V-Sync", () =>
+            AddSectionLabel(videoRoot, "GRAPHICS & FRAME PACING");
+            _vsyncValTxt = AddCycleRow(videoRoot, "V-Sync", () =>
             {
                 _pending.VSyncCount = (_pending.VSyncCount + 1) % 3;
                 RefreshLabels();
             });
-            _fpsValTxt = AddCycleRow(_tabPages[1].transform, "Target FPS Cap", () =>
+            _fpsValTxt = AddCycleRow(videoRoot, "Target FPS Cap", () =>
             {
                 int curIdx = Array.IndexOf(DisplaySettingsManager.FpsOptions, _pending.TargetFps);
                 int nextIdx = (curIdx + 1) % DisplaySettingsManager.FpsOptions.Length;
                 _pending.TargetFps = DisplaySettingsManager.FpsOptions[nextIdx];
                 RefreshLabels();
             });
-            AddSectionLabel(_tabPages[1].transform, "RENDERING & LIGHTING");
-            _qualValTxt = AddCycleRow(_tabPages[1].transform, "Quality Preset", () =>
+            _qualValTxt = AddCycleRow(videoRoot, "Quality Preset", () =>
             {
                 _pending.QualityPreset = (_pending.QualityPreset + 1) % 4;
                 RefreshLabels();
             });
-            _qualSummaryTxt = PixelUITheme.CreatePixelText("QualSum", _tabPages[1].transform, "", 12f, PixelUITheme.TextMuted, TextAlignmentOptions.MidlineLeft);
-            _qualSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
-            (_brightSlider, _brightValTxt) = AddSliderRow(_tabPages[1].transform, "Brightness / Gamma", -1.5f, 1.5f, _pending.BrightnessExposure, v =>
+            _qualSummaryTxt = PixelUITheme.CreatePixelText("QualSum", videoRoot, "", 11.5f, PixelUITheme.TextMuted, TextAlignmentOptions.MidlineLeft);
+            _qualSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
+            (_brightSlider, _brightValTxt) = AddSliderRow(videoRoot, "Brightness / Gamma", -1.5f, 1.5f, _pending.BrightnessExposure, v =>
             {
                 _pending.BrightnessExposure = v;
                 RefreshLabels();
             });
 
-            // TAB 2: AUDIO
-            AddSectionLabel(_tabPages[2].transform, "VOLUME MIXER");
-            (_masterSlider, _masterValTxt) = AddSliderRow(_tabPages[2].transform, "Master Volume", 0f, 1f, _pending.MasterVolume, v =>
+            // TAB 1: AUDIO
+            Transform audioRoot = _tabPages[1].GetComponent<ScrollRect>().content;
+            AddSectionLabel(audioRoot, "VOLUME MIXER");
+            (_masterSlider, _masterValTxt) = AddSliderRow(audioRoot, "Master Volume", 0f, 1f, _pending.MasterVolume, v =>
             {
                 _pending.MasterVolume = v;
                 RefreshLabels();
             });
-            (_sfxSlider, _sfxValTxt) = AddSliderRow(_tabPages[2].transform, "Combat & UI SFX", 0f, 1f, _pending.SfxVolume, v =>
+            (_sfxSlider, _sfxValTxt) = AddSliderRow(audioRoot, "Combat & UI SFX", 0f, 1f, _pending.SfxVolume, v =>
             {
                 _pending.SfxVolume = v;
                 RefreshLabels();
             });
-            (_musicSlider, _musicValTxt) = AddSliderRow(_tabPages[2].transform, "Ambient & Music", 0f, 1f, _pending.MusicVolume, v =>
+            (_musicSlider, _musicValTxt) = AddSliderRow(audioRoot, "Ambient & Music", 0f, 1f, _pending.MusicVolume, v =>
             {
                 _pending.MusicVolume = v;
                 RefreshLabels();
             });
 
-            // TAB 3: GAMEPLAY & ACCESSIBILITY
-            AddSectionLabel(_tabPages[3].transform, "CAMERA & FEEDBACK");
-            (_shakeSlider, _shakeValTxt) = AddSliderRow(_tabPages[3].transform, "Screen Shake Intensity", 0f, 1f, _pending.ScreenShakeIntensity, v =>
+            // TAB 2: GAMEPLAY
+            Transform gameRoot = _tabPages[2].GetComponent<ScrollRect>().content;
+            AddSectionLabel(gameRoot, "CAMERA & ACCESSIBILITY");
+            (_shakeSlider, _shakeValTxt) = AddSliderRow(gameRoot, "Screen Shake Intensity", 0f, 1f, _pending.ScreenShakeIntensity, v =>
             {
                 _pending.ScreenShakeIntensity = v;
                 RefreshLabels();
             });
-            _motionValTxt = AddCycleRow(_tabPages[3].transform, "Reduce Camera Motion", () =>
+            _motionValTxt = AddCycleRow(gameRoot, "Reduce Camera Motion", () =>
             {
                 _pending.ReduceMotion = !_pending.ReduceMotion;
                 RefreshLabels();
             });
-            _hintsValTxt = AddCycleRow(_tabPages[3].transform, "Show Tactical Hints", () =>
+            _hintsValTxt = AddCycleRow(gameRoot, "Show Tactical Hints", () =>
             {
                 _pending.ShowTutorialHints = !_pending.ShowTutorialHints;
                 RefreshLabels();
@@ -252,8 +268,8 @@ namespace Dangal.UI
             var fRt = footer.AddComponent<RectTransform>();
             fRt.anchorMin = new Vector2(0f, 0f);
             fRt.anchorMax = new Vector2(1f, 0f);
-            fRt.offsetMin = new Vector2(14f, 12f);
-            fRt.offsetMax = new Vector2(-14f, 52f);
+            fRt.offsetMin = new Vector2(14f, 10f);
+            fRt.offsetMax = new Vector2(-14f, 48f);
             var fHlg = footer.AddComponent<HorizontalLayoutGroup>();
             fHlg.spacing = 12f;
             fHlg.childControlWidth = true;
@@ -261,7 +277,7 @@ namespace Dangal.UI
             fHlg.childForceExpandWidth = true;
             fHlg.childForceExpandHeight = true;
 
-            var resetBtn = PixelUITheme.CreatePixelButton("ResetBtn", footer.transform, "RESET TO DEFAULTS", PixelUITheme.PlaqueDark, 13f);
+            var resetBtn = PixelUITheme.CreatePixelButton("ResetBtn", footer.transform, "RESET TO DEFAULTS", PixelUITheme.PlaqueDark, 12.5f);
             resetBtn.onClick.AddListener(() =>
             {
                 _pending = DisplaySettingsManager.GetDefaults();
@@ -269,7 +285,7 @@ namespace Dangal.UI
                 RefreshLabels();
             });
 
-            var applyBtn = PixelUITheme.CreatePixelButton("ApplyBtn", footer.transform, "APPLY CHANGES", PixelUITheme.CrimsonBtn, 13f);
+            var applyBtn = PixelUITheme.CreatePixelButton("ApplyBtn", footer.transform, "APPLY CHANGES", PixelUITheme.CrimsonBtn, 12.5f);
             applyBtn.onClick.AddListener(ApplyPendingChanges);
 
             BuildConfirmModal(panel.transform);
@@ -461,9 +477,9 @@ namespace Dangal.UI
 
         private static void AddSectionLabel(Transform parent, string text)
         {
-            var t = PixelUITheme.CreatePixelText($"Sec_{text}", parent, $"<b><color=#F5C451>{text}</color></b>", 12.5f, PixelUITheme.GoldSoft, TextAlignmentOptions.BottomLeft);
+            var t = PixelUITheme.CreatePixelText($"Sec_{text}", parent, $"<b><color=#F5C451>{text}</color></b>", 12f, PixelUITheme.GoldSoft, TextAlignmentOptions.BottomLeft);
             var le = t.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 22f;
+            le.preferredHeight = 20f;
         }
 
         private static TextMeshProUGUI AddCycleRow(Transform parent, string label, Action onCycle)
@@ -471,27 +487,27 @@ namespace Dangal.UI
             var row = new GameObject($"Row_{label}");
             row.transform.SetParent(parent, false);
             var le = row.AddComponent<LayoutElement>();
-            le.preferredHeight = 36f;
+            le.preferredHeight = 28f;
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6f;
+            hlg.spacing = 4f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
 
-            var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+            var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
             lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            var prevBtn = PixelUITheme.CreatePixelButton("PrevBtn", row.transform, "<", PixelUITheme.PlaqueDark, 14f);
-            prevBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            var prevBtn = PixelUITheme.CreatePixelButton("PrevBtn", row.transform, "<", PixelUITheme.PlaqueDark, 12.5f);
+            prevBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 28f;
             prevBtn.onClick.AddListener(() => onCycle?.Invoke());
 
             var valBox = PixelUITheme.CreatePixelPanel("ValBox", row.transform, new Color(0.14f, 0.17f, 0.22f, 0.92f), PixelUITheme.GoldTrim,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            valBox.AddComponent<LayoutElement>().preferredWidth = 204f;
-            var valTxt = PixelUITheme.CreatePixelText("Val", valBox.transform, "", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
+            valBox.AddComponent<LayoutElement>().preferredWidth = 178f;
+            var valTxt = PixelUITheme.CreatePixelText("Val", valBox.transform, "", 12f, PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
 
-            var nextBtn = PixelUITheme.CreatePixelButton("NextBtn", row.transform, ">", PixelUITheme.PlaqueDark, 14f);
-            nextBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 34f;
+            var nextBtn = PixelUITheme.CreatePixelButton("NextBtn", row.transform, ">", PixelUITheme.PlaqueDark, 12.5f);
+            nextBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 28f;
             nextBtn.onClick.AddListener(() => onCycle?.Invoke());
 
             return valTxt;
@@ -502,27 +518,27 @@ namespace Dangal.UI
             var row = new GameObject($"SliderRow_{label}");
             row.transform.SetParent(parent, false);
             var le = row.AddComponent<LayoutElement>();
-            le.preferredHeight = 36f;
+            le.preferredHeight = 28f;
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            hlg.spacing = 8f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
 
-            var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+            var lbl = PixelUITheme.CreatePixelText("Lbl", row.transform, label, 13f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
             lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
             var sliderGo = new GameObject("Slider");
             sliderGo.transform.SetParent(row.transform, false);
-            sliderGo.AddComponent<LayoutElement>().preferredWidth = 210f;
+            sliderGo.AddComponent<LayoutElement>().preferredWidth = 178f;
             var bg = sliderGo.AddComponent<Image>();
-            bg.color = new Color(0.18f, 0.20f, 0.24f, 1f);
+            bg.color = new Color(0.14f, 0.17f, 0.22f, 0.92f);
 
             var fillArea = new GameObject("FillArea");
             fillArea.transform.SetParent(sliderGo.transform, false);
             var faRt = fillArea.AddComponent<RectTransform>();
-            faRt.anchorMin = new Vector2(0f, 0.25f);
-            faRt.anchorMax = new Vector2(1f, 0.75f);
+            faRt.anchorMin = new Vector2(0f, 0.34f);
+            faRt.anchorMax = new Vector2(1f, 0.66f);
             faRt.offsetMin = new Vector2(6f, 0f);
             faRt.offsetMax = new Vector2(-6f, 0f);
 
@@ -541,13 +557,13 @@ namespace Dangal.UI
             var haRt = handleArea.AddComponent<RectTransform>();
             haRt.anchorMin = Vector2.zero;
             haRt.anchorMax = Vector2.one;
-            haRt.offsetMin = new Vector2(8f, 0f);
-            haRt.offsetMax = new Vector2(-8f, 0f);
+            haRt.offsetMin = new Vector2(6f, 0f);
+            haRt.offsetMax = new Vector2(-6f, 0f);
 
             var handle = new GameObject("Handle");
             handle.transform.SetParent(handleArea.transform, false);
             var hRt = handle.AddComponent<RectTransform>();
-            hRt.sizeDelta = new Vector2(14f, 24f);
+            hRt.sizeDelta = new Vector2(10f, 18f);
             var handleImg = handle.AddComponent<Image>();
             handleImg.color = Color.white;
 
@@ -559,8 +575,8 @@ namespace Dangal.UI
             slider.SetValueWithoutNotify(initial);
             slider.onValueChanged.AddListener(v => onChanged?.Invoke(v));
 
-            var valTxt = PixelUITheme.CreatePixelText("Val", row.transform, "", 13f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineRight);
-            valTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 66f;
+            var valTxt = PixelUITheme.CreatePixelText("Val", row.transform, "", 12f, PixelUITheme.GoldSoft, TextAlignmentOptions.MidlineRight);
+            valTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 56f;
 
             return (slider, valTxt);
         }

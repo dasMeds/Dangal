@@ -114,6 +114,13 @@ namespace Dangal.Weather
             return drawn;
         }
 
+        public void SetWeather(WeatherType type)
+        {
+            var found = DangalDataRegistry.WeatherCards.Find(w => w.Type == type);
+            if (found != null)
+                ApplyWeatherVisuals(found);
+        }
+
         public void ApplyWeatherVisuals(WeatherCardDefinition weather)
         {
             CurrentWeather = weather;
