@@ -16,15 +16,41 @@ namespace Dangal.Weather
         private ColorAdjustments _colorAdj;
         private Bloom _bloom;
         private Light _sunLight;
+        private Material _skyboxMat;
+        private Material _cloudShadowMat;
+        private float _skyCloudRot;
         private readonly List<(Transform tr, Vector3 basePos, float speed)> _clouds = new List<(Transform, Vector3, float)>();
         private readonly List<Material> _cloudMats = new List<Material>();
         private WeatherType _currentWeather = WeatherType.Maaliwalas;
 
         private void Awake()
         {
+            SetupSkybox();
             SetupVolume();
             SetupLowPolyClouds();
+            ApplyWeatherMood(_currentWeather);
             DisplaySettingsManager.OnSettingsApplied += OnDisplaySettingsApplied;
+        }
+
+        private void SetupSkybox()
+        {
+            var cat = EnvironmentAssetCatalog.Load();
+            if (cat != null && cat.LowPolySkyboxMat != null)
+            {
+                _skyboxMat = new Material(cat.LowPolySkyboxMat);
+            }
+            else
+            {
+                var shader = Shader.Find("Skybox/Farland Skies/Low Poly");
+                if (shader != null) _skyboxMat = new Material(shader);
+            }
+
+            if (_skyboxMat != null)
+            {
+                RenderSettings.skybox = _skyboxMat;
+                if (UnityEngine.Camera.main != null)
+                    UnityEngine.Camera.main.clearFlags = CameraClearFlags.Skybox;
+            }
         }
 
         private void OnDestroy()
@@ -61,7 +87,13 @@ namespace Dangal.Weather
                         _colorAdj.saturation.Override(-18f);
                     }
                     if (_bloom != null) _bloom.intensity.Override(highVfx ? 0.35f : 0.1f);
-                    UpdateClouds(new Color(0.42f, 0.46f, 0.54f, 0.92f), true);
+                    ApplySkyboxMood(
+                        top: new Color(0.03f, 0.05f, 0.14f),
+                        mid: new Color(0.08f, 0.12f, 0.24f),
+                        bot: new Color(0.04f, 0.06f, 0.14f),
+                        starsAlpha: 0.05f, moonAlpha: 0.15f, sunAlpha: 0f,
+                        cloudTint: new Color(0.28f, 0.32f, 0.42f, 1f), exposure: 0.85f);
+                    UpdateClouds(new Color(0.18f, 0.21f, 0.28f, 0.32f), true);
                     break;
 
                 case WeatherType.MatindingInit:
@@ -73,6 +105,12 @@ namespace Dangal.Weather
                         _colorAdj.saturation.Override(12f);
                     }
                     if (_bloom != null) _bloom.intensity.Override(highVfx ? 0.45f : 0.15f);
+                    ApplySkyboxMood(
+                        top: new Color(0.10f, 0.26f, 0.58f),
+                        mid: new Color(0.42f, 0.62f, 0.86f),
+                        bot: new Color(0.92f, 0.72f, 0.44f),
+                        starsAlpha: 0f, moonAlpha: 0f, sunAlpha: 1f,
+                        cloudTint: new Color(1.0f, 0.96f, 0.88f, 1f), exposure: 1.15f);
                     UpdateClouds(new Color(0.98f, 0.96f, 0.90f, 0.55f), false);
                     break;
 
@@ -85,7 +123,13 @@ namespace Dangal.Weather
                         _colorAdj.saturation.Override(-22f);
                     }
                     if (_bloom != null) _bloom.intensity.Override(highVfx ? 0.30f : 0.1f);
-                    UpdateClouds(new Color(0.82f, 0.85f, 0.88f, 0.80f), true);
+                    ApplySkyboxMood(
+                        top: new Color(0.16f, 0.24f, 0.36f),
+                        mid: new Color(0.46f, 0.54f, 0.62f),
+                        bot: new Color(0.68f, 0.74f, 0.78f),
+                        starsAlpha: 0.15f, moonAlpha: 0.35f, sunAlpha: 0f,
+                        cloudTint: new Color(0.76f, 0.80f, 0.84f, 1f), exposure: 0.95f);
+                    UpdateClouds(new Color(0.74f, 0.78f, 0.82f, 0.26f), true);
                     break;
 
                 case WeatherType.Habagat:
@@ -97,10 +141,16 @@ namespace Dangal.Weather
                         _colorAdj.saturation.Override(-10f);
                     }
                     if (_bloom != null) _bloom.intensity.Override(highVfx ? 0.30f : 0.1f);
-                    UpdateClouds(new Color(0.58f, 0.63f, 0.70f, 0.85f), true);
+                    ApplySkyboxMood(
+                        top: new Color(0.05f, 0.11f, 0.26f),
+                        mid: new Color(0.14f, 0.24f, 0.42f),
+                        bot: new Color(0.24f, 0.34f, 0.48f),
+                        starsAlpha: 0.10f, moonAlpha: 0.30f, sunAlpha: 0f,
+                        cloudTint: new Color(0.52f, 0.58f, 0.68f, 1f), exposure: 0.92f);
+                    UpdateClouds(new Color(0.36f, 0.42f, 0.52f, 0.28f), true);
                     break;
 
-                default: // Maaliwalas
+                default: // Maaliwalas - Farland Skies Low Poly deep starry night/twilight look
                     if (_sunLight != null) { _sunLight.color = new Color(1.0f, 0.96f, 0.88f); _sunLight.intensity = 1.15f; }
                     if (_colorAdj != null)
                     {
@@ -109,7 +159,13 @@ namespace Dangal.Weather
                         _colorAdj.saturation.Override(4f);
                     }
                     if (_bloom != null) _bloom.intensity.Override(highVfx ? 0.22f : 0.05f);
-                    UpdateClouds(new Color(0.98f, 0.98f, 0.96f, 0.78f), true);
+                    ApplySkyboxMood(
+                        top: new Color(0.02f, 0.08f, 0.28f),
+                        mid: new Color(0.05f, 0.20f, 0.50f),
+                        bot: new Color(0.04f, 0.14f, 0.36f),
+                        starsAlpha: 1.0f, moonAlpha: 1.0f, sunAlpha: 0f,
+                        cloudTint: new Color(0.82f, 0.88f, 1.0f, 1f), exposure: 1.05f);
+                    UpdateClouds(new Color(0.94f, 0.96f, 1.00f, 0.24f), true);
                     break;
             }
         }
@@ -128,72 +184,194 @@ namespace Dangal.Weather
 
         private void SetupLowPolyClouds()
         {
-            var cat = EnvironmentAssetCatalog.Load();
-            var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
             _cloudMats.Clear();
+            var baseMat = DangalMaterials.CreateLitInstance(new Color(0.94f, 0.96f, 1.0f, 0.78f));
+            baseMat.SetFloat("_Smoothness", 0.05f);
+            baseMat.SetFloat("_Surface", 1f);
+            baseMat.SetFloat("_Blend", 0f);
+            baseMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            baseMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            baseMat.SetInt("_ZWrite", 0);
+            baseMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            baseMat.renderQueue = 3000;
+            _cloudMats.Add(baseMat);
 
-            // Slice individual cloud silhouettes out of the Farland Skies Low Poly cloud panoramas
-            // (Clouds_LP_02 / 03 are 12288x2048 6:1 strips; Clouds_LP_01 is 8192x6144)
-            (int texIdx, Vector2 uvScale, Vector2 uvOff, float aspect)[] variants =
-            {
-                (1, new Vector2(0.16f, 0.85f), new Vector2(0.02f, 0.08f), 1.85f),
-                (1, new Vector2(0.18f, 0.85f), new Vector2(0.32f, 0.08f), 2.10f),
-                (1, new Vector2(0.15f, 0.85f), new Vector2(0.66f, 0.08f), 1.70f),
-                (2, new Vector2(0.17f, 0.85f), new Vector2(0.10f, 0.08f), 2.00f),
-                (2, new Vector2(0.16f, 0.85f), new Vector2(0.48f, 0.08f), 1.90f),
-                (0, new Vector2(0.24f, 0.30f), new Vector2(0.18f, 0.35f), 1.65f)
-            };
-
-            bool hasFarland = cat != null && cat.CloudTextures != null && cat.CloudTextures.Count > 0;
-            for (int v = 0; v < variants.Length; v++)
-            {
-                var m = new Material(shader);
-                if (hasFarland)
-                {
-                    var tex = cat.CloudTextures[variants[v].texIdx % cat.CloudTextures.Count];
-                    m.mainTexture = tex;
-                    m.mainTextureScale = variants[v].uvScale;
-                    m.mainTextureOffset = variants[v].uvOff;
-                }
-                else
-                {
-                    m.mainTexture = DangalTextures.GetFogWispyTexture();
-                }
-                m.color = new Color(1f, 1f, 1f, 0.44f);
-                _cloudMats.Add(m);
-            }
+            var shadowShader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            _cloudShadowMat = new Material(shadowShader);
+            _cloudShadowMat.mainTexture = BuildSoftRadialTexture(64);
+            _cloudShadowMat.color = new Color(0.02f, 0.04f, 0.07f, 0.24f);
 
             var root = new GameObject("LowPolyClouds");
             root.transform.SetParent(transform, false);
 
+            Mesh puffMesh = BuildFlatLowPolyPuffMesh();
             var rng = new System.Random(1896);
+            var placed = new List<Vector2>();
+
             for (int i = 0; i < 12; i++)
             {
-                int vIdx = i % variants.Length;
-                var cloud = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                DestroyImmediate(cloud.GetComponent<Collider>());
-                cloud.name = $"FarlandCloud_{i}_V{vIdx}";
+                Vector3 basePos = Vector3.zero;
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    float cx = -30f + (float)rng.NextDouble() * 60f;
+                    float cz = -24f + (float)rng.NextDouble() * 48f;
+                    bool ok = true;
+                    for (int j = 0; j < placed.Count; j++)
+                    {
+                        if (Vector2.Distance(new Vector2(cx, cz), placed[j]) < 9.0f) { ok = false; break; }
+                    }
+                    if (ok || tries == 39)
+                    {
+                        placed.Add(new Vector2(cx, cz));
+                        basePos = new Vector3(cx, 7.6f + (float)rng.NextDouble() * 2.0f, cz);
+                        break;
+                    }
+                }
+
+                var cloud = new GameObject($"FarlandCloud3D_{i}");
                 cloud.transform.SetParent(root.transform, false);
-                Vector3 basePos = new Vector3(
-                    -24f + (i % 6) * 9.2f + (float)rng.NextDouble() * 3.0f,
-                    7.8f + (i % 3) * 0.9f,
-                    -16f + (i / 6) * 20f + (float)rng.NextDouble() * 12f);
                 cloud.transform.position = basePos;
-                cloud.transform.rotation = Quaternion.Euler(90f, (float)rng.Next(-12, 13), 0f);
-                float h = 2.1f + (float)rng.NextDouble() * 1.4f;
-                cloud.transform.localScale = new Vector3(h * variants[vIdx].aspect, h, 1f);
-                cloud.GetComponent<MeshRenderer>().sharedMaterial = _cloudMats[vIdx];
-                _clouds.Add((cloud.transform, basePos, 0.28f + (float)rng.NextDouble() * 0.26f));
+                cloud.transform.rotation = Quaternion.Euler(0f, (float)rng.Next(0, 360), 0f);
+
+                // Build a crisp, flat-bottomed Farland Skies 3D low-poly cloud cluster (4-7 faceted puffs)
+                int puffs = 4 + rng.Next(4);
+                float clusterScale = 0.78f + (float)rng.NextDouble() * 0.65f;
+                for (int p = 0; p < puffs; p++)
+                {
+                    var puffGo = new GameObject($"Puff_{p}");
+                    puffGo.transform.SetParent(cloud.transform, false);
+                    float px = (p == 0) ? 0f : ((float)rng.NextDouble() * 2f - 1f) * 1.15f;
+                    float pz = (p == 0) ? 0f : ((float)rng.NextDouble() * 2f - 1f) * 0.55f;
+                    float r = (p == 0) ? 0.85f : (0.45f + (float)rng.NextDouble() * 0.45f);
+                    float py = (p == 0) ? 0.22f : (0.04f + (float)rng.NextDouble() * 0.16f);
+                    puffGo.transform.localPosition = new Vector3(px, py, pz) * clusterScale;
+                    puffGo.transform.localRotation = Quaternion.Euler(0f, (float)rng.Next(0, 360), 0f);
+                    puffGo.transform.localScale = new Vector3(r * 1.35f, r * 0.72f, r * 1.15f) * clusterScale;
+
+                    var mf = puffGo.AddComponent<MeshFilter>();
+                    mf.sharedMesh = puffMesh;
+                    var mr = puffGo.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = baseMat;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+
+                // Soft rolling ground shadow beneath the cloud (y = 0.38 so it projects cleanly over flat hexes & water)
+                var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                DestroyImmediate(shadow.GetComponent<Collider>());
+                shadow.name = "CloudShadow";
+                shadow.transform.SetParent(cloud.transform, false);
+                shadow.transform.position = new Vector3(basePos.x + 1.1f, 0.38f, basePos.z - 0.9f);
+                shadow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                shadow.transform.localScale = new Vector3(5.4f * clusterScale, 3.8f * clusterScale, 1f);
+                var smr = shadow.GetComponent<MeshRenderer>();
+                smr.sharedMaterial = _cloudShadowMat;
+                smr.shadowCastingMode = ShadowCastingMode.Off;
+                smr.receiveShadows = false;
+
+                _clouds.Add((cloud.transform, basePos, 0.24f + (float)rng.NextDouble() * 0.26f));
             }
+        }
+
+        private static Texture2D BuildSoftRadialTexture(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - d);
+                    a = a * a * (3f - 2f * a);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Mesh BuildFlatLowPolyPuffMesh()
+        {
+            // Low-poly icosahedron with duplicated per-triangle vertices for crisp flat-shaded facets
+            float t = (1f + Mathf.Sqrt(5f)) * 0.5f;
+            Vector3[] rawVerts =
+            {
+                new Vector3(-1,  t,  0).normalized, new Vector3( 1,  t,  0).normalized,
+                new Vector3(-1, -t,  0).normalized, new Vector3( 1, -t,  0).normalized,
+                new Vector3( 0, -1,  t).normalized, new Vector3( 0,  1,  t).normalized,
+                new Vector3( 0, -1, -t).normalized, new Vector3( 0,  1, -t).normalized,
+                new Vector3( t,  0, -1).normalized, new Vector3( t,  0,  1).normalized,
+                new Vector3(-t,  0, -1).normalized, new Vector3(-t,  0,  1).normalized
+            };
+
+            // Flatten bottom vertices slightly for a classic stylized low-poly cloud base
+            for (int i = 0; i < rawVerts.Length; i++)
+                if (rawVerts[i].y < -0.15f) rawVerts[i].y *= 0.45f;
+
+            int[] faces =
+            {
+                0,11,5,  0,5,1,   0,1,7,   0,7,10,  0,10,11,
+                1,5,9,   5,11,4,  11,10,2, 10,7,6,  7,1,8,
+                3,9,4,   3,4,2,   3,2,6,   3,6,8,   3,8,9,
+                4,9,5,   2,4,11,  6,2,10,  8,6,7,   9,8,1
+            };
+
+            var verts = new Vector3[faces.Length];
+            var norms = new Vector3[faces.Length];
+            var tris = new int[faces.Length];
+            for (int i = 0; i < faces.Length; i += 3)
+            {
+                Vector3 a = rawVerts[faces[i]];
+                Vector3 b = rawVerts[faces[i + 1]];
+                Vector3 c = rawVerts[faces[i + 2]];
+                Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                verts[i] = a; verts[i + 1] = b; verts[i + 2] = c;
+                norms[i] = n; norms[i + 1] = n; norms[i + 2] = n;
+                tris[i] = i; tris[i + 1] = i + 1; tris[i + 2] = i + 2;
+            }
+
+            var mesh = new Mesh { name = "FarlandLowPolyCloudPuff" };
+            mesh.vertices = verts;
+            mesh.normals = norms;
+            mesh.triangles = tris;
+            return mesh;
+        }
+
+        private void ApplySkyboxMood(Color top, Color mid, Color bot, float starsAlpha, float moonAlpha, float sunAlpha, Color cloudTint, float exposure)
+        {
+            if (_skyboxMat == null) return;
+            _skyboxMat.SetColor("_TopColor", top);
+            _skyboxMat.SetColor("_MiddleColor", mid);
+            _skyboxMat.SetColor("_BottomColor", bot);
+            _skyboxMat.SetFloat("_TopExponent", 1.2f);
+            _skyboxMat.SetFloat("_BottomExponent", 1.1f);
+            _skyboxMat.SetColor("_StarsTint", new Color(0.92f, 0.95f, 1f, starsAlpha));
+            _skyboxMat.SetFloat("_StarsExtinction", 2.0f);
+            _skyboxMat.SetFloat("_StarsTwinklingSpeed", 8.0f);
+            _skyboxMat.SetColor("_MoonTint", new Color(0.84f, 0.92f, 1f, moonAlpha));
+            _skyboxMat.SetFloat("_MoonSize", 0.90f);
+            _skyboxMat.SetFloat("_MoonHalo", 1.25f);
+            _skyboxMat.SetColor("_SunTint", new Color(1.0f, 0.86f, 0.56f, sunAlpha));
+            _skyboxMat.SetFloat("_SunSize", 0.85f);
+            _skyboxMat.SetFloat("_SunHalo", 1.25f);
+            _skyboxMat.SetColor("_CloudsTint", cloudTint);
+            _skyboxMat.SetFloat("_Exposure", exposure);
         }
 
         private void UpdateClouds(Color col, bool visible)
         {
             bool show = _currentWeather == WeatherType.Maaliwalas || (visible && _currentWeather != WeatherType.MatindingInit);
-            // Semi-opaque Farland Skies clouds: clearly visible as clouds while keeping board readable
-            float alpha = _currentWeather == WeatherType.Maaliwalas ? 0.44f : 0.30f;
+            float alpha = col.a > 0f && col.a < 0.99f ? col.a : 0.24f;
             for (int i = 0; i < _cloudMats.Count; i++)
                 if (_cloudMats[i] != null) _cloudMats[i].color = new Color(col.r, col.g, col.b, alpha);
+            if (_cloudShadowMat != null)
+            {
+                float sAlpha = (_currentWeather == WeatherType.Bagyo || _currentWeather == WeatherType.Habagat) ? 0.38f : 0.30f;
+                _cloudShadowMat.color = new Color(0.02f, 0.04f, 0.07f, sAlpha);
+            }
             for (int i = 0; i < _clouds.Count; i++)
                 if (_clouds[i].tr != null) _clouds[i].tr.gameObject.SetActive(show);
         }
@@ -201,11 +379,16 @@ namespace Dangal.Weather
         private void Update()
         {
             if (GameSessionConfig.ReduceMotion) return;
+            if (_skyboxMat != null)
+            {
+                _skyCloudRot = Mathf.Repeat(_skyCloudRot + Time.deltaTime * 0.6f, 360f);
+                _skyboxMat.SetFloat("_CloudsRotation", _skyCloudRot);
+            }
             for (int i = 0; i < _clouds.Count; i++)
             {
                 var (tr, basePos, spd) = _clouds[i];
                 if (tr == null || !tr.gameObject.activeSelf) continue;
-                float x = Mathf.Repeat(basePos.x + Time.time * spd + 18f, 36f) - 18f;
+                float x = Mathf.Repeat(basePos.x + Time.time * spd + 32f, 64f) - 32f;
                 tr.position = new Vector3(x, basePos.y, basePos.z);
             }
         }

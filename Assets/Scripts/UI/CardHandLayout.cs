@@ -103,10 +103,10 @@ namespace Dangal.UI
         private void CreateCardButton(int idx, int total, string title, int initiative, Sprite artwork, string desc, bool selected, Action onClick)
         {
             float t = total <= 1 ? 0f : (idx / (float)(total - 1)) * 2f - 1f;
-            float spacing = total <= 1 ? 0f : Mathf.Min(108f, 520f / (total - 1));
-            // Reserve 168px on the right for the dedicated Signature slot
-            Vector2 basePos = new Vector2(-82f + t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 4f - 2f);
-            float baseAngle = -t * 2.8f;
+            float spacing = total <= 1 ? 0f : Mathf.Min(126f, 690f / (total - 1));
+            // Spread across full hand area (left of the 152px Signature slot)
+            Vector2 basePos = new Vector2(-80f + t * spacing * (total - 1) * 0.5f, -Mathf.Abs(t) * 3f - 2f);
+            float baseAngle = -t * 2.2f;
 
             var cardGo = PixelUITheme.CreatePixelPanel($"HandCard_{idx}", _container, PixelUITheme.PlaqueDark,
                 selected ? PixelUITheme.GoldSoft : PixelUITheme.GoldTrim,
@@ -192,27 +192,14 @@ namespace Dangal.UI
                 var artGo = new GameObject("Art");
                 artGo.transform.SetParent(parent, false);
                 var artRt = artGo.AddComponent<RectTransform>();
-                artRt.anchorMin = new Vector2(0.06f, 0.20f);
-                artRt.anchorMax = new Vector2(0.94f, 0.94f);
+                artRt.anchorMin = new Vector2(0.04f, 0.04f);
+                artRt.anchorMax = new Vector2(0.96f, 0.96f);
                 artRt.offsetMin = artRt.offsetMax = Vector2.zero;
                 var img = artGo.AddComponent<Image>();
                 img.sprite = artwork;
                 img.preserveAspect = true;
                 img.color = enabled ? Color.white : new Color(0.38f, 0.38f, 0.38f, 0.72f);
-            }
-            else
-            {
-                var phTag = PixelUITheme.CreatePixelPanel("PlaceholderBanner", parent,
-                    new Color(0.22f, 0.16f, 0.12f, 0.95f), PixelUITheme.GoldTrim,
-                    new Vector2(0.08f, 0.62f), new Vector2(0.92f, 0.80f), Vector2.zero, Vector2.zero);
-                PixelUITheme.CreatePixelText("PhTxt", phTag.transform, "<b>PLACEHOLDER</b>", 9.5f,
-                    PixelUITheme.GoldSoft, TextAlignmentOptions.Center);
-
-                var body = PixelUITheme.CreatePixelText("Desc", parent, $"<size=8.5>{desc}</size>", 8.5f,
-                    enabled ? PixelUITheme.TextLight : Color.gray, TextAlignmentOptions.Top);
-                body.rectTransform.anchorMin = new Vector2(0.06f, 0.22f);
-                body.rectTransform.anchorMax = new Vector2(0.94f, 0.60f);
-                body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
+                return;
             }
 
             var initBadge = PixelUITheme.CreatePixelPanel("InitBadge", parent,
@@ -225,12 +212,12 @@ namespace Dangal.UI
             initTxt.rectTransform.offsetMax = new Vector2(-2, -1);
             initTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
-            var nameTxt = PixelUITheme.CreatePixelText("Name", parent, $"<b>{title}</b>", 9.5f,
+            var nameTxt = PixelUITheme.CreatePixelText("Name", parent, $"<b>{title}</b>", 10.5f,
                 enabled ? PixelUITheme.GoldSoft : Color.gray, TextAlignmentOptions.Center);
-            nameTxt.rectTransform.anchorMin = new Vector2(0, 0);
-            nameTxt.rectTransform.anchorMax = new Vector2(1, 0.22f);
-            nameTxt.rectTransform.offsetMin = new Vector2(3, 2);
-            nameTxt.rectTransform.offsetMax = new Vector2(-3, 0);
+            nameTxt.rectTransform.anchorMin = new Vector2(0.06f, 0.10f);
+            nameTxt.rectTransform.anchorMax = new Vector2(0.94f, 0.78f);
+            nameTxt.rectTransform.offsetMin = Vector2.zero;
+            nameTxt.rectTransform.offsetMax = Vector2.zero;
         }
 
         private void Update()

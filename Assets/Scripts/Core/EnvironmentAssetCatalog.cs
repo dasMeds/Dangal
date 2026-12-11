@@ -29,6 +29,7 @@ namespace Dangal.Core
         [Header("Uploaded Weather & Wildlife Assets")]
         public List<GameObject> BirdPrefabs = new List<GameObject>();
         public List<Texture2D> CloudTextures = new List<Texture2D>();
+        public Material LowPolySkyboxMat;
         public Material RainSpriteMat;
         public Material RainGroundHitMat;
 

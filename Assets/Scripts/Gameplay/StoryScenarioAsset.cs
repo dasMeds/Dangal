@@ -57,6 +57,7 @@ namespace Dangal.Gameplay
             asset.TideStepPerRound = 25;
             asset.EpilogueOutcomeTitle = "Victory — The Valley Holds!";
 
+            // Strict 3-character cast: The Supremo (Commander), The Recruit (Vanguard), The Garrison Colonel (Antagonist)
             asset.Cutscenes = new List<StoryCutsceneBeat>
             {
                 // 1. Opening — Secret Council at Dawn (1896)
@@ -68,10 +69,9 @@ namespace Dangal.Gameplay
                     TriggerRound = 1,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "Before the church bells ring at dawn, our townsfolk signed their names in the secret ledger. Word has already reached the garrison.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "A column of colonial regulars is marching up the river road with field rifles. Can our bolo fighters and farmers stop them?", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "We do not fight on their terms. We know every bamboo thicket, hill ridge, and baryo crossing in this valley.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "Keep our Kampamento standing, claim the surrounding baryos for supplies, and outthink them with Diskarte. Let us walk through the battle table step by step.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "A column of colonial regulars is marching up the river road with repeating rifles. Can bolos and farmers really hold the valley?", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Not on an open parade ground. Every bamboo thicket, ridge, and baryo crossing here belongs to us.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Protect our Kampamento, claim nearby baryos for Command Points, and outthink them with Diskarte. Let us deploy.", HasPortrait = false }
                     }
                 },
                 // 2. First Contact at the River Crossings
@@ -82,9 +82,8 @@ namespace Dangal.Gameplay
                     TriggerRound = 2,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Garrison patrols are advancing toward the stone bridge! Their officers expect an open-field charge.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Parish Priest", Text = "The families in the poblacion have opened their granaries. Every baryo under our flag sends food and powder to the line.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Gunner", Text = "Our bronze Lantaka is in place beside the Kampamento. Keep powder stocked and we will break their formation.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "Garrison patrols are probing the river crossings! Their vanguard is marching straight into the open.", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Let our bronze Lantaka speak from Range 2–3. Pin them in the shallows and seize every unguarded baryo!", HasPortrait = false }
                     }
                 },
                 // 3. Diskarte & Guerrilla Craft
@@ -95,8 +94,8 @@ namespace Dangal.Gameplay
                     TriggerRound = 4,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Engineer", Text = "Trenches along the plains and traps in the tall grass will bleed their advance before a single volley is fired.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Remember: a well-timed Diskarte card decides who strikes first. Strike smart, not blindly.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Garrison Colonel", Text = "Advance in line! Flush those rebels out of the tall grass and take their supply towns!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Remember: higher Initiative Diskarte cards resolve first. Stack two cards or burn one for extra AP when the moment demands it.", HasPortrait = false }
                     }
                 },
                 // 4. Dusk Over the Poblacion
@@ -107,8 +106,9 @@ namespace Dangal.Gameplay
                     TriggerRound = 6,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Colonial Captain", Text = "These insurgents refuse to break in the hills! Bring up the reserve detachment before nightfall!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Old Tactician", Text = "As more townsfolk rally, our troop capacity grows. Rotate tired fighters back to our baryos to recover.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Garrison Colonel", Text = "They refuse to break in the hills! Bring up the reserve detachment before nightfall!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "More townsfolk are rallying to our banner! Our troop cap is growing—should we pull wounded units back?", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Yes. Rotate battered squads onto friendly baryos to recover while fresh reinforcements press the flank.", HasPortrait = false }
                     }
                 },
                 // 5. Monsoon & Harbor Reinforcements
@@ -119,9 +119,9 @@ namespace Dangal.Gameplay
                     TriggerRound = 8,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "Dark clouds are rolling off the bay! Their supply wagons are bogging down in the mud.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Garrison Colonel", Text = "Sound the bugles — take the Kampamento before the storm cuts our lines!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Now is the moment! Press the counterattack while their columns are stretched thin!", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "Storm clouds are rolling off the bay! Their rifles and wagons are bogging down in the rain!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Garrison Colonel", Text = "Sound the bugles — take their Kampamento before the tempest cuts our lines!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Now! Strike their stretched columns while the valley itself fights beside us!", HasPortrait = false }
                     }
                 },
                 // 6. Final Push
@@ -132,8 +132,8 @@ namespace Dangal.Gameplay
                     TriggerRound = 10,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "The church bells are ringing across the hills! Neighboring towns are marching to join us!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "Hold your nerve, Commander. One decisive strike will free the valley.", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "Church bells are ringing across the ridge! Neighboring towns are marching down to join our line!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Steady your hand. Break their Kampamento, fell their Heneral, or hold 10 of 12 baryos — victory is within reach.", HasPortrait = false }
                     }
                 },
                 // 7. Victory Epilogue
@@ -145,9 +145,8 @@ namespace Dangal.Gameplay
                     TriggerRound = 12,
                     Lines = new List<StoryDialogueLine>
                     {
-                        new StoryDialogueLine { SpeakerRole = "The Scout", Text = "The garrison's banner has fallen! Their surviving detachment is retreating down the harbor road!", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Elder", Text = "From this valley, word will spread to every province: a united town cannot be broken.", HasPortrait = false },
-                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Well fought, Commander. Today, the valley stands free!", HasPortrait = false }
+                        new StoryDialogueLine { SpeakerRole = "The Recruit", Text = "The garrison's standard has fallen! Their surviving column is retreating down the harbor road!", HasPortrait = false },
+                        new StoryDialogueLine { SpeakerRole = "The Supremo", Text = "Well fought. From this valley, word will carry to every province: a united town cannot be broken.", HasPortrait = false }
                     }
                 }
             };

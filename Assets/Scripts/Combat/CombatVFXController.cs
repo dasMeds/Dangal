@@ -27,9 +27,9 @@ namespace Dangal.Combat
             StartCoroutine(MeleeClashCoroutine(from + Vector3.up * 0.38f, to + Vector3.up * 0.38f));
         }
 
-        public void PlayRifleShot(Vector3 from, Vector3 to, int volleyCount = 4)
+        public void PlayRifleShot(Vector3 from, Vector3 to, int volleyCount = 6, bool isPrecision = false)
         {
-            StartCoroutine(RifleVolleyCoroutine(from + Vector3.up * 0.36f, to + Vector3.up * 0.36f, Mathf.Clamp(volleyCount, 1, 6)));
+            StartCoroutine(RifleVolleyCoroutine(from + Vector3.up * 0.36f, to + Vector3.up * 0.36f, Mathf.Clamp(volleyCount, 1, 10), isPrecision));
         }
 
         public void PlayLantakaBlast(Vector3 from, Vector3 target)
@@ -101,25 +101,47 @@ namespace Dangal.Combat
             Destroy(mat);
         }
 
-        private IEnumerator RifleVolleyCoroutine(Vector3 from, Vector3 to, int volleyCount)
+        private IEnumerator RifleVolleyCoroutine(Vector3 from, Vector3 to, int volleyCount, bool isPrecision)
         {
             Vector3 dir = (to - from).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, dir).normalized;
 
-            int shots = Mathf.Max(3, volleyCount) + Random.Range(0, 3);
-            for (int i = 0; i < shots; i++)
+            if (isPrecision)
             {
-                float lat = Random.Range(-0.34f, 0.34f);
+                // Mangangaso sharpshooter: 1 or 3 crisp precision shots with light barrel wisp
+                int shots = Random.value < 0.55f ? 1 : 3;
+                for (int i = 0; i < shots; i++)
+                {
+                    float lat = shots == 1 ? 0f : Random.Range(-0.14f, 0.14f);
+                    Vector3 muzzle = from + right * lat + dir * 0.08f + Vector3.up * 0.04f;
+                    Vector3 hitPoint = to + right * (lat * 0.35f) + new Vector3(Random.Range(-0.08f, 0.08f), Random.Range(-0.02f, 0.06f), Random.Range(-0.08f, 0.08f));
+
+                    StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.88f, 0.42f, 0.95f), 0.44f, 0.09f));
+                    StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.88f, 0.88f, 0.90f, 0.42f), 2, 0.38f, 1.15f));
+                    StartCoroutine(SingleTracerCoroutine(muzzle, hitPoint));
+
+                    if (i < shots - 1)
+                        yield return new WaitForSeconds(Random.Range(0.11f, 0.18f));
+                }
+                yield break;
+            }
+
+            // Rank-and-file volley fire: rapid overlapping shots + intense lingering black-powder smoke
+            int volleyShots = Mathf.Max(4, volleyCount) + Random.Range(0, 3);
+            StartCoroutine(SpawnSmokePlumeCoroutine(from + dir * 0.12f, new Color(0.84f, 0.84f, 0.86f, 0.78f), 6, 1.18f, 3.8f));
+
+            for (int i = 0; i < volleyShots; i++)
+            {
+                float lat = Random.Range(-0.38f, 0.38f);
                 float fwd = Random.Range(-0.10f, 0.14f);
                 Vector3 muzzle = from + right * lat + dir * fwd + Vector3.up * Random.Range(-0.04f, 0.08f);
-                Vector3 hitPoint = to + right * (lat * 0.55f) + new Vector3(Random.Range(-0.22f, 0.22f), Random.Range(-0.05f, 0.10f), Random.Range(-0.22f, 0.22f));
+                Vector3 hitPoint = to + right * (lat * 0.55f) + new Vector3(Random.Range(-0.24f, 0.24f), Random.Range(-0.05f, 0.10f), Random.Range(-0.24f, 0.24f));
 
-                // Randomized volley fire: staggered muzzle flashes, smoke puffs, and tracer bullets
-                StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.84f, 0.36f, 0.95f), Random.Range(0.38f, 0.54f), 0.10f));
-                StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.86f, 0.86f, 0.88f, 0.56f), Random.Range(2, 4), 0.52f, 1.55f));
+                StartCoroutine(SpawnSoftBurstCoroutine(muzzle, new Color(1f, 0.84f, 0.36f, 0.95f), Random.Range(0.40f, 0.56f), 0.10f));
+                StartCoroutine(SpawnSmokePlumeCoroutine(muzzle, new Color(0.85f, 0.85f, 0.87f, 0.72f), Random.Range(3, 5), 0.92f, 3.4f));
                 StartCoroutine(SingleTracerCoroutine(muzzle, hitPoint));
 
-                yield return new WaitForSeconds(Random.Range(0.045f, 0.13f));
+                yield return new WaitForSeconds(Random.Range(0.022f, 0.068f));
             }
         }
 
@@ -282,7 +304,7 @@ namespace Dangal.Combat
                 quad.transform.position = start + drift * u;
                 if (cam != null) quad.transform.rotation = cam.transform.rotation;
                 Color c = baseColor;
-                c.a = baseColor.a * (1f - u * u);
+                c.a = baseColor.a * (1f - Mathf.Pow(u, 1.5f));
                 mat.color = c;
                 yield return null;
             }

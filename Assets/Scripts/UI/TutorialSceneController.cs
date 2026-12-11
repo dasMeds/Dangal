@@ -450,12 +450,12 @@ namespace Dangal.UI
             AddSectionBanner("INTEGRATED HISTORICAL GUIDED TUTORIAL", "Click START GUIDED TUTORIAL MATCH below to play the interactive step-by-step campaign.");
             CreateEntryCard(null, 0f, 0f,
                 "<color=#8BE8A5><b>WHAT YOU WILL LEARN IN THE GUIDED MATCH:</b></color>\n" +
-                "  1. <b>Opening Story Briefing:</b> Historical valley defense with pre-deployed troops.\n" +
-                "  2. <b>Top HUD & Economy:</b> Understanding Round, Phase, CP, and AP Left.\n" +
-                "  3. <b>Weather & Terrain:</b> Reading weather modifiers and hex cover.\n" +
-                "  4. <b>Recruitment & Kampamento:</b> Deploying reinforcements around your HQ.\n" +
-                "  5. <b>Command Dial & Diskarte Cards:</b> Inspecting details, stacking 2 cards, and Signature Skills.\n" +
-                "  6. <b>Move (Blue) & Attack (Red) Orders:</b> Queueing persistent arrows and locking in to win!");
+                "  1. <b>Story Briefing (3-Character Cast):</b> Follow The Supremo, The Recruit, and The Garrison Colonel across 7 campaign beats.\n" +
+                "  2. <b>Command Bar & Economy:</b> Track Round, CP (+1/Baryo), and 4 AP/turn (max 2 AP per unit).\n" +
+                "  3. <b>Weather & Cover:</b> Read 8–12 round weather shifts and Kasukalan/Baryo/Trench cover.\n" +
+                "  4. <b>Vanguard & Recruitment:</b> Deploy reinforcements on GREEN hexes around your Kampamento.\n" +
+                "  5. <b>Diskarte & Signature:</b> Stack up to 2 cards (higher Initiative resolves first) or Burn for +1 AP.\n" +
+                "  6. <b>Move + Attack & Victory:</b> Chain BLUE Move → RED Attack, fire Lantaka at Range 2–3, and win by Kampamento, Heneral, or 10/12 Baryos!");
 
             CreateEntryCard(null, 0f, 0f,
                 "<color=#FFD766><b>CAMERA & CONTROLS QUICK REFERENCE</b></color>\n" +

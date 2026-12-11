@@ -147,8 +147,8 @@ namespace Dangal.UI
             var verBtn = verBtnGo.AddComponent<Button>();
             verBtn.onClick.AddListener(() => _changelogView?.Show());
             var verTxt = UITheme.CreateText("VersionFooter", verBtnGo.transform,
-                $"<color=#D8CCB4>DANGAL v{Application.version} (Changelog)  •  LIKHA STUDIO</color>",
-                12, UITheme.TextLight, TextAlignmentOptions.Center);
+                $"<color=#FFF6DF><b>DANGAL</b></color> <color=#FFD466><b>v{Application.version}</b></color> <color=#F2E8D0>(Changelog)  •  LIKHA STUDIO</color>",
+                14, UITheme.TextLight, TextAlignmentOptions.Center);
             verTxt.rectTransform.anchorMin = Vector2.zero;
             verTxt.rectTransform.anchorMax = Vector2.one;
             verTxt.rectTransform.offsetMin = verTxt.rectTransform.offsetMax = Vector2.zero;
@@ -181,30 +181,57 @@ namespace Dangal.UI
 
         private void BuildReleaseFeed(Transform canvasRoot)
         {
+            // Align bottom (0.13f) with the end of the Main Menu navigation (EXIT button) and top (0.88f) with the logo
             var feedGo = new GameObject("ReleaseFeedPanel");
             feedGo.transform.SetParent(canvasRoot, false);
             var fRt = feedGo.AddComponent<RectTransform>();
-            fRt.anchorMin = new Vector2(0.77f, 0.14f);
-            fRt.anchorMax = new Vector2(0.985f, 0.88f);
+            fRt.anchorMin = new Vector2(0.75f, 0.13f);
+            fRt.anchorMax = new Vector2(0.96f, 0.88f);
             fRt.offsetMin = Vector2.zero;
             fRt.offsetMax = Vector2.zero;
             var fImg = feedGo.AddComponent<Image>();
-            fImg.color = new Color(0.04f, 0.04f, 0.05f, 0.22f); // See-through backdrop behind hard-colored changelog cards
+            fImg.color = new Color(0.04f, 0.04f, 0.05f, 0.28f);
 
-            var vlg = feedGo.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(10, 10, 10, 10);
+            var viewport = new GameObject("Viewport");
+            viewport.transform.SetParent(feedGo.transform, false);
+            var vRt = viewport.AddComponent<RectTransform>();
+            vRt.anchorMin = Vector2.zero;
+            vRt.anchorMax = Vector2.one;
+            vRt.offsetMin = new Vector2(8f, 8f);
+            vRt.offsetMax = new Vector2(-8f, -8f);
+            viewport.AddComponent<RectMask2D>();
+
+            var content = new GameObject("Content");
+            content.transform.SetParent(viewport.transform, false);
+            var cRt = content.AddComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0f, 1f);
+            cRt.anchorMax = new Vector2(1f, 1f);
+            cRt.pivot = new Vector2(0.5f, 1f);
+            cRt.offsetMin = Vector2.zero;
+            cRt.offsetMax = Vector2.zero;
+
+            var vlg = content.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(2, 2, 2, 2);
             vlg.spacing = 6f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
             vlg.childForceExpandHeight = false;
+            content.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var sr = feedGo.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.scrollSensitivity = 28f;
+            sr.viewport = vRt;
+            sr.content = cRt;
 
             var summaries = _changelogView.GetSummaries();
             foreach (var s in summaries)
             {
                 int idx = s.Index;
                 var rowGo = new GameObject($"ReleaseRow_{idx}");
-                rowGo.transform.SetParent(feedGo.transform, false);
-                rowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
+                rowGo.transform.SetParent(content.transform, false);
+                rowGo.AddComponent<LayoutElement>().preferredHeight = 64f;
                 var rowImg = rowGo.AddComponent<Image>();
                 rowImg.color = PixelUITheme.PlaqueDark; // Warm brown card color matching UI theme
                 var rowOut = rowGo.AddComponent<Outline>();
@@ -233,10 +260,10 @@ namespace Dangal.UI
                 ile.preferredWidth = 24f;
                 ile.flexibleWidth = 0f;
 
-                string shortTitle = s.Title.Length > 30 ? s.Title.Substring(0, 29) + "…" : s.Title;
+                string shortTitle = s.Title.Length > 52 ? s.Title.Substring(0, 51) + "…" : s.Title;
                 var labelTxt = PixelUITheme.CreatePixelText("Label", rowGo.transform,
-                    $"<b><color=#FFFFFF>{s.Version}</color></b>\n<size=11><color=#E2DDD0>{shortTitle}</color></size>",
-                    12.5f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+                    $"<b><color=#FFF8E6>{s.Version}</color></b>\n<size=11.5><color=#EFE6D2>{shortTitle}</color></size>",
+                    13f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
                 labelTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             }
         }

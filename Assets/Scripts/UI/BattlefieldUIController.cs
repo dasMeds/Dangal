@@ -500,7 +500,11 @@ namespace Dangal.UI
             int troopCap = Match.GetCurrentTroopCap();
             _recruitBar?.Refresh(DangalDataRegistry.RecruitableUnits, cp, _pendingRecruitDef, captured =>
             {
-                _terrainInspector?.ShowRecruitDetails(captured, f);
+                if (_terrainInspector != null)
+                {
+                    foreach (Transform c in _terrainInspector.ActionsContainer) Destroy(c.gameObject);
+                    _terrainInspector.ShowRecruitDetails(captured, f);
+                }
                 bool canAfford = cp >= captured.CpCost && troops < troopCap;
                 if (!canAfford || _pendingRecruitDef == captured)
                 {

@@ -210,8 +210,9 @@ namespace Dangal.UI
 
             if (_statsText != null)
             {
-                _statsText.rectTransform.offsetMax = new Vector2(-10, -236);
-                _statsText.text = $"<size=12.5>{def.SpecialAbilityDescription}</size>\n<color=#55EE77>Click a GREEN hex to deploy (right-click to cancel).</color>";
+                _statsText.rectTransform.offsetMin = new Vector2(10, 8);
+                _statsText.rectTransform.offsetMax = new Vector2(-10, -234);
+                _statsText.text = $"<size=12>{def.SpecialAbilityDescription}</size>\n<color=#55EE77><size=11.5>Click a GREEN hex to deploy (right-click to cancel).</size></color>";
             }
         }
 

@@ -35,9 +35,11 @@ namespace Dangal.Grid
 
             if (UnityEngine.Camera.main != null)
             {
-                UnityEngine.Camera.main.clearFlags = CameraClearFlags.SolidColor;
-                UnityEngine.Camera.main.backgroundColor = new Color(0.07f, 0.22f, 0.32f, 1f);
+                UnityEngine.Camera.main.clearFlags = CameraClearFlags.Skybox;
+                UnityEngine.Camera.main.backgroundColor = new Color(0.03f, 0.10f, 0.28f, 1f);
             }
+            if (FindAnyObjectByType<Dangal.Weather.WeatherEnvironmentController>() == null)
+                gameObject.AddComponent<Dangal.Weather.WeatherEnvironmentController>();
 
             // 1. Coastal Sea using orthographic-safe Dangal/OrthoWater with integrated turquoise shallows & lacy shoreline seafoam
             float beachHalfX = boardRadius * 3.62f * 0.5f;
@@ -67,16 +69,19 @@ namespace Dangal.Grid
                 new Color(0.24f, 0.48f, 0.26f),
                 DangalTextures.GetValleyMeadowTexture(), 0.14f, new Vector2(10f, 9f));
 
-            // Symmetrical 2-slot felt mats on BOTH sides of the board (separated Draw + Spent)
+            // Symmetrical 2-slot elevated warm wood trays on BOTH sides of the board
             float cardZoneX = Mathf.Max(12.4f, (mapRadius + 2.4f) * hexOuterRadius * 1.72f);
-            CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.225f, 0f),
-                new Vector3(3.1f, 0.03f, 5.7f),
-                new Color(0.24f, 0.18f, 0.14f),
-                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
-            CreateBox("TabletopCardMat_P2", new Vector3(cardZoneX, -0.225f, 0f),
-                new Vector3(3.1f, 0.03f, 5.7f),
-                new Color(0.24f, 0.18f, 0.14f),
-                DangalTextures.GetCardMatTexture(), 0.18f, new Vector2(4f, 7f));
+            CreateBox("TabletopCardMat", new Vector3(-cardZoneX, -0.19f, 0f),
+                new Vector3(3.2f, 0.07f, 5.8f),
+                new Color(0.50f, 0.33f, 0.18f),
+                DangalTextures.GetWoodGrainTexture(), 0.26f, new Vector2(3f, 5f));
+            CreateBox("TabletopCardMat_P2", new Vector3(cardZoneX, -0.19f, 0f),
+                new Vector3(3.2f, 0.07f, 5.8f),
+                new Color(0.50f, 0.33f, 0.18f),
+                DangalTextures.GetWoodGrainTexture(), 0.26f, new Vector2(3f, 5f));
+
+            // Pre-compute town centers so trees & undergrowth never spawn inside town plazas
+            var townCenters = ComputeTownCenters(boardRadius, cardZoneX, rng);
 
             // 4. Dense Perimeter Tropical Forests (68 trees grouped in natural wooded groves)
             if (cat != null && cat.Trees.Count > 0)
@@ -94,8 +99,9 @@ namespace Dangal.Grid
                         float tz = cz + ((float)rng.NextDouble() - 0.5f) * 3.0f;
                         if (Mathf.Abs(tx) < boardRadius * 0.96f && Mathf.Abs(tz) < boardRadius * 0.84f) continue;
                         if (Mathf.Abs(tx) > boardRadius * 1.54f || Mathf.Abs(tz) > boardRadius * 1.34f) continue;
-                        if (Mathf.Abs(tx + cardZoneX) < 2.8f && Mathf.Abs(tz) < 4.2f) continue;
-                        if (Mathf.Abs(tx - cardZoneX) < 2.8f && Mathf.Abs(tz) < 3.4f) continue;
+                        if (Mathf.Abs(tx + cardZoneX) < 3.2f && Mathf.Abs(tz) < 4.5f) continue;
+                        if (Mathf.Abs(tx - cardZoneX) < 3.2f && Mathf.Abs(tz) < 4.5f) continue;
+                        if (IsNearTown(tx, tz, townCenters, 2.5f)) continue;
 
                         Vector3 pos = new Vector3(tx, -0.24f, tz);
                         var tPrefab = cat.Trees[rng.Next(cat.Trees.Count)];
@@ -112,8 +118,9 @@ namespace Dangal.Grid
                 float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.56f;
                 float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.36f;
                 if (Mathf.Abs(x) < boardRadius * 0.94f && Mathf.Abs(z) < boardRadius * 0.80f) continue;
-                if (Mathf.Abs(x + cardZoneX) < 2.2f && Mathf.Abs(z) < 4.0f) continue;
-                if (Mathf.Abs(x - cardZoneX) < 2.2f && Mathf.Abs(z) < 3.2f) continue;
+                if (Mathf.Abs(x + cardZoneX) < 2.8f && Mathf.Abs(z) < 4.2f) continue;
+                if (Mathf.Abs(x - cardZoneX) < 2.8f && Mathf.Abs(z) < 4.2f) continue;
+                if (IsNearTown(x, z, townCenters, 2.2f)) continue;
 
                 Vector3 pos = new Vector3(x, -0.24f, z);
                 if (cat != null && (cat.Bushes.Count > 0 || cat.Grasses.Count > 0))
@@ -155,98 +162,220 @@ namespace Dangal.Grid
             psr.sharedMaterial = DangalMaterials.CreateUnlitInstance(new Color(1.0f, 0.90f, 0.45f, 0.8f));
 
             // 7. Lively Background Towns, Villages, Coastal Ports & Sealine Stilt Villages
-            BuildBackgroundSettlementsAndPorts(boardRadius, beachHalfX, beachHalfZ);
+            BuildBackgroundSettlementsAndPorts(boardRadius, beachHalfX, beachHalfZ, cardZoneX, townCenters, cat, rng);
 
             // 8. Ambient & Forest-Flush Low-Poly Birds
             if (gameObject.GetComponent<WildlifeBirdController>() == null)
                 gameObject.AddComponent<WildlifeBirdController>();
         }
 
-        private void BuildBackgroundSettlementsAndPorts(float boardRadius, float beachHalfX, float beachHalfZ)
+        private static List<Vector3> ComputeTownCenters(float boardRadius, float cardZoneX, System.Random rng)
+        {
+            var townCenters = new List<Vector3>();
+            int attempts = 0;
+            while (townCenters.Count < 7 && attempts < 140)
+            {
+                attempts++;
+                float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.44f;
+                float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.24f;
+
+                if (Mathf.Abs(x) < boardRadius * 1.18f && Mathf.Abs(z) < boardRadius * 1.04f) continue;
+                if (Mathf.Abs(x + cardZoneX) < 3.8f && Mathf.Abs(z) < 4.9f) continue;
+                if (Mathf.Abs(x - cardZoneX) < 3.8f && Mathf.Abs(z) < 4.9f) continue;
+
+                Vector3 cand = new Vector3(x, -0.24f, z);
+                bool tooClose = false;
+                for (int j = 0; j < townCenters.Count; j++)
+                {
+                    if (Vector3.Distance(cand, townCenters[j]) < 4.6f) { tooClose = true; break; }
+                }
+                if (!tooClose) townCenters.Add(cand);
+            }
+            return townCenters;
+        }
+
+        private static bool IsNearTown(float x, float z, List<Vector3> townCenters, float minRadius)
+        {
+            for (int i = 0; i < townCenters.Count; i++)
+            {
+                float dx = x - townCenters[i].x;
+                float dz = z - townCenters[i].z;
+                if (dx * dx + dz * dz < minRadius * minRadius) return true;
+            }
+            return false;
+        }
+
+        private void BuildBackgroundSettlementsAndPorts(float boardRadius, float beachHalfX, float beachHalfZ, float cardZoneX, List<Vector3> townCenters, EnvironmentAssetCatalog cat, System.Random rng)
         {
             Texture2D woodTex = DangalTextures.GetWoodGrainTexture();
             Texture2D stoneTex = DangalTextures.GetStoneTexture();
             Texture2D clothTex = DangalTextures.GetCanvasClothTexture();
 
-            // Inland Background Towns & Villages on the lush outer plateau corners
-            Vector3[] townCenters =
-            {
-                new Vector3(-boardRadius * 1.24f, -0.24f,  boardRadius * 1.04f),
-                new Vector3( boardRadius * 1.24f, -0.24f, -boardRadius * 1.04f),
-                new Vector3( boardRadius * 1.18f, -0.24f,  boardRadius * 1.06f),
-                new Vector3(-boardRadius * 1.18f, -0.24f, -boardRadius * 1.06f)
-            };
-            for (int i = 0; i < townCenters.Length; i++)
+            for (int i = 0; i < townCenters.Count; i++)
             {
                 Vector3 c = townCenters[i];
-                switch (i % 4)
+                float yaw = rng.Next(0, 360);
+                int kind = i % 4;
+                switch (kind)
                 {
-                    case 0: // Poblacion: Whitewashed Stone Simbahan (Chapel + Bell Tower) + Bahay na Bato + Plaza
-                        CreateBox("BgTownPlaza_0", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.4f, 0.025f, 2.0f), new Color(0.56f, 0.46f, 0.34f));
+                    case 0: // Poblacion: Stone Simbahan + Imported Village House + Plaza
+                        CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.4f, 0.025f, 2.0f), new Color(0.56f, 0.46f, 0.34f));
                         CreateBox("ChapelNave", c + new Vector3(-0.35f, 0.20f, 0.25f), new Vector3(0.72f, 0.40f, 0.92f), new Color(0.84f, 0.80f, 0.72f), stoneTex);
                         CreateBox("BellTower", c + new Vector3(-0.78f, 0.38f, 0.55f), new Vector3(0.30f, 0.76f, 0.30f), new Color(0.82f, 0.78f, 0.68f), stoneTex);
                         CreateBox("BellCap", c + new Vector3(-0.78f, 0.80f, 0.55f), new Vector3(0.36f, 0.10f, 0.36f), new Color(0.58f, 0.22f, 0.15f), clothTex);
-                        BuildMiniHouse(c + new Vector3(0.62f, 0f, -0.22f), 0.70f, isStoneBase: true, woodTex, stoneTex, clothTex);
-                        CreateBox("PlazaWall_0", c + new Vector3(0f, 0.08f, 0.94f), new Vector3(2.2f, 0.14f, 0.09f), new Color(0.54f, 0.50f, 0.44f), stoneTex);
+                        SpawnVillageHouse(c + new Vector3(0.62f, 0f, -0.22f), 0.76f, yaw + 90f, isStoneBase: true, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageProp(cat?.LanternPrefab, c + new Vector3(0.15f, 0f, -0.65f), 0.36f, yaw);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0f, 0f, 0.96f), 0f, useStoneWall: true, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(1.12f, 0f, 0f), 90f, useStoneWall: true, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(-0.20f, 0f, -0.96f), 0f, useStoneWall: false, woodTex, stoneTex);
                         break;
 
-                    case 1: // Hacienda Estate: Grand Bahay na Bato + Timber Granary Barn + Fenced Corral
-                        CreateBox("BgTownPlaza_1", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.5f, 0.025f, 1.9f), new Color(0.52f, 0.42f, 0.28f));
-                        BuildMiniHouse(c + new Vector3(-0.35f, 0f, 0.20f), 0.86f, isStoneBase: true, woodTex, stoneTex, clothTex);
-                        BuildMiniHouse(c + new Vector3( 0.68f, 0f, 0.25f), 0.64f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        CreateBox("CorralF1", c + new Vector3(0.45f, 0.07f, -0.58f), new Vector3(1.1f, 0.10f, 0.05f), new Color(0.42f, 0.28f, 0.16f), woodTex);
-                        CreateBox("CorralF2", c + new Vector3(-0.10f, 0.07f, -0.30f), new Vector3(0.05f, 0.10f, 0.56f), new Color(0.42f, 0.28f, 0.16f), woodTex);
+                    case 1: // Hacienda Estate: Bahay na Bato + Timber Granary + Stone & Fence Corral
+                        CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.5f, 0.025f, 1.9f), new Color(0.52f, 0.42f, 0.28f));
+                        SpawnVillageHouse(c + new Vector3(-0.42f, 0f, 0.22f), 0.92f, yaw, isStoneBase: true, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageHouse(c + new Vector3( 0.68f, 0f, 0.25f), 0.72f, yaw + 180f, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageProp(cat?.CratePrefab, c + new Vector3(0.30f, 0f, -0.35f), 0.26f, yaw + 25f);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0.35f, 0f, -0.88f), 0f, useStoneWall: false, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(-1.15f, 0f, 0f), 90f, useStoneWall: true, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0.15f, 0f, 0.90f), 0f, useStoneWall: false, woodTex, stoneTex);
                         break;
 
-                    case 2: // Market Barrio (Tiangge): 3 Stilt Huts + Colored Cloth Market Stalls
-                        CreateBox("BgTownPlaza_2", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.3f, 0.025f, 2.0f), new Color(0.58f, 0.46f, 0.30f));
-                        BuildMiniHouse(c + new Vector3(-0.72f, 0f,  0.42f), 0.56f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        BuildMiniHouse(c + new Vector3( 0.72f, 0f,  0.38f), 0.54f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        BuildMiniHouse(c + new Vector3( 0.05f, 0f, -0.55f), 0.52f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        // Tiangge market awnings (crimson & ochre cloth canopies)
+                    case 2: // Market Barrio (Tiangge): Stilt Huts + Colored Cloth Market Stalls + Stone/Fence Perimeter
+                        CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.3f, 0.025f, 2.0f), new Color(0.58f, 0.46f, 0.30f));
+                        SpawnVillageHouse(c + new Vector3(-0.72f, 0f,  0.42f), 0.68f, yaw + 45f, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageHouse(c + new Vector3( 0.72f, 0f,  0.38f), 0.64f, yaw - 60f, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageHouse(c + new Vector3( 0.05f, 0f, -0.58f), 0.62f, yaw + 180f, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
                         CreateBox("Stall1", c + new Vector3(-0.28f, 0.18f, 0.04f), new Vector3(0.42f, 0.04f, 0.30f), new Color(0.72f, 0.22f, 0.18f), clothTex);
                         CreateBox("Stall2", c + new Vector3( 0.30f, 0.18f, -0.02f), new Vector3(0.42f, 0.04f, 0.30f), new Color(0.84f, 0.64f, 0.22f), clothTex);
+                        SpawnVillageProp(cat?.CratePrefab, c + new Vector3(0.0f, 0f, 0.32f), 0.22f, yaw);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0f, 0f, 0.94f), 0f, useStoneWall: false, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(-1.08f, 0f, 0f), 90f, useStoneWall: true, woodTex, stoneTex);
                         break;
 
-                    default: // Hillside Sitio Outpost: Bamboo Watchtower + 2 Stilt Huts + Palisade
-                        CreateBox("BgTownPlaza_3", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.0f, 0.025f, 1.8f), new Color(0.50f, 0.40f, 0.28f));
+                    default: // Hillside Sitio Outpost: Watchtower + Stilt Huts + Stone Wall & Timber Palisade
+                        CreateBox($"BgTownPlaza_{i}", c + new Vector3(0f, 0.01f, 0f), new Vector3(2.0f, 0.025f, 1.8f), new Color(0.50f, 0.40f, 0.28f));
                         CreateBox("SitioTower", c + new Vector3(0.52f, 0.32f, 0.35f), new Vector3(0.24f, 0.64f, 0.24f), new Color(0.46f, 0.32f, 0.18f), woodTex);
                         CreateBox("SitioTowerRoof", c + new Vector3(0.52f, 0.68f, 0.35f), new Vector3(0.36f, 0.08f, 0.36f), new Color(0.50f, 0.36f, 0.18f), clothTex);
-                        BuildMiniHouse(c + new Vector3(-0.46f, 0f,  0.18f), 0.58f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        BuildMiniHouse(c + new Vector3(-0.18f, 0f, -0.52f), 0.52f, isStoneBase: false, woodTex, stoneTex, clothTex);
-                        CreateBox("SitioFence", c + new Vector3(0f, 0.08f, 0.82f), new Vector3(1.8f, 0.14f, 0.06f), new Color(0.44f, 0.30f, 0.16f), woodTex);
+                        SpawnVillageHouse(c + new Vector3(-0.46f, 0f,  0.18f), 0.68f, yaw, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageHouse(c + new Vector3(-0.18f, 0f, -0.52f), 0.62f, yaw + 90f, isStoneBase: false, cat, rng, woodTex, stoneTex, clothTex);
+                        SpawnVillageProp(cat?.LanternPrefab, c + new Vector3(0.24f, 0f, 0.48f), 0.34f, yaw);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0f, 0f, 0.86f), 0f, useStoneWall: true, woodTex, stoneTex);
+                        SpawnBaryoStylePerimeter(c + new Vector3(0.95f, 0f, 0f), 90f, useStoneWall: false, woodTex, stoneTex);
                         break;
                 }
             }
 
+            // Scatter additional standalone rural huts with clean wooden fences or stone walls across the meadow
+            for (int h = 0; h < 8; h++)
+            {
+                float x = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.48f;
+                float z = ((float)rng.NextDouble() * 2f - 1f) * boardRadius * 1.28f;
+                if (Mathf.Abs(x) < boardRadius * 1.18f && Mathf.Abs(z) < boardRadius * 1.04f) continue;
+                if (Mathf.Abs(x + cardZoneX) < 3.6f && Mathf.Abs(z) < 4.7f) continue;
+                if (Mathf.Abs(x - cardZoneX) < 3.6f && Mathf.Abs(z) < 4.7f) continue;
+
+                Vector3 hp = new Vector3(x, -0.24f, z);
+                float hyaw = rng.Next(0, 360);
+                bool isStone = rng.Next(2) == 0;
+                SpawnVillageHouse(hp, 0.65f + (float)rng.NextDouble() * 0.25f, hyaw, isStoneBase: isStone, cat, rng, woodTex, stoneTex, clothTex);
+                Vector3 fOff = Quaternion.Euler(0f, hyaw, 0f) * new Vector3(0f, 0f, 0.56f);
+                SpawnBaryoStylePerimeter(hp + fOff, hyaw, useStoneWall: isStone, woodTex, stoneTex);
+            }
+
             // Coastal Ports / Wooden Piers & Docked Boats jutting into the ocean (+Z and -Z shorelines)
-            BuildCoastalPort(new Vector3(-boardRadius * 0.42f, -0.66f,  beachHalfZ - 0.1f), dirZ:  1f, woodTex, clothTex);
-            BuildCoastalPort(new Vector3( boardRadius * 0.45f, -0.66f, -beachHalfZ + 0.1f), dirZ: -1f, woodTex, clothTex);
+            BuildCoastalPort(new Vector3(-boardRadius * 0.42f, -0.66f,  beachHalfZ - 0.1f), dirZ:  1f, cat, rng, woodTex, clothTex);
+            BuildCoastalPort(new Vector3( boardRadius * 0.45f, -0.66f, -beachHalfZ + 0.1f), dirZ: -1f, cat, rng, woodTex, clothTex);
 
             // Sealine Stilt Fishing Villages along the sandy beach edges
-            BuildSealineVillage(new Vector3( boardRadius * 0.65f, -0.66f,  beachHalfZ - 0.45f), woodTex, clothTex);
-            BuildSealineVillage(new Vector3(-boardRadius * 0.68f, -0.66f, -beachHalfZ + 0.45f), woodTex, clothTex);
+            BuildSealineVillage(new Vector3( boardRadius * 0.65f, -0.66f,  beachHalfZ - 0.45f), cat, rng, woodTex, clothTex);
+            BuildSealineVillage(new Vector3(-boardRadius * 0.68f, -0.66f, -beachHalfZ + 0.45f), cat, rng, woodTex, clothTex);
 
             // Drifting low-poly sailboats & coastal bangkas across the background sea
-            BuildDriftingCoastalBoats(beachHalfX, beachHalfZ, woodTex, clothTex);
+            BuildDriftingCoastalBoats(beachHalfX, beachHalfZ, cat, woodTex, clothTex);
         }
 
-        private void BuildDriftingCoastalBoats(float beachHalfX, float beachHalfZ, Texture2D woodTex, Texture2D clothTex)
+        private void SpawnVillageHouse(Vector3 pos, float size, float yRot, bool isStoneBase, EnvironmentAssetCatalog cat, System.Random rng, Texture2D woodTex, Texture2D stoneTex, Texture2D clothTex)
+        {
+            if (cat != null && cat.Houses != null && cat.Houses.Count > 0)
+            {
+                var prefab = cat.Houses[rng.Next(cat.Houses.Count)];
+                if (prefab != null)
+                {
+                    EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, size, yRot);
+                    return;
+                }
+            }
+            BuildMiniHouse(pos, size, isStoneBase, woodTex, stoneTex, clothTex);
+        }
+
+        /// <summary>
+        /// Builds the exact same Spanish-colonial adobe stone wall (with corner pillars) or rustic
+        /// timber post-and-rail fence used on Baryo hexes, so background towns always render cleanly.
+        /// </summary>
+        private void SpawnBaryoStylePerimeter(Vector3 pos, float yRot, bool useStoneWall, Texture2D woodTex, Texture2D stoneTex)
+        {
+            var segRoot = new GameObject(useStoneWall ? "TownStoneWall" : "TownTimberFence");
+            segRoot.transform.SetParent(_envRoot.transform, false);
+            segRoot.transform.position = pos;
+            segRoot.transform.rotation = Quaternion.Euler(0f, yRot, 0f);
+
+            const float segLen = 1.45f;
+            if (useStoneWall)
+            {
+                SpawnLocalPart(segRoot.transform, "AdobeWall", new Vector3(0f, 0.085f, 0f), Quaternion.identity,
+                    new Vector3(segLen, 0.17f, 0.10f), new Color(0.68f, 0.64f, 0.56f), stoneTex);
+                for (int p = -1; p <= 1; p += 2)
+                {
+                    SpawnLocalPart(segRoot.transform, "WallPillar", new Vector3(p * (segLen * 0.48f), 0.115f, 0f), Quaternion.identity,
+                        new Vector3(0.13f, 0.23f, 0.13f), new Color(0.60f, 0.56f, 0.48f), stoneTex);
+                }
+            }
+            else
+            {
+                for (int p = 0; p < 3; p++)
+                {
+                    float px = (p - 1) * (segLen * 0.42f);
+                    SpawnLocalPart(segRoot.transform, $"FencePost_{p}", new Vector3(px, 0.085f, 0f), Quaternion.identity,
+                        new Vector3(0.055f, 0.17f, 0.055f), new Color(0.38f, 0.25f, 0.14f), woodTex);
+                }
+                SpawnLocalPart(segRoot.transform, "TopRail", new Vector3(0f, 0.13f, 0f), Quaternion.identity,
+                    new Vector3(segLen * 0.94f, 0.032f, 0.032f), new Color(0.48f, 0.34f, 0.19f), woodTex);
+                SpawnLocalPart(segRoot.transform, "BotRail", new Vector3(0f, 0.065f, 0f), Quaternion.identity,
+                    new Vector3(segLen * 0.94f, 0.032f, 0.032f), new Color(0.44f, 0.30f, 0.17f), woodTex);
+            }
+        }
+
+        private void SpawnVillageProp(GameObject prefab, Vector3 pos, float size, float yRot)
+        {
+            if (prefab != null)
+                EnvironmentAssetCatalog.SpawnFitted(prefab, _envRoot.transform, pos, size, yRot);
+        }
+
+        private void BuildDriftingCoastalBoats(float beachHalfX, float beachHalfZ, EnvironmentAssetCatalog cat, Texture2D woodTex, Texture2D clothTex)
         {
             (Vector3 pos, Vector3 axis, float range, float spd, bool hasSail)[] boatSpecs =
             {
-                (new Vector3( 0.0f, -0.76f,  beachHalfZ + 3.2f), Vector3.right,   8.5f, 0.20f, true),
-                (new Vector3(-6.5f, -0.76f,  beachHalfZ + 5.0f), Vector3.right,   6.0f, 0.16f, false),
-                (new Vector3( 5.5f, -0.76f, -beachHalfZ - 3.4f), Vector3.right,   7.5f, 0.18f, true),
-                (new Vector3(-5.0f, -0.76f, -beachHalfZ - 5.2f), Vector3.right,   6.5f, 0.15f, false),
-                (new Vector3( beachHalfX + 3.4f, -0.76f,  2.5f), Vector3.forward, 6.5f, 0.17f, true),
-                (new Vector3(-beachHalfX - 3.4f, -0.76f, -2.5f), Vector3.forward, 6.5f, 0.16f, true),
-                (new Vector3( beachHalfX + 5.2f, -0.76f, -5.0f), Vector3.forward, 5.5f, 0.14f, false)
+                // Medium-speed sailing Paraws (calm, realistic tabletop pace)
+                (new Vector3( 0.0f, -0.76f,  beachHalfZ + 3.2f), Vector3.right,   6.0f, 0.09f, true),
+                (new Vector3( 5.5f, -0.76f, -beachHalfZ - 3.4f), Vector3.right,   5.5f, 0.08f, true),
+                // Slow-drifting coastal boats
+                (new Vector3(-6.5f, -0.76f,  beachHalfZ + 5.0f), Vector3.right,   4.5f, 0.035f, false),
+                (new Vector3( beachHalfX + 3.4f, -0.76f,  2.5f), Vector3.forward, 4.5f, 0.04f, true),
+                // Anchored/floating boats in the ocean (stationary with gentle wave bob)
+                (new Vector3(-5.0f, -0.76f, -beachHalfZ - 5.2f), Vector3.right,   0.0f, 0.00f, false),
+                (new Vector3(-beachHalfX - 3.4f, -0.76f, -2.5f), Vector3.forward, 0.0f, 0.00f, true),
+                (new Vector3( beachHalfX + 5.2f, -0.76f, -5.0f), Vector3.forward, 0.0f, 0.00f, false)
             };
 
             for (int i = 0; i < boatSpecs.Length; i++)
             {
                 var (pos, axis, range, spd, hasSail) = boatSpecs[i];
+                if (!hasSail && cat != null && cat.BoatPrefab != null)
+                {
+                    var b = EnvironmentAssetCatalog.SpawnFitted(cat.BoatPrefab, _envRoot.transform, pos, 0.95f, Quaternion.LookRotation(axis, Vector3.up).eulerAngles.y, alignBottomToY: false);
+                    if (b != null) _driftingBoats.Add((b.transform, pos, axis, range, spd, i * 1.37f));
+                    continue;
+                }
                 BuildHistoricalParaw(_envRoot.transform, pos, Quaternion.LookRotation(axis, Vector3.up), scale: hasSail ? 0.72f : 0.58f, hasSail: hasSail, woodTex, clothTex);
                 var boatTr = _envRoot.transform.GetChild(_envRoot.transform.childCount - 1);
                 _driftingBoats.Add((boatTr, pos, axis, range, spd, i * 1.37f));
@@ -329,7 +458,7 @@ namespace Dangal.Grid
             CreateBox("RoofRidge", pos + new Vector3(0f, roofY + 0.10f * scale, 0f), new Vector3(0.86f, 0.05f, 0.06f) * scale, timber, woodTex);
         }
 
-        private void BuildCoastalPort(Vector3 shorePos, float dirZ, Texture2D woodTex, Texture2D clothTex)
+        private void BuildCoastalPort(Vector3 shorePos, float dirZ, EnvironmentAssetCatalog cat, System.Random rng, Texture2D woodTex, Texture2D clothTex)
         {
             Color timber = new Color(0.40f, 0.26f, 0.15f);
             CreateBox("PortPierDeck", shorePos + new Vector3(0f, 0.03f, dirZ * 1.15f), new Vector3(0.68f, 0.06f, 2.35f), timber, woodTex);
@@ -339,19 +468,29 @@ namespace Dangal.Grid
                 CreateBox($"PierPostL_{p}", shorePos + new Vector3(-0.30f, -0.06f, pz), new Vector3(0.07f, 0.36f, 0.07f), timber, woodTex);
                 CreateBox($"PierPostR_{p}", shorePos + new Vector3( 0.30f, -0.06f, pz), new Vector3(0.07f, 0.36f, 0.07f), timber, woodTex);
             }
-            BuildMiniHouse(shorePos + new Vector3(-0.82f, 0.04f, -dirZ * 0.32f), 0.62f, isStoneBase: true, woodTex, DangalTextures.GetStoneTexture(), clothTex);
-            CreateBox("PortCrate", shorePos + new Vector3(0.16f, 0.11f, dirZ * 0.45f), new Vector3(0.16f, 0.14f, 0.16f), new Color(0.60f, 0.44f, 0.24f), woodTex);
-            BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(0.88f, -0.10f, dirZ * 1.65f), Quaternion.Euler(0f, dirZ > 0 ? 0f : 180f, 0f), scale: 0.78f, hasSail: true, woodTex, clothTex);
+            SpawnVillageHouse(shorePos + new Vector3(-0.82f, 0.04f, -dirZ * 0.32f), 0.72f, dirZ > 0 ? 0f : 180f, isStoneBase: true, cat, rng, woodTex, DangalTextures.GetStoneTexture(), clothTex);
+            if (cat != null && cat.CratePrefab != null)
+                SpawnVillageProp(cat.CratePrefab, shorePos + new Vector3(0.16f, 0.06f, dirZ * 0.45f), 0.22f, 20f);
+            else
+                CreateBox("PortCrate", shorePos + new Vector3(0.16f, 0.11f, dirZ * 0.45f), new Vector3(0.16f, 0.14f, 0.16f), new Color(0.60f, 0.44f, 0.24f), woodTex);
+
+            if (cat != null && cat.BoatPrefab != null)
+                EnvironmentAssetCatalog.SpawnFitted(cat.BoatPrefab, _envRoot.transform, shorePos + new Vector3(0.88f, -0.10f, dirZ * 1.65f), 1.05f, dirZ > 0 ? 0f : 180f, alignBottomToY: false);
+            else
+                BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(0.88f, -0.10f, dirZ * 1.65f), Quaternion.Euler(0f, dirZ > 0 ? 0f : 180f, 0f), scale: 0.78f, hasSail: true, woodTex, clothTex);
         }
 
-        private void BuildSealineVillage(Vector3 shorePos, Texture2D woodTex, Texture2D clothTex)
+        private void BuildSealineVillage(Vector3 shorePos, EnvironmentAssetCatalog cat, System.Random rng, Texture2D woodTex, Texture2D clothTex)
         {
             for (int h = -1; h <= 1; h++)
             {
                 Vector3 hp = shorePos + new Vector3(h * 0.88f, 0.02f, (h % 2 == 0 ? 0.18f : -0.12f));
-                BuildMiniHouse(hp, 0.52f, isStoneBase: false, woodTex, null, clothTex);
+                SpawnVillageHouse(hp, 0.62f, rng.Next(0, 360), isStoneBase: false, cat, rng, woodTex, null, clothTex);
             }
-            BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(1.50f, -0.02f, 0.35f), Quaternion.Euler(0f, 25f, 0f), scale: 0.58f, hasSail: false, woodTex, clothTex);
+            if (cat != null && cat.BoatPrefab != null)
+                EnvironmentAssetCatalog.SpawnFitted(cat.BoatPrefab, _envRoot.transform, shorePos + new Vector3(1.50f, -0.02f, 0.35f), 0.85f, 25f, alignBottomToY: false);
+            else
+                BuildHistoricalParaw(_envRoot.transform, shorePos + new Vector3(1.50f, -0.02f, 0.35f), Quaternion.Euler(0f, 25f, 0f), scale: 0.58f, hasSail: false, woodTex, clothTex);
         }
 
         private GameObject CreateBox(string objName, Vector3 pos, Vector3 scale, Color color, Texture2D tex = null, float smoothness = 0.20f, Vector2? tiling = null)
@@ -433,9 +572,15 @@ namespace Dangal.Grid
             {
                 var (tr, basePos, axis, range, spd, phase) = _driftingBoats[i];
                 if (tr == null) continue;
-                float u = Mathf.Sin(t * spd + phase);
                 float bob = Mathf.Sin(t * 2.1f + phase) * 0.03f;
                 float roll = Mathf.Cos(t * 1.9f + phase) * 4.5f;
+                if (spd <= 0.001f || range <= 0.001f)
+                {
+                    tr.localPosition = basePos + Vector3.up * bob;
+                    tr.localRotation = Quaternion.LookRotation(axis, Vector3.up) * Quaternion.Euler(0f, 0f, roll);
+                    continue;
+                }
+                float u = Mathf.Sin(t * spd + phase);
                 tr.localPosition = basePos + axis * (u * range) + Vector3.up * bob;
                 Vector3 heading = Mathf.Cos(t * spd + phase) >= 0f ? axis : -axis;
                 tr.localRotation = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(0f, 0f, roll);

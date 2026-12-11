@@ -40,7 +40,13 @@ MonoBehaviour:
   - {fileID: 7405846476849542632, guid: c6308cb7062fac34e8e50600086b12a1, type: 3}
   - {fileID: 5202732821079448320, guid: cebfacc247a640945a2c30b442202fca, type: 3}
   Houses: []
-  Fences: []
+  Fences:
+  - {fileID: 1964531059604588, guid: 61c03c3fe57629040951dc7862fc70db, type: 3}
+  - {fileID: 1882338163858986, guid: b9e16356aae1e684b88a146ef359781a, type: 3}
+  - {fileID: 1858865935988744, guid: 675fee7fd24cdce44beab54f7f90b1e0, type: 3}
+  - {fileID: 1185029752378428, guid: 3db120a6c4288974c99d5e60c01fff6a, type: 3}
+  - {fileID: 1797415221198528, guid: f16024fa2379f1c498acbd0c8d882355, type: 3}
+  - {fileID: 1360239681226098, guid: 558348be2e6d1524ebc4e7b18c124523, type: 3}
   BridgePrefab: {fileID: 0}
   BoatPrefab: {fileID: 0}
   LanternPrefab: {fileID: 0}
@@ -52,5 +58,6 @@ MonoBehaviour:
   - {fileID: 8810605454442767333, guid: e8434d75d5b7ba14683177bdf1b6cbf9, type: 3}
   - {fileID: 9143115200420249582, guid: 5232bada72e1b514683da03d14bd102e, type: 3}
   CloudTextures: []
+  LowPolySkyboxMat: {fileID: 2100000, guid: 4d0e0ffc7a6c1bf44b435e0b23260f8c, type: 2}
   RainSpriteMat: {fileID: 2100000, guid: 150aee38b5d848b42b75593618992bb7, type: 2}
   RainGroundHitMat: {fileID: 2100000, guid: 38e56bf2eab142445b49494feef54492, type: 2}

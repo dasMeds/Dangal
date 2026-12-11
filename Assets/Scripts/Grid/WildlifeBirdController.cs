@@ -27,6 +27,7 @@ namespace Dangal.Grid
 
         private readonly List<ActiveFlock> _flocks = new List<ActiveFlock>();
         private float _nextAmbientTimer;
+        private Dangal.Weather.WeatherManager _weatherMgr;
 
         private void Awake()
         {
@@ -34,9 +35,18 @@ namespace Dangal.Grid
             _nextAmbientTimer = Random.Range(10f, 18f);
         }
 
+        private bool IsStormOrRainActive()
+        {
+            if (_weatherMgr == null)
+                _weatherMgr = FindAnyObjectByType<Dangal.Weather.WeatherManager>();
+            if (_weatherMgr == null) return false;
+            var w = _weatherMgr.CurrentWeatherType;
+            return w == WeatherType.Bagyo || w == WeatherType.Habagat;
+        }
+
         public void FlushBirdsFromHex(Vector3 hexWorldPos)
         {
-            if (GameSessionConfig.ReduceMotion) return;
+            if (GameSessionConfig.ReduceMotion || IsStormOrRainActive()) return;
             StartCoroutine(ForestFlushRoutine(hexWorldPos));
         }
 
@@ -96,7 +106,7 @@ namespace Dangal.Grid
 
         private void SpawnAmbientFlock()
         {
-            if (GameSessionConfig.ReduceMotion) return;
+            if (GameSessionConfig.ReduceMotion || IsStormOrRainActive()) return;
 
             var cat = EnvironmentAssetCatalog.Load();
             GameObject prefab = null;
@@ -186,7 +196,7 @@ namespace Dangal.Grid
             if (_nextAmbientTimer <= 0f)
             {
                 _nextAmbientTimer = Random.Range(14f, 26f);
-                if (_flocks.Count < 6)
+                if (!IsStormOrRainActive() && _flocks.Count < 6)
                     SpawnAmbientFlock();
             }
 
@@ -212,7 +222,6 @@ namespace Dangal.Grid
                     f.Velocity.y = Mathf.Max(0.25f, f.Velocity.y - f.ClimbDecay * Time.deltaTime * 2.2f);
 
                 Vector3 p = f.Root.transform.position + f.Velocity * Time.deltaTime;
-                p.y += Mathf.Sin(Time.time * 7.2f + f.Phase) * 0.012f;
                 f.Root.transform.position = p;
 
                 float fadeIn = Mathf.Clamp01(f.Life / 0.25f);

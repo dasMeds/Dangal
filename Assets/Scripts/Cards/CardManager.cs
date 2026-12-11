@@ -27,15 +27,21 @@ namespace Dangal.Cards
     {
         private readonly List<DiskarteCardDefinition> _deck = new List<DiskarteCardDefinition>();
         private readonly List<DiskarteCardDefinition> _discard = new List<DiskarteCardDefinition>();
+        private readonly List<DiskarteCardDefinition> _p1Spent = new List<DiskarteCardDefinition>();
+        private readonly List<DiskarteCardDefinition> _p2Spent = new List<DiskarteCardDefinition>();
         private readonly Dictionary<Faction, List<DiskarteCardDefinition>> _hands = new Dictionary<Faction, List<DiskarteCardDefinition>>();
         private readonly Dictionary<Faction, bool> _signatureUsed = new Dictionary<Faction, bool>();
 
         public IReadOnlyList<DiskarteCardDefinition> DiscardPile => _discard;
+        public IReadOnlyList<DiskarteCardDefinition> P1SpentPile => _p1Spent;
+        public IReadOnlyList<DiskarteCardDefinition> P2SpentPile => _p2Spent;
 
         public void InitializeDecks(List<DiskarteCardDefinition> allCards, int startingHandSize)
         {
             _deck.Clear();
             _discard.Clear();
+            _p1Spent.Clear();
+            _p2Spent.Clear();
             _hands[Faction.Player1] = new List<DiskarteCardDefinition>();
             _hands[Faction.Player2] = new List<DiskarteCardDefinition>();
             _signatureUsed[Faction.Player1] = false;
@@ -80,6 +86,8 @@ namespace Dangal.Cards
                 if (_discard.Count == 0) return null;
                 _deck.AddRange(_discard);
                 _discard.Clear();
+                _p1Spent.Clear();
+                _p2Spent.Clear();
                 Shuffle(_deck);
             }
 
@@ -94,7 +102,11 @@ namespace Dangal.Cards
             if (card == null) return;
             var hand = GetHand(faction);
             if (hand.Remove(card))
+            {
                 _discard.Add(card);
+                if (faction == Faction.Player1) _p1Spent.Add(card);
+                else if (faction == Faction.Player2) _p2Spent.Add(card);
+            }
         }
 
         public int DeckCount => _deck.Count;

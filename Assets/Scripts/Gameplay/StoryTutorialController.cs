@@ -143,10 +143,10 @@ namespace Dangal.Gameplay
             {
                 case 0: // Top HUD Bar
                     _spotlightView.Show(
-                        "1 / 6 — TOP BAR (ROUND, CP, AP & TROOP CAP)",
-                        "• <b>Round & Phase:</b> Shows the match turn and current step.\n" +
-                        "• <b>CP (Gold):</b> Used to recruit new troops. Gain +1 CP/round per Baryo you hold.\n" +
-                        "• <b>AP (4 per turn):</b> Spent to move, attack, or setup cannons.",
+                        "1 / 6 — COMMAND BAR (ROUND, CP & AP)",
+                        "• <b>Round & Phase:</b> Tracks the current round and tactical phase.\n" +
+                        "• <b>CP (Gold):</b> Recruit troops around your Kampamento. Each held Baryo grants <b>+1 CP</b> per round.\n" +
+                        "• <b>AP (4 per turn):</b> Spend up to <b>2 AP per unit</b> (1 Move + 1 Attack or Ability).",
                         SpotlightArrowDir.Up,
                         new Vector2(0, 1), new Vector2(1, 1), new Vector2(6, -50), new Vector2(-6, -2),
                         new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: true,
@@ -156,10 +156,10 @@ namespace Dangal.Gameplay
 
                 case 1: // Weather Panel
                     _spotlightView.Show(
-                        "2 / 6 — WEATHER PANEL",
-                        "• Shows the active Weather (changes rarely — every 8 to 12 turns).\n" +
-                        "• <b>Storms / Rain:</b> Slow rivers & weaken gunpowder.\n" +
-                        "• <b>Heat / Fog:</b> Limit long moves or shrink attack range.",
+                        "2 / 6 — WEATHER FORECAST",
+                        "• Weather shifts every <b>8–12 rounds</b>, reshaping the whole valley.\n" +
+                        "• <b>Bagyo / Habagat:</b> Heavy rain weakens gunpowder and floods crossings.\n" +
+                        "• <b>Matinding Init / Hamog:</b> Scorching heat drains marches; thick fog masks ambushes.",
                         SpotlightArrowDir.Left,
                         new Vector2(0, 1), new Vector2(0, 1), new Vector2(4, -208), new Vector2(360, -48),
                         new Vector2(0.58f, 0.78f), showNextButton: true, blockBackgroundClicks: true,
@@ -169,9 +169,9 @@ namespace Dangal.Gameplay
 
                 case 2: // Troop Recruitment Bar (Interactive!)
                     _spotlightView.Show(
-                        "3 / 6 — PRE-DEPLOYED FORCES & RECRUITMENT",
-                        "• Your story vanguard (<b>Sandatahan</b> & <b>Lantaka</b>) is already deployed around your Kampamento!\n" +
-                        "• Click any troop below to inspect its stats, and deploy 1 more on a <b>GREEN</b> hex next to your camp.",
+                        "3 / 6 — VANGUARD & RECRUITMENT",
+                        "• Your vanguard (<b>Sandatahan</b> & <b>Lantaka</b>) is already guarding your Kampamento.\n" +
+                        "• Click any troop card below to inspect its stats, then click a <b>GREEN</b> hex to deploy reinforcements.",
                         SpotlightArrowDir.Down,
                         new Vector2(0.13f, 0), new Vector2(0.99f, 0), new Vector2(0, 2), new Vector2(0, 112),
                         new Vector2(0.52f, 0.36f), showNextButton: true, blockBackgroundClicks: false,
@@ -182,9 +182,9 @@ namespace Dangal.Gameplay
                 case 3: // Command Dial & Finish Deployment (Interactive!)
                     _spotlightView.Show(
                         "4 / 6 — COMMAND DIAL & TURN LOG",
-                        "• Shows your remaining <b>AP</b>, locked cards, active trap/buff effects, and queued orders.\n" +
-                        "• Use <b>UNDO / CLEAR</b> to fix mistakes anytime.\n" +
-                        "• <i>Click FINISH DEPLOYMENT (then PROCEED TO LOCK-IN) to start fighting!</i>",
+                        "• Tracks your remaining <b>AP</b>, queued orders, and active card effects.\n" +
+                        "• Use <b>UNDO / CLEAR</b> anytime before locking in your turn.\n" +
+                        "• <i>Click FINISH DEPLOYMENT, then PROCEED TO LOCK-IN to enter combat!</i>",
                         SpotlightArrowDir.Right,
                         new Vector2(1, 0), new Vector2(1, 1), new Vector2(-360, 110), new Vector2(-4, -48),
                         new Vector2(0.45f, 0.52f), showNextButton: true, blockBackgroundClicks: false,
@@ -194,10 +194,10 @@ namespace Dangal.Gameplay
 
                 case 4: // Diskarte Card Hand & Signature (Interactive!)
                     _spotlightView.Show(
-                        "5 / 6 — DISKARTE CARDS & SIGNATURE SKILL",
-                        "• <b>Initiative (Top-Left #):</b> Higher number acts first this round!\n" +
-                        "• Click a card to read it on the left, then click <b>USE THIS CARD</b>.\n" +
-                        "• <b>Right Box (SIGNATURE):</b> Your Commander's 1-time power (turns gray when used).",
+                        "5 / 6 — DISKARTE CARDS & SIGNATURE",
+                        "• <b>Initiative (Top-Left #):</b> Higher numbers resolve first! Stack up to <b>2 cards</b> per round.\n" +
+                        "• Click a card to inspect it, then choose <b>USE THIS CARD</b> or <b>BURN (+1 AP)</b>.\n" +
+                        "• <b>SIGNATURE (Right):</b> Your Commander's once-per-match trump card.",
                         SpotlightArrowDir.Down,
                         new Vector2(0, 0), new Vector2(1f, 0), new Vector2(234, 4), new Vector2(-362, 216),
                         new Vector2(0.46f, 0.45f), showNextButton: true, blockBackgroundClicks: false,
@@ -207,10 +207,10 @@ namespace Dangal.Gameplay
 
                 case 5: // Move & Attack on Board
                     _spotlightView.Show(
-                        "6 / 6 — MOVE, ATTACK & HOW TO WIN",
-                        "• Click your unit: <b>BLUE</b> = Move (1 AP) | <b>RED</b> = Attack (1 AP).\n" +
-                        "• <b>Lantaka (Cannon):</b> Spend 1 AP to Setup, uses 2 powder, refills next to Camp/Baryo.\n" +
-                        "• <b>Win by:</b> Destroying enemy Kampamento, defeating their Heneral, or holding 18 Baryos!",
+                        "6 / 6 — TACTICS, LANTAKA & VICTORY",
+                        "• Click a unit: <b>BLUE</b> = Move (1 AP) | <b>RED</b> = Attack (1 AP) — queue a Move then Attack in one flow!\n" +
+                        "• <b>Lantaka (Artillery):</b> Fires directly at <b>Range 2–3</b> (3 DMG + 1 splash, no friendly fire).\n" +
+                        "• <b>Win by:</b> Destroying enemy <b>Kampamento</b>, defeating their <b>Heneral</b>, or holding <b>10 of 12 Baryos</b>!",
                         SpotlightArrowDir.None,
                         Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero,
                         new Vector2(0.50f, 0.70f), showNextButton: true, blockBackgroundClicks: false,

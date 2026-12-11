@@ -954,14 +954,16 @@ namespace Dangal.Gameplay
                         {
                             AudioManager.Instance?.PlaySfx(SfxType.RifleShot);
                             unit.View?.PlayRangedRecoil(targetPos);
+                            bool isPrecision = unit.Definition.Type == UnitType.Mangangaso;
                             int volley = unit.Definition.Type switch
                             {
-                                UnitType.Tiradores => 5,
-                                UnitType.MakabebeScouts => 3,
+                                UnitType.Tiradores => 7,
+                                UnitType.GuwardiyaSibil => 6,
+                                UnitType.MakabebeScouts => 5,
                                 UnitType.Mangangaso => 1,
-                                _ => 3
+                                _ => 6
                             };
-                            Vfx?.PlayRifleShot(attackerPos, targetPos, volley);
+                            Vfx?.PlayRifleShot(attackerPos, targetPos, volley, isPrecision);
                         }
                         else
                         {
@@ -1660,7 +1662,9 @@ namespace Dangal.Gameplay
                 Cards.TopDiscard,
                 Weather.CurrentWeather,
                 showLocks,
-                Cards.DiscardPile);
+                Cards.DiscardPile,
+                Cards.P1SpentPile,
+                Cards.P2SpentPile);
         }
     }
 }

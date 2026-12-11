@@ -53,8 +53,8 @@ namespace Dangal.Editor
         {
             SetupAllScenesAndAssets();
 
-            PlayerSettings.bundleVersion = "0.9.0-wip";
-            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v0.9.0_W.I.P");
+            PlayerSettings.bundleVersion = "0.6.2-wip";
+            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v0.6.2_W.I.P");
             Directory.CreateDirectory(buildDir);
             string exePath = Path.Combine(buildDir, "Dangal.exe");
 
@@ -245,10 +245,18 @@ namespace Dangal.Editor
             AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_01.prefab");
             AddPrefab(cat.Rocks, "Assets/SimpleNaturePack/Prefabs/Rock_02.prefab");
 
-            // Keep Houses/Fences/Bridge/Boat empty so textured Filipino Bahay Kubo & Municipio huts render in full color
-            // (OccaSoftware meshes rely on vertex colors which render white under URP Lit)
+            // Revert OccaSoftware houses/props (which render white under URP Lit) so Filipino-Spanish
+            // Bahay Kubo, Bahay na Bato & Paraw boats render in full color; keep EmaceArt fences & cobble walls.
             cat.Houses.Clear();
+
             cat.Fences.Clear();
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Beam/PRE/EA03_Fence_Beam_01a_PRE.prefab");
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Beam/PRE/EA03_Fence_Beam_01b_PRE.prefab");
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Beam/PRE/EA03_Fence_Beam_01c_PRE.prefab");
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Cobble/PRE/EA03_Fence_Cobble_01a_PRE.prefab");
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Cobble/PRE/EA03_Fence_Cobble_01b_PRE.prefab");
+            AddPrefab(cat.Fences, "Assets/EmaceArt/Fences 2026/Prefabs/Fence/Cobble/PRE/EA03_Fence_Cobble_01c_PRE.prefab");
+
             cat.BridgePrefab = null;
             cat.BoatPrefab = null;
             cat.LanternPrefab = null;
@@ -268,6 +276,7 @@ namespace Dangal.Editor
             if (c2 != null) cat.CloudTextures.Add(c2);
             if (c3 != null) cat.CloudTextures.Add(c3);
 
+            cat.LowPolySkyboxMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Farland Skies/Low Poly/Skyboxes/LowPolySkybox.mat");
             cat.RainSpriteMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Sprite.mat");
             cat.RainGroundHitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Rain Particles/Materials/Rain Ground Hit.mat");
 
