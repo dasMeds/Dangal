@@ -328,6 +328,12 @@ namespace Dangal.Weather
                 Vector3 b = rawVerts[faces[i + 1]];
                 Vector3 c = rawVerts[faces[i + 2]];
                 Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                // Ensure outward-facing winding so no triangles are back-face culled
+                if (Vector3.Dot(n, a + b + c) < 0f)
+                {
+                    (b, c) = (c, b);
+                    n = -n;
+                }
                 verts[i] = a; verts[i + 1] = b; verts[i + 2] = c;
                 norms[i] = n; norms[i + 1] = n; norms[i + 2] = n;
                 tris[i] = i; tris[i + 1] = i + 1; tris[i + 2] = i + 2;

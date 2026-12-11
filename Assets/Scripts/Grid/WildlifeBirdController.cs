@@ -120,7 +120,7 @@ namespace Dangal.Grid
             bool fromLeft = Random.value > 0.5f;
             float startX = fromLeft ? -26f : 26f;
             float startZ = Random.Range(-15f, 15f);
-            float y = Random.Range(3.2f, 4.8f);
+            float y = Random.Range(4.8f, 6.2f);
             Vector3 dir = new Vector3(fromLeft ? 1f : -1f, 0f, Random.Range(-0.30f, 0.30f)).normalized;
 
             // Balanced tabletop scale: noticeable yet never oversized

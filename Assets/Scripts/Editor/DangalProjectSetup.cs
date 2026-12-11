@@ -53,8 +53,8 @@ namespace Dangal.Editor
         {
             SetupAllScenesAndAssets();
 
-            PlayerSettings.bundleVersion = "0.6.2-wip";
-            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v0.6.2_W.I.P");
+            PlayerSettings.bundleVersion = "0.5.1-wip";
+            string buildDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "Dangal_v0.5.1_W.I.P");
             Directory.CreateDirectory(buildDir);
             string exePath = Path.Combine(buildDir, "Dangal.exe");
 

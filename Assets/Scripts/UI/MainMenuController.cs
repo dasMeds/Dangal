@@ -39,6 +39,8 @@ namespace Dangal.UI
             cam.transform.localRotation = Quaternion.identity;
             cam.orthographic = true;
             cam.orthographicSize = 4.45f;
+            cam.nearClipPlane = -25f;
+            cam.farClipPlane = 80f;
 
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.85f, 0.56f, 0.36f);
@@ -79,8 +81,8 @@ namespace Dangal.UI
             prt.offsetMin = prt.offsetMax = Vector2.zero;
 
             var title = UITheme.CreateText("Logo", panel.transform,
-                "<color=#E0A840><b>DANGAL</b></color>\n<size=18>POR FUEGO Y DISKARTE</size>\n<size=12><color=#C0B090>LIKHA STUDIO • 2.5D Tactical Tabletop</color></size>",
-                44, UITheme.TextLight, TextAlignmentOptions.Center);
+                "<color=#E0A840><b>DANGAL</b></color>\n<size=21>POR FUEGO Y DISKARTE</size>",
+                64, UITheme.TextLight, TextAlignmentOptions.Center);
             if (UITheme.DisplayFont != null) title.font = UITheme.DisplayFont;
             title.rectTransform.anchorMin = new Vector2(0, 0.74f);
             title.rectTransform.anchorMax = new Vector2(1, 0.98f);
@@ -231,7 +233,7 @@ namespace Dangal.UI
                 int idx = s.Index;
                 var rowGo = new GameObject($"ReleaseRow_{idx}");
                 rowGo.transform.SetParent(content.transform, false);
-                rowGo.AddComponent<LayoutElement>().preferredHeight = 64f;
+                rowGo.AddComponent<LayoutElement>().preferredHeight = 70f;
                 var rowImg = rowGo.AddComponent<Image>();
                 rowImg.color = PixelUITheme.PlaqueDark; // Warm brown card color matching UI theme
                 var rowOut = rowGo.AddComponent<Outline>();
@@ -262,8 +264,8 @@ namespace Dangal.UI
 
                 string shortTitle = s.Title.Length > 52 ? s.Title.Substring(0, 51) + "…" : s.Title;
                 var labelTxt = PixelUITheme.CreatePixelText("Label", rowGo.transform,
-                    $"<b><color=#FFF8E6>{s.Version}</color></b>\n<size=11.5><color=#EFE6D2>{shortTitle}</color></size>",
-                    13f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
+                    $"<b><color=#FFF8E6>{s.Version}</color></b>\n<size=12.5><color=#EFE6D2>{shortTitle}</color></size>",
+                    15f, PixelUITheme.TextLight, TextAlignmentOptions.MidlineLeft);
                 labelTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             }
         }

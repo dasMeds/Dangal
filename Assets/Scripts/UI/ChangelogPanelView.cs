@@ -93,8 +93,8 @@ namespace Dangal.UI
             var panel = new GameObject("ChangelogPanel");
             panel.transform.SetParent(_rootModal.transform, false);
             var pRt = panel.AddComponent<RectTransform>();
-            pRt.anchorMin = new Vector2(0.28f, 0.16f);
-            pRt.anchorMax = new Vector2(0.72f, 0.84f);
+            pRt.anchorMin = new Vector2(0.18f, 0.12f);
+            pRt.anchorMax = new Vector2(0.82f, 0.88f);
             pRt.offsetMin = Vector2.zero;
             pRt.offsetMax = Vector2.zero;
             var pImg = panel.AddComponent<Image>();
@@ -105,11 +105,11 @@ namespace Dangal.UI
 
             // Title bar
             _headerTitle = PixelUITheme.CreatePixelText("Title", panel.transform,
-                "<b>RELEASE NOTES</b>", 16f, Color.white, TextAlignmentOptions.MidlineLeft);
+                "<b>RELEASE NOTES</b>", 20f, Color.white, TextAlignmentOptions.MidlineLeft);
             _headerTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             _headerTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _headerTitle.rectTransform.offsetMin = new Vector2(22f, -48f);
-            _headerTitle.rectTransform.offsetMax = new Vector2(-22f, -12f);
+            _headerTitle.rectTransform.offsetMin = new Vector2(24f, -54f);
+            _headerTitle.rectTransform.offsetMax = new Vector2(-24f, -12f);
 
             // Subtle gold divider line
             var divider = new GameObject("Divider");
@@ -117,8 +117,8 @@ namespace Dangal.UI
             var dRt = divider.AddComponent<RectTransform>();
             dRt.anchorMin = new Vector2(0f, 1f);
             dRt.anchorMax = new Vector2(1f, 1f);
-            dRt.offsetMin = new Vector2(20f, -52f);
-            dRt.offsetMax = new Vector2(-20f, -50f);
+            dRt.offsetMin = new Vector2(22f, -58f);
+            dRt.offsetMax = new Vector2(-22f, -56f);
             divider.AddComponent<Image>().color = new Color(0.86f, 0.67f, 0.28f, 0.45f);
 
             // Scrollable translucent content area
@@ -127,8 +127,8 @@ namespace Dangal.UI
             var scrollRt = scrollGo.AddComponent<RectTransform>();
             scrollRt.anchorMin = Vector2.zero;
             scrollRt.anchorMax = Vector2.one;
-            scrollRt.offsetMin = new Vector2(18f, 58f);
-            scrollRt.offsetMax = new Vector2(-18f, -60f);
+            scrollRt.offsetMin = new Vector2(20f, 64f);
+            scrollRt.offsetMax = new Vector2(-20f, -66f);
             _scrollRect = scrollGo.AddComponent<ScrollRect>();
             _scrollRect.horizontal = false;
             _scrollRect.scrollSensitivity = 28f;
@@ -159,8 +159,9 @@ namespace Dangal.UI
             vlg.childControlHeight = true;
             _scrollRect.content = contentRt;
 
-            _bodyText = PixelUITheme.CreatePixelText("Body", content.transform, "", 13f, new Color(0.86f, 0.86f, 0.84f, 1f), TextAlignmentOptions.TopLeft);
+            _bodyText = PixelUITheme.CreatePixelText("Body", content.transform, "", 16.5f, new Color(0.92f, 0.91f, 0.88f, 1f), TextAlignmentOptions.TopLeft);
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
+            _bodyText.lineSpacing = 6f;
 
             // Centered subtle CLOSE button at bottom
             var closeGo = new GameObject("CloseBtn");
@@ -169,14 +170,14 @@ namespace Dangal.UI
             cRt.anchorMin = new Vector2(0.32f, 0f);
             cRt.anchorMax = new Vector2(0.68f, 0f);
             cRt.offsetMin = new Vector2(0f, 14f);
-            cRt.offsetMax = new Vector2(0f, 44f);
+            cRt.offsetMax = new Vector2(0f, 48f);
             var cImg = closeGo.AddComponent<Image>();
             cImg.color = new Color(0.12f, 0.12f, 0.14f, 0.85f);
             var cOut = closeGo.AddComponent<Outline>();
             cOut.effectColor = new Color(0.55f, 0.52f, 0.45f, 0.55f);
             var closeBtn = closeGo.AddComponent<Button>();
             closeBtn.onClick.AddListener(Hide);
-            PixelUITheme.CreatePixelText("CloseTxt", closeGo.transform, "CLOSE", 12.5f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
+            PixelUITheme.CreatePixelText("CloseTxt", closeGo.transform, "CLOSE", 14.5f, PixelUITheme.TextLight, TextAlignmentOptions.Center);
 
             if (_data.versions.Count > 0) ShowVersion(0);
             _rootModal.SetActive(false);
@@ -206,13 +207,13 @@ namespace Dangal.UI
             if (_data == null || idx < 0 || idx >= _data.versions.Count) return;
             var v = _data.versions[idx];
             if (_headerTitle != null)
-                _headerTitle.text = $"<b>{v.version.ToUpperInvariant()}</b>  <color=#C8B890><size=13>({v.title})</size></color>";
+                _headerTitle.text = $"<b>{v.version.ToUpperInvariant()}</b>  <color=#DFCFA6><size=16>({v.title})</size></color>";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"<size=11><color=#96928A>Released {v.date}</color></size>\n");
+            sb.AppendLine($"<size=13.5><color=#B5AFA2>Released {v.date}</color></size>\n");
             foreach (var cat in v.categories)
             {
-                sb.AppendLine($"<color=#F5C451><b>{cat.name}</b></color>");
+                sb.AppendLine($"<size=18><color=#FFD766><b>{cat.name}</b></color></size>");
                 foreach (var item in cat.items)
                     sb.AppendLine($"  • {item}");
                 sb.AppendLine();

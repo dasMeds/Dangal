@@ -1,67 +1,31 @@
 {
   "versions": [
     {
-      "version": "v0.6.2-wip",
+      "version": "v0.5.1-wip",
       "date": "2026-12-11",
       "title": "3D Clouds, Cloud Shadows, Tabletop & UI Polish",
       "isMajor": false,
       "categories": [
         {
-          "name": "Environment & Weather",
+          "name": "Environment, Sky & Wildlife",
           "items": [
-            "Added translucent 3D low-poly clouds with rolling ground shadows across the battlefield and surrounding islands.",
-            "Clouds shift color dynamically during Bagyo and Habagat, while birds shelter during storms and rain and fly straight in clear skies.",
-            "Spread rainfall evenly across the entire battlefield with finer rain streaks and intensified Bagyo ground droplet splashes.",
-            "Added colonial adobe stone walls and timber fences to randomly scattered background towns, plus varied ocean boat speeds (anchored, slow, and medium)."
+            "Replaced flat cloud strips with translucent 3D low-poly cloud clusters distributed across the entire battlefield and surrounding sea.",
+            "Added soft rolling ground shadows beneath each cloud that drift smoothly across hexes, rivers, and coastal waters.",
+            "Clouds shift color dynamically per weather state (crisp white in Maaliwalas, slate-grey in Habagat, and dark storm charcoal in Bagyo).",
+            "Spread rainfall evenly across the entire battlefield instead of a horizontal strip, refined raindrop thickness, and intensified Bagyo ground droplet splashes.",
+            "Updated wildlife behavior so birds shelter during Bagyo storms and Habagat rain, and fly straight at elevated altitude in clear skies.",
+            "Added Spanish-colonial adobe stone walls (with corner pillars) and rustic timber post-and-rail fences to randomly scattered background towns and rural huts.",
+            "Balanced background ocean boats into anchored/floating vessels, slow-drifting bancas, and medium-speed sailing Paraws, keeping all towns clear of the hex board."
           ]
         },
         {
           "name": "Combat, Tabletop & UI",
           "items": [
-            "Differentiated Mangangaso sharpshooters (1 or 3 crisp precision shots) from smoky rank-and-file gunpowder volleys.",
+            "Differentiated Mangangaso sharpshooters (1 or 3 crisp precision shots) from rank-and-file gunpowder units firing rapid overlapping volleys with lingering smoke.",
             "Upgraded 3D side card trays to elevated warm wood: Left holds active Weather and shared Draw Deck; Right holds Player 2 (top, facing P2) and Player 1 (bottom) spent cards.",
-            "Redesigned Settings into a non-scrolling 2-column layout with larger section headers, slim sliders, and clean spacing; aligned Main Menu Release Feed to the navigation column.",
-            "Spread Diskarte hand cards across the full tray showing clean artwork and borders, fixed Troop Inspector action bleed, and streamlined the Guided Tutorial to a 3-character cast."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "v0.6.1-wip",
-      "date": "2026-12-11",
-      "title": "Coastal Ports, Starry Skies & Forest Wildlife",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "World & Wildlife",
-          "items": [
-            "Added a starry night/twilight skybox that adapts across all 5 weather states.",
-            "Built 4 distinct historical town archetypes, coastal timber ports, sealine stilt villages, and drifting Philippine Paraw sailboats with bamboo outriggers.",
-            "Added radial forest-flush birds with fluttering canopy leaves when troops enter Kasukalan thickets."
-          ]
-        },
-        {
-          "name": "Fixes",
-          "items": [
-            "Fixed 0-card lock-in auto-play so locking in without selecting a card no longer plays one automatically.",
-            "Fixed move and attack range highlights sinking beneath Ilog river water surfaces."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "v0.6.0-wip",
-      "date": "2026-12-11",
-      "title": "Randomized Volleys, Simplified Lantaka & Attack Reach",
-      "isMajor": true,
-      "categories": [
-        {
-          "name": "Combat & VFX",
-          "items": [
-            "Upgraded rifle and cannon attacks to randomized multi-shot volleys and staggered artillery salvos.",
-            "Simplified Lantaka artillery to fire directly at Range 2-3 (3 DMG + 1 splash to adjacent enemies, no friendly fire, no Setup turn).",
-            "Added full Attack Reach highlights (coral-orange) alongside Move Range (blue) and seamless Move-then-Attack planning.",
-            "Fixed floating damage popups getting stuck when a unit is eliminated, and fixed Weather Panel redraw overlap."
+            "Redesigned Settings into a non-scrolling 2-column layout with larger section headers, slim slider knobs, and clean spacing.",
+            "Aligned the Main Menu Release Feed to the navigation column, enlarged the Main Menu title, and brightened the version footer.",
+            "Spread Diskarte hand cards across the full tray showing clean artwork and borders, fixed Troop Details inspector bleed, and streamlined the Guided Tutorial to 3 characters."
           ]
         }
       ]
@@ -69,110 +33,82 @@
     {
       "version": "v0.5.0-wip",
       "date": "2026-12-11",
-      "title": "Directional Ribbons, Sandbox Mode & Field Manual",
+      "title": "Coastal World, Starry Skies & Combat Overhaul",
       "isMajor": true,
       "categories": [
         {
-          "name": "Features & Visuals",
+          "name": "World & Visuals",
           "items": [
-            "Upgraded movement and attack indicators to dark-outlined directional ribbons with marching chevrons and arrowheads.",
-            "Added Sandbox Mode (99 CP, 12 AP/round, dual-side human control) with an in-match Sandbox Tools menu for instant CP, AP, healing, and weather switching.",
-            "Built the 6-tab Visual Field Manual over a live 3D diorama, plus unified in-game Field Manual overlay and 3-tab Settings.",
-            "Upgraded Kampamento fortifications, mounted 3D Heneral miniatures, and wind-animated Baryo and HQ flags."
+            "Integrated a starry night and twilight skybox with glowing sun and moon halos that transitions across all 5 weather states.",
+            "Built 4 distinct historical background town archetypes (Poblacion church, Hacienda estate, Tiangge market barrio, and Hillside Sitio outpost).",
+            "Added 2 coastal timber piers with docked sailboats, 2 sealine stilt fishing villages, and drifting Philippine Paraw sailboats with bamboo outriggers.",
+            "Added radial forest-flush birds with fluttering canopy leaves when troops enter Kasukalan thickets, plus periodic ambient flocks."
           ]
         },
         {
-          "name": "Balance & Auditing",
+          "name": "Combat, Artillery & Bug Fixes",
           "items": [
-            "Removed the round limit so matches run dynamically until Supremacy, Decapitation, or Dominance victory.",
-            "Raised Starting CP to 8, Base Troop Cap to 6 (scaling to 8), and Dominance threshold to 10 of 12 Baryos.",
-            "Audited all 24 Diskarte cards, moving Pilit na Martsa and Lihim na Daan to next-round planning and standardizing Attrition terminology."
+            "Upgraded rifle and cannon attacks to randomized multi-shot volleys, tracer streaks, staggered artillery salvos, and melee spark clashes.",
+            "Simplified Lantaka artillery to fire directly at Range 2-3 (3 primary DMG plus 1 splash DMG to adjacent enemies, no friendly fire, no Setup or powder lock).",
+            "Added full Attack Reach highlights (coral-orange) alongside Move Range (blue) and seamless Move-then-Attack planning.",
+            "Fixed 0-card lock-in auto-play, river highlight clipping beneath water, Weather Panel redraw overlap, and stuck floating damage popups on unit elimination.",
+            "Cleared stale movement and attack arrows immediately when a unit is eliminated."
           ]
         }
       ]
     },
     {
       "version": "v0.4.0-wip",
-      "date": "2026-12-10",
-      "title": "Animated Water, Tropical Diorama & 12-Baryo Map",
+      "date": "2026-12-11",
+      "title": "Directional Ribbons, Sandbox Mode & Field Manual",
       "isMajor": true,
       "categories": [
         {
-          "name": "Environment & Weather",
+          "name": "Tactical UI & Modes",
           "items": [
-            "Added animated coastal ocean caustics, lacy shoreline foam, and directional flowing river currents.",
-            "Elevated the battlefield island plateau above a smooth sandy shoreline and balanced the map to 6 Baryos per side (12 total).",
-            "Added weather-driven wind foliage physics, damp Bagyo terrain tinting, and a 10+8 round weather schedule."
+            "Upgraded movement and attack indicators to dark-outlined directional ribbons with marching chevrons and triangular arrowheads.",
+            "Added Sandbox Mode (99 CP, 12 AP/round, 10-card starting hand, dual-side human control) with an in-match Sandbox Tools menu (+10 CP, 12 AP refill, draw card, reset Signature, heal all, instant Weather).",
+            "Built the 6-tab Visual Field Manual (Overview & CP, Troops, Diskarte, Commanders, Weather & Terrain, Guided Tutorial) over a live 3D diorama.",
+            "Unified the in-game Field Manual overlay and added Top HUD CP and AP pip bars with blinking pending AP segments.",
+            "Streamlined the Command Dial, colored Turn Log, Main Menu navigation, and Commander Selection diorama framing."
           ]
         },
         {
-          "name": "UI & Readability",
+          "name": "3D Battlefield & Balance",
           "items": [
-            "Added team-colored hexagonal troop cutouts with owner tags and a translucent vertical Release Feed on the Main Menu."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "v0.3.3-wip",
-      "date": "2026-12-10",
-      "title": "PC Settings, Changelog Viewer & Procedural Textures",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "Systems & Art",
-          "items": [
-            "Added PC Display and Graphics Settings with a 15-second Keep Changes revert timer and in-game pause menu.",
-            "Added custom procedural textures for terrain, wood, stone, brass, cloth, and sand, plus 64x64 terrain illustrations.",
-            "Added tropical forest groves and stylized highland boulders across the outer diorama."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "v0.3.2-wip",
-      "date": "2026-12-10",
-      "title": "24 Unique Diskarte Cards & 9-Troop Rebalance",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "Cards & Balance",
-          "items": [
-            "Expanded Diskarte deck to 24 unique cards with an inverted Initiative curve (Fast Counters 9-12, Mid-Tempo 5-8, Heavy Plays 1-4).",
-            "Reworked and balanced all 9 deployable troops (Macabebe Scouts, Mga Tulisan, Mangangaso, Lantaka, Tiradores, Sandatahan, Inhinyero, Guwardiya Sibil, Kabalyero).",
-            "Added Flanking (+1 DMG) and Burn Card (+1 AP) tactical options."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "v0.3.1-wip",
-      "date": "2026-12-09",
-      "title": "Archipelago Diorama, Spotlight Tutorial & Vanguard",
-      "isMajor": false,
-      "categories": [
-        {
-          "name": "Diorama & Tutorial",
-          "items": [
-            "Added 320 wind-swaying foliage clusters and dynamic undulating sea foam along the coastline.",
-            "Added un-dimmed spotlight callouts with Prev/Next navigation and pre-deployed story vanguard troops in the Guided Tutorial.",
-            "Added separate Signature card slot with cooldown gray-out and Main Menu version/credits footer."
+            "Upgraded Kampamento headquarters into fortified stone-and-timber strongholds and added mounted 3D Heneral miniatures.",
+            "Added wind-animated 3-segment cloth flags on Baryos and Kampamentos.",
+            "Removed the 8-round match cap so matches run dynamically until Supremacy, Decapitation, or Dominance victory.",
+            "Raised Starting CP to 8, Base Troop Cap to 6 (scaling to 8), and Dominance threshold to 10 of 12 Baryos.",
+            "Audited all 24 Diskarte cards: moved Pilit na Martsa and Lihim na Daan to next-round planning and standardized Attrition terminology."
           ]
         }
       ]
     },
     {
       "version": "v0.3.0-wip",
-      "date": "2026-12-09",
-      "title": "Pixel-Art HUD Overhaul, Stat Bars & Story Tutorial",
+      "date": "2026-12-10",
+      "title": "Animated Water, Diorama & Release Feed",
       "isMajor": true,
       "categories": [
         {
-          "name": "UI & Narrative",
+          "name": "Environment & Weather",
           "items": [
-            "Overhauled the battlefield HUD with modular panels, colored pixel stat bars (HP, Attrition, Move, Range, Damage, AP), and ceremonial Round Cutscenes.",
-            "Added Command Dial multi-card and trap effect stacking plus Undo AP command logic.",
-            "Introduced the 'Ang Huling Pulong' Story Tutorial and dynamic troop cap scaling."
+            "Built custom orthographic-safe water rendering with coastal ocean caustics, tropical shallows, lacy shoreline foam, and directional river currents.",
+            "Elevated the battlefield island plateau above a smooth sandy beach terrace.",
+            "Balanced the map to 6 Baryos per side (12 total) and tuned the 10+8 round weather schedule.",
+            "Added weather-driven spatial wind gusts across perimeter trees, bushes, and grass, plus damp darker plains during Bagyo.",
+            "Added Bagyo water droplet splashes and improved river water height alignment beneath hexes."
+          ]
+        },
+        {
+          "name": "UI & Readability",
+          "items": [
+            "Added team-colored hexagonal troop cutouts with owner tags and improved unit inspector readability.",
+            "Redesigned the Main Menu Changelog as a translucent vertical Release Feed with major (+) and minor (-) update badges.",
+            "Added Commander detail readouts and refined Commander Selection selector arrows.",
+            "Added dual-side 3D tabletop card decks and fixed spent card stack height alignment.",
+            "Polished game mode selectors across 1v1 vs AI, Hotseat 1v1, Campaign 2v2, and Sandbox."
           ]
         }
       ]
@@ -180,15 +116,83 @@
     {
       "version": "v0.2.0-wip",
       "date": "2026-12-09",
-      "title": "14x13 Hex Battlefield, 3D Tabletop & Combat VFX",
+      "title": "Pixel-Art HUD Overhaul, Stat Bars & Story Tutorial",
       "isMajor": true,
       "categories": [
         {
-          "name": "Simulation & Visuals",
+          "name": "HUD & Turn Planning",
           "items": [
-            "Implemented the 14x13 (182-hex) procedural valley map generator (Kapatagan, Burol, Kasukalan, Ilog, Baryo) with Asymmetric and Mirrored layouts.",
-            "Built the 3D tabletop diorama, fanned card hand, and persistent movement and attack arrows.",
-            "Added rifle, cannon, and melee combat VFX, full-board weather particles, and the EditMode simulation test suite."
+            "Overhauled the battlefield HUD with modular panels, themed typography, and compact non-blocking reveal strips.",
+            "Added colored pixel-art stat bars for HP, Attrition, Move, Range, Damage, and AP.",
+            "Added Command Dial multi-card and trap effect stacking (up to 2 cards per round) with full card detail previews.",
+            "Enabled Phase 1 premove planning and added Undo AP command logic to revert queued orders.",
+            "Added ceremonial Round Cutscene transitions and dynamic troop cap scaling (from 4 to 8)."
+          ]
+        },
+        {
+          "name": "Tutorial & Battlefield",
+          "items": [
+            "Introduced the 'Ang Huling Pulong' Story Tutorial with 7 historical cutscene beats and victory epilogue.",
+            "Added un-dimmed spotlight callouts with Prev/Next navigation and pre-deployed story vanguard troops.",
+            "Added 320 wind-swaying foliage clusters and dynamic undulating sea foam along the coastline.",
+            "Added tiered Baryo village models with pitched roofs, stone walls, and bamboo fences.",
+            "Separated the Commander Signature slot on the right of the hand tray with cooldown gray-out."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.1.2-wip",
+      "date": "2026-12-09",
+      "title": "24 Diskarte Cards, 9-Troop Rebalance & PC Settings",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Cards & Combat Balance",
+          "items": [
+            "Expanded the Diskarte deck to 24 unique cards with an inverted Initiative curve (Fast Counters 9-12, Mid-Tempo 5-8, Heavy Plays 1-4).",
+            "Reworked and balanced all 9 deployable troops (Macabebe Scouts, Mga Tulisan, Mangangaso, Lantaka, Tiradores, Sandatahan, Inhinyero, Guwardiya Sibil, Kabalyero).",
+            "Added Flanking (+1 DMG when attacking an enemy adjacent to another friendly unit) and Burn Card (+1 AP) tactical options.",
+            "Tuned individual Diskarte card effects across offense, defense, deception, and mobility.",
+            "Added an Infantry movement buff and standardized card descriptions across the UI."
+          ]
+        },
+        {
+          "name": "Settings, Textures & Menu",
+          "items": [
+            "Added PC Display and Graphics Settings with a 15-second Keep Changes revert timer and in-game pause menu.",
+            "Added custom procedural textures for terrain, wood grain, stone, brass, canvas cloth, and sand, plus 64x64 painterly terrain illustrations.",
+            "Populated the outer meadow with tropical forest groves and stylized highland boulders.",
+            "Added a compact Changelog viewer modal and a clickable version and studio credits footer on the Main Menu.",
+            "Added independent duplicate card handling and enlarged the troop recruitment bar."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.1.1-wip",
+      "date": "2026-12-08",
+      "title": "3D Tabletop Diorama, Combat VFX & Weather Particles",
+      "isMajor": false,
+      "categories": [
+        {
+          "name": "Tabletop & Visuals",
+          "items": [
+            "Built the 3D tabletop diorama with surrounding meadow, side card decks, and fanned card hand.",
+            "Added interactive card targeting, card reveal cut-ins, and 3D card flip animations.",
+            "Added realistic rifle volleys, Lantaka cannon barrages, melee steel sparks, and soft gunpowder smoke VFX.",
+            "Added grounded unit movement with step dust/water ripples and unit attack/recoil animations.",
+            "Added persistent movement and attack arrows that clear upon arrival."
+          ]
+        },
+        {
+          "name": "Weather & UX",
+          "items": [
+            "Added full-board weather particle systems for rain, ground splashes, intense heat embers, ground fog, and wind wisps.",
+            "Added weather tile lighting and lightning flash transitions during Bagyo storms.",
+            "Added an always-visible Phase Guide banner and right-click deployment cancellation.",
+            "Enlarged Weather and Terrain panels and improved Recruit Bar text spacing.",
+            "Implemented the EditMode simulation test suite covering map generation, combat modifiers, and weather scheduling."
           ]
         }
       ]
@@ -196,15 +200,29 @@
     {
       "version": "v0.1.0-wip",
       "date": "2026-12-08",
-      "title": "Initial Prototype — Core Turn Loop & Commanders",
+      "title": "Initial Prototype — Core Hex Battlefield & Commanders",
       "isMajor": true,
       "categories": [
         {
-          "name": "Foundation",
+          "name": "Core Architecture & Map",
           "items": [
-            "Initialized the 2.5D isometric tactical tabletop architecture, scene flow (Boot, MainMenu, CommanderSelection, Tutorial, Battlefield, Results), and camera rig.",
-            "Implemented simultaneous Lock-In and Reveal turn resolution, Supply and Attrition mechanics, and 5 Philippine weather states.",
-            "Added 4 Commanders with unique Passive auras and Signature Skills, unit token artwork, and Save/Continue match support."
+            "Initialized the 2.5D isometric tactical tabletop architecture and Universal Render Pipeline configuration.",
+            "Built the 6-scene flow: Boot, MainMenu, CommanderSelection, Tutorial, Battlefield, and Results.",
+            "Implemented the 14x13 (182-hex) procedural valley map generator (Kapatagan, Burol, Kasukalan, Ilog, Baryo) with Asymmetric and Mirrored layouts.",
+            "Built the orthographic isometric camera rig with smooth WASD/drag pan, scroll zoom, Q/E rotation, and R reset.",
+            "Added deterministic hex distance, neighbor, and coordinate round-trip utilities."
+          ]
+        },
+        {
+          "name": "Gameplay, Commanders & Persistence",
+          "items": [
+            "Implemented the simultaneous Lock-In and Reveal turn loop with separate planning and resolution phases.",
+            "Implemented Command Points (CP), Action Points (AP), and Baryo capture income mechanics.",
+            "Implemented Supply and Attrition mechanics (overextended units accumulate Attrition tokens and rout at 2 tokens).",
+            "Implemented 5 Philippine weather states (Maaliwalas, Bagyo, Matinding Init, Makapal na Hamog, Habagat) with deterministic combat modifiers.",
+            "Integrated 4 Commanders with unique Passive auras and Signature Skills.",
+            "Integrated initial troop definitions, Diskarte card definitions, unit token artwork, and card artwork.",
+            "Added Save and Continue match persistence, audio manager scaffolding, and automated scene and Windows standalone build setup."
           ]
         }
       ]
